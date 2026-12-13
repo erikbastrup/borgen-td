@@ -175,6 +175,22 @@ function flow(extra){
       const j=nx+ny*COLS,k=nx+','+ny;if(D[j]>=0||ROCK.has(k)||occ.has(k))continue;D[j]=D[i]+1;q.push(j);}}
   return D;
 }
+function routeOf(D){ // the tiles enemies will walk, traced like gridMove does
+  if(!D||D[ENTRY.x+ENTRY.y*COLS]<0)return null;
+  let x=ENTRY.x,y=ENTRY.y,dx=0,dy=1;const out=[[x,y]];
+  for(let n=0;n<COLS*ROWS&&!(x===GOAL.x&&y===GOAL.y);n++){let best=null,bv=1e9;
+    for(const[ddx,ddy]of DIRS){const nx=x+ddx,ny=y+ddy;if(nx<0||ny<0||nx>=COLS||ny>=ROWS)continue;
+      const v=D[nx+ny*COLS];if(v<0)continue;const sc=v*10+(ddx===dx&&ddy===dy?0:1);if(sc<bv){bv=sc;best=[nx,ny,ddx,ddy];}}
+    if(!best)break;[x,y,dx,dy]=best;out.push([x,y]);}
+  return out;}
+let prevKey='',prevRoute=null;
+function previewRoute(){ // route if the selected ghost tower were built
+  if(!M.maze||!selTile||!pending)return null;const k=selTile.x+','+selTile.y;
+  if(prevKey!==k+towers.length){prevKey=k+towers.length;prevRoute=canBuild(pending,selTile)?routeOf(flow(k)):null;}
+  return prevRoute;}
+function drawRoute(rt,col,w,dash){if(!rt)return;
+  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash(dash);ctx.lineDashOffset=-clock*cell*.8;
+  ctx.beginPath();ctx.moveTo((ENTRY.x+.5)*cell,0);for(const[x,y]of rt)ctx.lineTo((x+.5)*cell,(y+.5)*cell);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;}
 function mazeOK(x,y){
   const k=x+','+y,D=flow(k);
   if(D[ENTRY.x+ENTRY.y*COLS]<0)return false;
@@ -612,11 +628,14 @@ function draw(){
   for(const p of puddles){const a=Math.min(1,(p.dur-p.t)/.6,p.t/.15);
     ctx.fillStyle=p.burn?`rgba(${200+Math.sin(clock*12+p.x*7)*40|0},80,20,${.6*a})`:`rgba(35,24,14,${.65*a})`;ctx.beginPath();ctx.ellipse(p.x*cell,p.y*cell,p.r*cell,p.r*cell*.72,0,0,TAU);ctx.fill();
     ctx.fillStyle=`rgba(255,240,210,${.3*a})`;circ(ctx,(p.x-.15)*cell,(p.y-.1)*cell,cell*.06);}
-  if(state==='play'&&M.maze&&FLOW){ // faint arrows showing the route through the maze
-    ctx.fillStyle='rgba(255,255,255,.07)';
-    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const v=FLOW[x+y*COLS];if(v<=0)continue;
-      for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=COLS||ny>=ROWS)continue;
-        if(FLOW[nx+ny*COLS]===v-1){circ(ctx,(x+.5+dx*.25)*cell,(y+.5+dy*.25)*cell,cell*.05);break;}}}}
+  if(state==='play'&&M.maze&&FLOW){ // the enemies' route; while placing a tower, the new route in gold
+    const pv=previewRoute(),building=!!(selTile||selTower);
+    drawRoute(routeOf(FLOW),`rgba(255,255,255,${pv?.12:building?.35:.16})`,cell*.09,[cell*.18,cell*.22]);
+    if(pv)drawRoute(pv,'rgba(255,209,102,.85)',cell*.12,[cell*.22,cell*.18]);}
+  if(state==='play'&&!M.maze&&(selTile||selTower)){ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=cell*.08;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.setLineDash([cell*.18,cell*.22]);ctx.lineDashOffset=-clock*cell*.8;
+    for(const P of PATHS){ctx.beginPath();P.pts.forEach((q,i)=>i?ctx.lineTo(q.x*cell,q.y*cell):ctx.moveTo(q.x*cell,q.y*cell));ctx.stroke();}
+    ctx.setLineDash([]);ctx.lineDashOffset=0;}
   if(selTile){const x=selTile.x*cell,y=selTile.y*cell;ctx.fillStyle='rgba(255,255,255,.15)';rr(ctx,x+2,y+2,cell-4,cell-4,8);ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
   const rangeT=selTower||(selTile&&pending?{type:pending,x:selTile.x,y:selTile.y,lv:0}:null);
@@ -828,9 +847,11 @@ function renderPanel(){
   else if(selTower){sig='s';html='<div class="hint">Uppgradera eller sälj i rutan vid tornet.<br>Tryck någon annanstans för att stänga.</div>';
   }else if(selTile){
     const ok=pending?canBuild(pending,selTile):true,ts=typesHere();
-    sig='b'+pending+ok+ts.map(k=>(gold>=T[k].cost?1:0)+(unlocked(k)?1:0)).join('');
+    sig='b'+pending+ok+selTile.x+','+selTile.y+towers.length+ts.map(k=>(gold>=T[k].cost?1:0)+(unlocked(k)?1:0)).join('');
     const d=pending&&T[pending];
-    const desc=!pending?'Välj ett torn – tryck igen för att bygga':!ok?'⛔ Får inte blockera fiendernas enda väg':`${d.icon} ${d.name}: ${d.desc}`;
+    const pv=ok&&previewRoute(),cur=pv&&routeOf(FLOW),dl=pv?pv.length-cur.length:0;
+    const desc=!pending?'Välj ett torn – tryck igen för att bygga':!ok?'⛔ Får inte blockera fiendernas enda väg':
+      pv?`🟡 Vägen: ${cur.length-1} → ${pv.length-1} rutor${dl>0?' (+'+dl+')':''} · tryck igen för att bygga`:`${d.icon} ${d.name}: ${d.desc}`;
     html=`<div class="bwrap"><div class="bdesc ${pending&&!ok?'bad':''}">${desc}</div><div class="brow">`+ts.map(k=>{const D=T[k],lock=!unlocked(k);
       return`<button class="tw ${lock?'lock':''} ${k===pending?'sel':''} ${!lock&&gold<D.cost?'poor':''}" data-build="${k}" ${lock?'disabled':''}>
         <span class="ti">${lock?'🔒':D.icon}</span><span class="tn">${D.name}</span><span class="tc">${lock?D.need+'★':k===pending?'Bygg':'💰'+D.cost}</span></button>`;}).join('')+'</div></div>';
