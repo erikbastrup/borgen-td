@@ -27,18 +27,18 @@ button{font-family:inherit;cursor:pointer}
 .bwrap{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
 .bdesc{font-size:12.5px;text-align:center;opacity:.85;height:18px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bdesc.bad{color:#ff8080;opacity:1}
-.brow{flex:1;display:flex;gap:4px}
-.tw{flex:1;min-width:0;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;
+.brow{flex:1;display:flex;gap:5px;justify-content:center}
+.tw{flex:1;min-width:0;max-width:84px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 0}
 .tw.sel{background:linear-gradient(#8ff0a4,#47c96b);color:#0b1a10;border-color:#fff}
 .tw.sel .tc{color:#0b1a10}
 .tw.lock{opacity:.35}
 .tw:active,.act:active,.ctl:active{transform:scale(.95)}
-.ti{font-size:21px;line-height:1.1}.tc{font-size:11px;font-weight:800;color:#ffd166;white-space:nowrap}
+.ti{font-size:20px;line-height:1.05}.tn{font-size:10.5px;opacity:.85;line-height:1.1}.tw.sel .tn{opacity:1}.tc{font-size:11px;font-weight:800;color:#ffd166;white-space:nowrap}
 .poor{opacity:.4}
-.info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:0 4px}
-.iname{font-weight:800;font-size:15px;white-space:nowrap}.lv{color:#ffd166;font-size:12px}.istat{font-size:11.5px;opacity:.75;margin-top:3px;line-height:1.3}
-.act{width:70px;flex:none;border-radius:14px;border:0;font-weight:800;font-size:13px;color:#0b1a10;line-height:1.25}
+.info{flex:0 1 230px;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:0 4px}
+.iname{font-weight:800;font-size:16px;white-space:nowrap}.lv{color:#ffd166;font-size:12px}.istat{font-size:12.5px;opacity:.75;margin-top:3px;line-height:1.3}
+.act{width:96px;flex:none;border-radius:14px;border:0;font-weight:800;font-size:14px;color:#0b1a10;line-height:1.25}
 .act.up{background:linear-gradient(#8ff0a4,#47c96b)}.act.sell{background:linear-gradient(#ffd9a0,#f4a259)}
 .act.tgt{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2)}
 .act:disabled{background:rgba(255,255,255,.12);color:#fff8}
@@ -177,12 +177,14 @@ const T={
     lv:[{dmg:24,rate:.6,range:2.4,splash:1},{dmg:44,rate:.7,range:2.6,splash:1.2},{dmg:80,rate:.8,range:2.8,splash:1.4}]},
   frost:{name:'Frost',icon:'❄️',cost:70,up:[80,150],air:true,need:0,desc:'saktar ner alla runt omkring',
     lv:[{dmg:2,rate:1,range:1.9,slow:.4,dur:1.3},{dmg:4,rate:1.1,range:2.1,slow:.5,dur:1.5},{dmg:8,rate:1.2,range:2.4,slow:.62,dur:1.8}]},
-  glue:{name:'Tjära',icon:'🛢️',cost:60,up:[70,130],air:true,need:0,desc:'kokande tjära saktar ner + lägger pölar',
-    lv:[{dmg:3,rate:.8,range:2.5,slow:.5,dur:2,pool:.35},{dmg:6,rate:1,range:2.8,slow:.6,dur:2.5,pool:.45},{dmg:10,rate:1.2,range:3.1,slow:.7,dur:3,pool:.55}]},
-  tesla:{name:'Blixt',icon:'⚡',cost:120,up:[140,250],air:true,need:1,desc:'blixten hoppar mellan fiender',
+  tesla:{name:'Blixt',icon:'⚡',cost:120,up:[140,250],air:true,need:0,desc:'blixten hoppar mellan fiender',
     lv:[{dmg:14,rate:.9,range:2.3,chain:3},{dmg:24,rate:1.1,range:2.5,chain:4},{dmg:42,rate:1.3,range:2.8,chain:6}]},
-  poison:{name:'Gift',icon:'🧪',cost:110,up:[130,220],air:true,need:3,desc:'gift som sprids när offret dör',
+  glue:{name:'Tjära',icon:'🛢️',cost:60,up:[70,130],air:true,shop:2,desc:'kokande tjära saktar ner + lägger pölar',
+    lv:[{dmg:3,rate:.8,range:2.5,slow:.5,dur:2,pool:.35},{dmg:6,rate:1,range:2.8,slow:.6,dur:2.5,pool:.45},{dmg:10,rate:1.2,range:3.1,slow:.7,dur:3,pool:.55}]},
+  poison:{name:'Gift',icon:'🧪',cost:110,up:[130,220],air:true,shop:3,desc:'gift som sprids när offret dör',
     lv:[{dps:7,dur:4,rate:.8,range:2.6},{dps:14,dur:4.5,rate:.9,range:2.8},{dps:26,dur:5,rate:1,range:3}]},
+  ballista:{name:'Ballista',icon:'🎯',cost:130,up:[150,260],air:true,shop:4,desc:'enorm räckvidd och stor skada',
+    lv:[{dmg:45,rate:.45,range:4},{dmg:80,rate:.5,range:4.5},{dmg:140,rate:.55,range:5}]},
   mine:{name:'Gruva',icon:'⛏️',cost:100,up:[120,220],need:0,desc:'+guld när varje våg startar',
     lv:[{income:20},{income:40},{income:70}]},
   wall:{name:'Mur',icon:'🧱',cost:8,up:[],need:0,maze:true,desc:'billig mur – fienderna måste gå runt',lv:[{}]},
@@ -213,6 +215,10 @@ let PROG={};try{PROG=JSON.parse(localStorage.getItem('slemProg')||'{}');}catch(e
 const prog=id=>PROG[id]||(PROG[id]={stars:0,best:0});
 const saveProg=()=>localStorage.setItem('slemProg',JSON.stringify(PROG));
 const totalStars=()=>MAPS.reduce((s,m)=>s+((PROG[m.id]&&PROG[m.id].stars)||0),0);
+
+let SHOP={owned:[],spent:0};try{Object.assign(SHOP,JSON.parse(localStorage.getItem('borgenShop')||'{}'));}catch(e){}
+const saveShop=()=>localStorage.setItem('borgenShop',JSON.stringify(SHOP));
+const freeStars=()=>Math.max(0,totalStars()-SHOP.spent);
 
 /* ================= state ================= */
 let W,H,dpr,cell=40,ox=0,oy=0;
@@ -441,8 +447,8 @@ function update(dt){
     const want=Math.atan2(e.pos.y-(t.y+.5),e.pos.x-(t.x+.5));
     const da=((want-t.ang+Math.PI)%TAU+TAU)%TAU-Math.PI;t.ang+=da*Math.min(1,dt*14);
     if(t.cd>0)continue;t.cd=1/L.rate;
-    if(t.type==='arrow'||t.type==='glue'||t.type==='poison')
-      projs.push({k:t.type,x:t.x+.5,y:t.y+.45,tgt:e,tx:e.pos.x,ty:e.pos.y,L,lv:t.lv,spd:t.type==='glue'?8:t.type==='poison'?10:11,fly:e.fly});
+    if(t.type==='arrow'||t.type==='glue'||t.type==='poison'||t.type==='ballista')
+      projs.push({k:t.type==='ballista'?'arrow':t.type,big:t.type==='ballista',x:t.x+.5,y:t.y+.45,tgt:e,tx:e.pos.x,ty:e.pos.y,L,lv:t.lv,spd:t.type==='glue'?8:t.type==='poison'?10:t.type==='ballista'?18:11,fly:e.fly});
     else if(t.type==='cannon'){
       const fl=.55,p=e.mode==='path'?posAt(e.path,e.d+e.spd*(gtime<e.slowT?1-e.slowA:1)*fl):e.pos;
       projs.push({k:'ball',sx:t.x+.5+Math.cos(t.ang)*.35,sy:t.y+.5+Math.sin(t.ang)*.35,tx:p.x,ty:p.y,t:0,dur:fl,dmg:L.dmg,splash:L.splash});
@@ -557,7 +563,7 @@ function draw(){
       ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x*cell,y*cell,cell*.1,cell*.05,0,0,TAU);ctx.fill();
       ctx.fillStyle='#222';circ(ctx,x*cell,(y-h)*cell,cell*.11);ctx.fillStyle='rgba(255,255,255,.4)';circ(ctx,(x-.03)*cell,(y-h-.03)*cell,cell*.035);continue;}
     ctx.save();ctx.translate(p.x*cell,p.y*cell);ctx.rotate(p.a||0);
-    if(p.k==='arrow'){ctx.strokeStyle='#f5e6c8';ctx.lineWidth=Math.max(1.5,cell*.04);ctx.beginPath();ctx.moveTo(-cell*.18,0);ctx.lineTo(cell*.12,0);ctx.stroke();
+    if(p.k==='arrow'){if(p.big)ctx.scale(1.6,1.6);ctx.strokeStyle=p.big?'#8b5a2b':'#f5e6c8';ctx.lineWidth=Math.max(1.5,cell*.04);ctx.beginPath();ctx.moveTo(-cell*.18,0);ctx.lineTo(cell*.12,0);ctx.stroke();
       ctx.fillStyle='#ccc';ctx.beginPath();ctx.moveTo(cell*.18,0);ctx.lineTo(cell*.1,-cell*.05);ctx.lineTo(cell*.1,cell*.05);ctx.fill();}
     else if(p.k==='glue'){ctx.fillStyle='#2a1d12';ctx.beginPath();ctx.ellipse(0,0,cell*.12,cell*.08,0,0,TAU);ctx.fill();ctx.fillStyle='#fff8';circ(ctx,-cell*.03,-cell*.03,cell*.03);}
     else{ctx.fillStyle='#7cff4f';ctx.beginPath();ctx.moveTo(cell*.14,0);ctx.lineTo(-cell*.08,-cell*.05);ctx.lineTo(-cell*.08,cell*.05);ctx.fill();}
@@ -664,6 +670,13 @@ function drawTower(t){
     ctx.strokeStyle='#eee';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-s*.05+Math.cos(-1.15)*s*.2,Math.sin(-1.15)*s*.2);
     ctx.lineTo(-s*.12,0);ctx.lineTo(-s*.05+Math.cos(1.15)*s*.2,Math.sin(1.15)*s*.2);ctx.stroke();
     ctx.strokeStyle='#f5e6c8';ctx.lineWidth=s*.035;ctx.beginPath();ctx.moveTo(-s*.12,0);ctx.lineTo(s*.25,0);ctx.stroke();
+  }else if(t.type==='ballista'){
+    ctx.fillStyle='#5a3a20';circ(ctx,0,ty,s*.24);ctx.translate(0,ty);ctx.rotate(t.ang);
+    ctx.fillStyle='#8b5a2b';rr(ctx,-s*.2,-s*.06,s*.5,s*.12,s*.03);ctx.fill();
+    ctx.strokeStyle='#3b2614';ctx.lineWidth=s*.07;ctx.lineCap='round';ctx.beginPath();ctx.arc(-s*.02,0,s*.3,-1.2,1.2);ctx.stroke();
+    ctx.strokeStyle='#ddd';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-s*.02+Math.cos(-1.2)*s*.3,Math.sin(-1.2)*s*.3);ctx.lineTo(-s*.18,0);
+    ctx.lineTo(-s*.02+Math.cos(1.2)*s*.3,Math.sin(1.2)*s*.3);ctx.stroke();
+    ctx.fillStyle='#c0c4cc';ctx.beginPath();ctx.moveTo(s*.4,0);ctx.lineTo(s*.28,-s*.06);ctx.lineTo(s*.28,s*.06);ctx.fill();
   }else if(t.type==='cannon'){
     ctx.fillStyle='#2b2f3a';circ(ctx,0,ty,s*.26);ctx.translate(0,ty);ctx.rotate(t.ang);
     const rc=-t.recoil*s*.1;ctx.fillStyle='#16181f';rr(ctx,rc,-s*.1,s*.44,s*.2,s*.06);ctx.fill();
@@ -709,8 +722,8 @@ function drawTower(t){
 /* ================= UI ================= */
 const setT=(el,s)=>{if(el.textContent!==s)el.textContent=s;};
 let panelSig='';
-const unlocked=k=>T[k].need<=totalStars();
-const typesHere=()=>Object.keys(T).filter(k=>!T[k].maze||M.maze);
+const unlocked=k=>!T[k].shop||SHOP.owned.includes(k);
+const typesHere=()=>Object.keys(T).filter(k=>(!T[k].maze||M.maze)&&unlocked(k));
 function canBuild(k,tile){
   if(!tile||NOBUILD.has(tile.x+','+tile.y)||towers.some(t=>t.x===tile.x&&t.y===tile.y))return false;
   return M.maze?mazeOK(tile.x,tile.y):true;
@@ -732,7 +745,6 @@ function renderPanel(){
     const t=selTower,d=T[t.type],next=t.lv<d.up.length?d.up[t.lv]:null,hasMode=!['mine','wall','frost'].includes(t.type);
     sig='t'+towers.indexOf(t)+t.lv+t.mode+(next!=null&&gold>=next);
     html=`<div class="info"><div class="iname">${d.icon} ${d.name} <span class="lv">${t.type==='wall'?'':'★'.repeat(t.lv+1)}</span></div><div class="istat">${towerStats(t)}</div></div>`+
-      (hasMode?`<button class="act tgt" data-act="mode">🎯<br>${MODE_TXT[t.mode]}</button>`:'')+
       (t.type!=='wall'?`<button class="act up ${next!=null&&gold<next?'poor':''}" data-act="up" ${next!=null?'':'disabled'}>${next!=null?'Uppgradera<br>💰 '+next:'Max'}</button>`:'')+
       `<button class="act sell" data-act="sell">Sälj<br>+${Math.floor(t.spent*.7)}</button>`;
   }else if(selTile){
@@ -742,7 +754,7 @@ function renderPanel(){
     const desc=!pending?'Välj ett torn – tryck igen för att bygga':!ok?'⛔ Får inte blockera fiendernas enda väg':`${d.icon} ${d.name}: ${d.desc}`;
     html=`<div class="bwrap"><div class="bdesc ${pending&&!ok?'bad':''}">${desc}</div><div class="brow">`+ts.map(k=>{const D=T[k],lock=!unlocked(k);
       return`<button class="tw ${lock?'lock':''} ${k===pending?'sel':''} ${!lock&&gold<D.cost?'poor':''}" data-build="${k}" ${lock?'disabled':''}>
-        <span class="ti">${lock?'🔒':D.icon}</span><span class="tc">${lock?D.need+'★':k===pending?'Bygg':'💰'+D.cost}</span></button>`;}).join('')+'</div></div>';
+        <span class="ti">${lock?'🔒':D.icon}</span><span class="tn">${D.name}</span><span class="tc">${lock?D.need+'★':k===pending?'Bygg':'💰'+D.cost}</span></button>`;}).join('')+'</div></div>';
   }else{sig='h'+M.maze;html=`<div class="hint">${M.maze?'Bygg murar 🧱 och torn för att skapa en labyrint.<br>Fienderna tar alltid kortaste vägen.':'Tryck på gräset för att bygga ett torn.<br>Tryck på ett torn för att uppgradera.'}</div>`;}
   if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;}
 }
@@ -809,10 +821,10 @@ mb.addEventListener('click',()=>{muted=!muted;localStorage.setItem('slemMute',mu
 /* ================= screens ================= */
 const starStr=n=>'★'.repeat(n)+`<span class="dim">${'★'.repeat(3-n)}</span>`;
 const MENU=()=>`<div class="crest">🏰</div><div class="swords">⚔ ━━━━ ⚔</div><h1>Borgen</h1><div class="swords">— TOWER DEFENSE —</div><div class="sub">Försvara borgen mot goblins, orcher och troll.</div>
-<div class="card">Tryck på <b>gräset</b> för att välja plats, välj torn och tryck igen för att bygga. Tryck på ett <b>torn</b> för att uppgradera, sälja eller välja mål 🎯.<br>
-Klara <b>${VICTORY_WAVE} vågor</b> för att vinna stjärnor ★ som låser upp kartor och torn. Var 5:e våg kommer en <b>boss</b> – och de blir värre och värre.<br>
+<div class="card">Tryck på <b>gräset</b> för att välja plats, välj torn och tryck igen för att bygga. Tryck på ett <b>torn</b> för att uppgradera eller sälja.<br>
+Klara <b>${VICTORY_WAVE} vågor</b> för att vinna stjärnor ★. De låser upp nya kartor och kan spenderas i <b>tornbutiken</b>. Var 5:e våg kommer en <b>boss</b> – och de blir värre och värre.<br>
 Mellan vågorna räknar klockan ned ${WAVE_GAP} s – starta tidigt för bonusguld!</div>
-<button class="play" data-a="maps">Spela</button><a class="back" href="https://erikbastrup.github.io/Snakeish/">← Alla spel</a>`;
+<button class="play" data-a="maps">Spela</button><button class="ghost" data-a="shop">🛒 Tornbutik · ★ ${freeStars()}</button><a class="back" href="https://erikbastrup.github.io/Snakeish/">← Alla spel</a>`;
 function showOv(h){ov.innerHTML=h;ov.classList.remove('hidden');}
 function hideOv(){ov.classList.add('hidden');}
 function showMaps(){
@@ -821,11 +833,21 @@ function showMaps(){
     return`<button class="map ${lock?'locked':''}" data-a="map" data-id="${m.id}" ${lock?'disabled':''}><div class="mi">${lock?'🔒':m.icon}</div>
       <div class="mt"><div class="mn">${m.name}</div><div class="md">${lock?'Kräver '+m.need+' ★':m.desc}</div></div>
       <div class="ms">${starStr(p.stars)}${p.best?'<br><small>bäst: våg '+p.best+'</small>':''}</div></button>`;}).join('')+
-    `</div><button class="ghost" data-a="menu">Hur man spelar</button><a class="back" href="https://erikbastrup.github.io/Snakeish/">← Alla spel</a>`);
+    `</div><button class="ghost" data-a="menu">Huvudmeny</button><a class="back" href="https://erikbastrup.github.io/Snakeish/">← Alla spel</a>`);
+}
+function showShop(){
+  const fs=freeStars();
+  showOv(`<h2>Tornbutik</h2><div class="sub">★ ${fs} att spendera · ${totalStars()} intjänade</div><div class="maps">`+
+    Object.keys(T).filter(k=>T[k].shop).map(k=>{const d=T[k],own=SHOP.owned.includes(k),can=fs>=d.shop;
+      return`<button class="map ${!own&&!can?'locked':''}" data-a="buy" data-k="${k}" ${own||!can?'disabled':''}><div class="mi">${d.icon}</div>
+        <div class="mt"><div class="mn">${d.name}</div><div class="md">${d.desc} · 💰${d.cost} i spelet</div></div>
+        <div class="ms">${own?'✔ Köpt':'Köp<br>'+d.shop+' ★'}</div></button>`;}).join('')+
+    `</div><div class="sub" style="font-size:13px;max-width:340px">Vinn kartor för att tjäna stjärnor. Pil, Kanon, Frost, Blixt och Gruva har du alltid.</div>
+    <button class="ghost" data-a="menu">Tillbaka</button>`);
 }
 function unlockText(before,after){
   const u=[...MAPS.filter(m=>m.need>before&&m.need<=after).map(m=>m.icon+' '+m.name),
-    ...Object.keys(T).filter(k=>T[k].need>before&&T[k].need<=after).map(k=>T[k].icon+' '+T[k].name)];
+    ];
   return u.length?`<div class="unl">Upplåst: ${u.join(', ')}!</div>`:'';
 }
 function victory(){
@@ -849,6 +871,8 @@ function gameOver(){
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;initAudio();const a=b.dataset.a;
   if(a==='maps')showMaps();
   else if(a==='menu')showOv(MENU());
+  else if(a==='shop')showShop();
+  else if(a==='buy'){const k=b.dataset.k,d=T[k];if(!SHOP.owned.includes(k)&&freeStars()>=d.shop){SHOP.owned.push(k);SHOP.spent+=d.shop;saveShop();sfx('up');vib(30);}showShop();}
   else if(a==='map'){newGame(MAPS.find(m=>m.id===b.dataset.id));state='play';hideOv();updUI();}
   else if(a==='retry'){newGame(M);state='play';hideOv();updUI();}
   else if(a==='resume')resume();
