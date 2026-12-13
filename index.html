@@ -131,6 +131,8 @@ const MAPS=[
   {id:'maze',name:'Labyrinten',icon:'🧱',theme:'garden',need:0,maze:true,
     desc:'Ingen väg! Bygg murar och torn – fienderna tar kortaste vägen runt dem. Fladdermöss flyger rakt över.',
     rocks:[[2,3],[6,3],[3,6],[4,6],[5,6],[1,9],[7,9]]},
+  {id:'field',name:'Fria fältet',icon:'🌾',theme:'garden',need:0,maze:true,rocks:[],
+    desc:'Helt tom mark – inga stenar. Bygg din labyrint precis som du vill.'},
   {id:'winter',name:'Vinterland',icon:'❄️',theme:'snow',need:2,speed:1.2,desc:'Isig väg – fienderna halkar fram 20 % snabbare.',
     paths:[[[1,-1],[1,3],[7,3],[7,6],[2,6],[2,9],[6,9],[6,12],[4,12],[4,14.6]]]},
   {id:'cave',name:'Grottan',icon:'🦇',theme:'cave',need:4,desc:'Två ingångar – fienderna kommer från båda håll.',
@@ -354,7 +356,7 @@ function spawnEnemy(type,extra){
   const D=ED[type],m=hpMul(Math.max(1,wave));
   const e={type,hp:D.hp*m,max:D.hp*m,shield:(D.shield||0)*m,shieldMax:(D.shield||0)*m,spd:D.spd,fly:!!D.fly,
     slowA:0,slowT:0,hit:0,id:eid++,dead:false,rem:99,heal:2,poison:null,boss:null};
-  if(extra&&extra.kind){e.boss={kind:extra.kind,tier:extra.tier};e.hp=e.max=D.hp*m*(1+.25*(extra.idx-1));e.bcd=3;e.bphase=0;e.summons=3+extra.tier;}
+  if(extra&&extra.kind){e.boss={kind:extra.kind,tier:extra.tier};e.hp=e.max=D.hp*m*(1+.25*(extra.idx-1));e.bcd=3;e.summons=3+extra.tier;e.shieldUses=0;e.shieldReadyAt=gtime+3;e.thr=0;e.stun=0;}
   if(M.maze&&!e.fly){e.mode='grid';e.pos={x:ENTRY.x+.5,y:-.6,dx:0,dy:1};e.nx=ENTRY.x;e.ny=ENTRY.y;}
   else{e.mode='path';e.path=e.fly&&flyPath?flyPath:PATHS[(spawnSide++)%PATHS.length];e.d=0;e.pos=posAt(e.path,0);}
   enemies.push(e);return e;
@@ -384,20 +386,43 @@ function leak(e){
   const l=$('lives');l.classList.remove('hurt');void l.offsetWidth;l.classList.add('hurt');
 }
 function bossAct(e,dt){
+  const k=e.boss.kind,tier=e.boss.tier;
+  if(k==='emperor'){ // the dragon uses one ability at 75 %, 50 % and 25 % health
+    const f=e.hp/e.max;
+    while(e.thr<3&&f<=[.75,.5,.25][e.thr]){bossAbility(e,['king','ice','shield'][e.thr]);e.thr++;}
+    return;
+  }
+  if(k==='shield'){ // a new shield only once the old one is broken, max three, each weaker
+    if(e.shield<=0&&e.shieldUses<3&&gtime>=e.shieldReadyAt&&gtime>=e.stun)bossAbility(e,'shield');
+    return;
+  }
   e.bcd-=dt;if(e.bcd>0)return;
-  const k=e.boss.kind,tier=e.boss.tier,ph=k==='emperor'?['king','ice','shield'][e.bphase%3]:k;e.bphase++;
-  e.bcd=(k==='emperor'?4:5.5)-Math.min(2,tier*.5);
+  e.bcd=(k==='ice'?6.5:5.5)-Math.min(2,tier*.5);bossAbility(e,k);
+}
+function bossAbility(e,ph){
+  const tier=e.boss.tier;
   if(ph==='king'&&e.summons-->0){for(let i=0;i<2+tier;i++)spawnFrom('mini',e,-.3-i*.3);float(e.pos.x,e.pos.y-.8,'Goblins!','#ffb347',.4);}
-  if(ph==='ice'){const R=2.4;let n=0;for(const t of towers){if(t.type==='wall')continue;
-      if((t.x+.5-e.pos.x)**2+(t.y+.5-e.pos.y)**2<=R*R){t.frozen=gtime+2.5+tier*.5;n++;}}
-    fx.push({k:'ring',x:e.pos.x,y:e.pos.y,r:R,t:0,dur:.6,c:'200,240,255'});if(n)float(e.pos.x,e.pos.y-.8,'Frys!','#bff',.45);sfx('freeze');}
-  if(ph==='shield'){e.shield=e.shieldMax=e.max*(.3+.05*tier);float(e.pos.x,e.pos.y-.8,'Sköld!','#cde',.45);}
+  if(ph==='ice'){fx.push({k:'warn',boss:e,r:2.4,t:0,dur:1});float(e.pos.x,e.pos.y-.8,'Is laddas…','#bff',.38);sfx('freeze');}
+  if(ph==='shield'){const pct=[.3,.2,.1][Math.min(2,e.shieldUses||0)];e.shieldUses=(e.shieldUses||0)+1;
+    e.shield=e.shieldMax=e.max*pct;float(e.pos.x,e.pos.y-.8,'Sköld!','#cde',.45);}
+}
+function freezeNear(e){ // after the warning: the three closest towers freeze briefly (frost towers are immune)
+  const R=2.4,list=towers.filter(t=>t.type!=='wall'&&t.type!=='frost')
+    .map(t=>({t,d:(t.x+.5-e.pos.x)**2+(t.y+.5-e.pos.y)**2})).filter(o=>o.d<=R*R).sort((a,b)=>a.d-b.d).slice(0,3);
+  for(const o of list)o.t.frozen=gtime+1.75+e.boss.tier*.25;
+  fx.push({k:'ring',x:e.pos.x,y:e.pos.y,r:R,t:0,dur:.6,c:'200,240,255'});
+  if(list.length)float(e.pos.x,e.pos.y-.8,'Frys!','#bff',.45);
+}
+function shieldBreak(e){
+  e.shield=0;e.stun=gtime+1.5;e.shieldReadyAt=gtime+8;
+  float(e.pos.x,e.pos.y-.9,'Sköldbrott!','#9fe8ff',.5);burst(e.pos.x,e.pos.y,'#9fe8ff',24,4);shake=Math.max(shake,7);sfx('boom');vib(40);
 }
 
 /* ================= combat ================= */
 function damage(e,dmg,kind){
   if(e.dead)return;
-  if(kind!=='poison'&&e.shield>0){const a=Math.min(e.shield,dmg);e.shield-=a;dmg-=a;}
+  if(kind!=='poison'&&e.shield>0){const mult=kind==='boom'?2:1,a=Math.min(e.shield,dmg*mult);e.shield-=a;dmg-=a/mult;
+    if(e.shield<=0&&e.boss)shieldBreak(e);}
   e.hp-=dmg;if(kind!=='poison')e.hit=.1;
   if(e.hp<=0){e.dead=true;kill(e);}
 }
@@ -431,7 +456,7 @@ function update(dt){
     let slow=gtime<e.slowT?e.slowA:0;
     if(!e.fly)for(const p of puddles)if((e.pos.x-p.x)**2+(e.pos.y-p.y)**2<p.r*p.r)slow=Math.max(slow,p.slow);
     if(e.boss)slow*=.5;
-    const s=e.spd*(e.fly?1:(M.speed||1))*(1-slow)*dt;
+    const s=(e.boss&&gtime<e.stun)?0:e.spd*(e.fly?1:(M.speed||1))*(1-slow)*dt;
     if(e.mode==='path'){e.d+=s;e.pos=posAt(e.path,e.d);e.rem=e.path.len-e.d;if(e.d>=e.path.len){leak(e);continue;}}
     else{gridMove(e,s);if(e.dead)continue;}
     e.hit=Math.max(0,e.hit-dt);
@@ -490,6 +515,7 @@ function update(dt){
   for(let i=puddles.length-1;i>=0;i--){puddles[i].t+=dt;if(puddles[i].t>puddles[i].dur)puddles.splice(i,1);}
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;
     if(f.k==='meteor'&&!f.hit&&f.t>=f.dur){f.hit=true;explode(f.x,f.y,1.7,f.dmg,true);shake=14;vib([40,30,80]);}
+    if(f.k==='warn'&&!f.hit&&f.t>=f.dur){f.hit=true;if(!f.boss.dead)freezeNear(f.boss);}
     if(f.t>=f.dur)fx.splice(i,1);}
   enemies=enemies.filter(e=>!e.dead);
   meteorCD=Math.max(0,meteorCD-dt);
@@ -562,6 +588,10 @@ function draw(){
     ctx.beginPath();ctx.arc((rangeT.x+.5)*cell,(rangeT.y+.5)*cell,L.range*cell,0,TAU);ctx.fill();ctx.stroke();ctx.setLineDash([]);}
   for(const f of fx)if(f.k==='ring'){const p=f.t/f.dur;ctx.strokeStyle=`rgba(${f.c},${.75*(1-p)})`;ctx.lineWidth=cell*.12*(1-p)+1;
     ctx.beginPath();ctx.arc(f.x*cell,f.y*cell,f.r*cell*(.3+.7*p),0,TAU);ctx.stroke();}
+  for(const f of fx)if(f.k==='warn'&&!f.boss.dead){const p=f.t/f.dur,x=f.boss.pos.x*cell,y=f.boss.pos.y*cell,R=f.r*cell;
+    ctx.fillStyle=`rgba(150,215,255,${.08+.17*p})`;ctx.beginPath();ctx.arc(x,y,R,0,TAU);ctx.fill();
+    ctx.strokeStyle=`rgba(200,240,255,${.5+.5*Math.sin(clock*20)})`;ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(x,y,R,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle='rgba(220,245,255,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,R*p,0,TAU);ctx.stroke();}
   enemies.filter(e=>!e.fly).forEach(drawEnemy);
   [...towers].sort((a,b)=>a.y-b.y).forEach(drawTower);
   if(selTile&&pending){ctx.save();ctx.globalAlpha=.6;drawTower({type:pending,x:selTile.x,y:selTile.y,lv:0,ang:-Math.PI/2,recoil:0,flash:0,frozen:0});ctx.restore();
@@ -652,6 +682,8 @@ function drawEnemy(e){
   ctx.restore();
   if(e.hp<e.max&&!e.boss){const w=Math.max(r*2,cell*.6),x=cx-w/2,y=cy-lift-r-cell*.2,f=Math.max(0,e.hp/e.max);
     ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(x-1,y-1,w+2,5);ctx.fillStyle=`hsl(${f*120},85%,50%)`;ctx.fillRect(x,y,w*f,3);}
+  if(e.boss&&gtime<e.stun){ctx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=clock*5+i*TAU/3;
+    ctx.font=`${cell*.3}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',cx+Math.cos(a)*r*.8,cy-lift-r-cell*.15+Math.sin(a)*r*.25);}}
 }
 
 function drawTower(t){
