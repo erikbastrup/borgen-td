@@ -49,6 +49,15 @@ button{font-family:inherit;cursor:pointer}
 #go{flex:1;border:2px solid #6b3f10;color:#3b2108;background:linear-gradient(#ffe08a,#d39a35);box-shadow:0 3px 0 #6b3f10;font-size:14.5px}
 #go.wait{background:linear-gradient(#f6c27a,#c9772d)}
 #go:disabled{background:rgba(255,255,255,.1);color:#fff9;box-shadow:none}
+#pop{position:fixed;z-index:3;width:240px;display:none;padding:9px 10px 10px;border-radius:12px;color:#3b2a14;
+  background:linear-gradient(#f5e8c8,#e4cd9a);border:2px solid #8a6331;box-shadow:0 8px 24px rgba(0,0,0,.55);animation:pop .14s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+#pop::after{content:'';position:absolute;left:var(--ax,110px);bottom:-8px;width:12px;height:12px;background:#e4cd9a;
+  border-right:2px solid #8a6331;border-bottom:2px solid #8a6331;transform:rotate(45deg)}
+#pop.below::after{bottom:auto;top:-8px;background:#f5e8c8;border:0;border-left:2px solid #8a6331;border-top:2px solid #8a6331}
+.pn{font-weight:900;font-size:16px;font-family:Georgia,"Palatino Linotype",serif}.pn .lv{color:#b07800}
+.ps{font-size:12.5px;opacity:.8;margin-top:2px;line-height:1.3}
+.pb{display:flex;gap:6px;margin-top:8px}.pb .act{flex:1;width:auto;height:48px;border:1px solid rgba(60,40,20,.35)}
 .overlay{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
   padding:24px 18px;overflow:auto;transition:opacity .3s;color:#f3e3bf;
   background:radial-gradient(ellipse at 50% 25%,rgba(92,64,36,.55),rgba(0,0,0,0) 60%),
@@ -104,6 +113,7 @@ a.back{color:#f3e3bf;opacity:.65;font-size:14px;text-decoration:none;margin-top:
     <button class="ctl" id="go">Starta våg 1 ▶</button>
   </div>
 </div>
+<div id="pop"></div>
 <div id="ov" class="overlay"></div>
 <script>
 'use strict';
@@ -224,7 +234,7 @@ const freeStars=()=>Math.max(0,totalStars()-SHOP.spent);
 let W,H,dpr,cell=40,ox=0,oy=0;
 let gold=0,lives=0,wave=0,towers=[],enemies=[],projs=[],fx=[],parts=[],floats=[],puddles=[],spawnQ=[],spawnT=0,waveActive=false,nextIn=null,endless=false;
 let speed=1,selTile=null,selTower=null,pending=null,meteorCD=0,meteorMode=false,state='menu',gtime=0,clock=0,lastT=performance.now(),shake=0,eid=0,kills=0,spawnSide=0;
-let muted=localStorage.getItem('slemMute')==='1',ac=null;
+let muted=localStorage.getItem('slemMute')==='1',ac=null,popSig='';
 
 function newGame(m){
   towers=[];enemies=[];setupMap(m);
@@ -243,7 +253,7 @@ function layout(){
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   const top=$('top').getBoundingClientRect().bottom+6,bot=$('panel').getBoundingClientRect().top+4;
   cell=Math.max(16,Math.floor(Math.min((W-10)/COLS,(bot-top)/ROWS)));
-  ox=Math.round((W-COLS*cell)/2);oy=Math.round(top+Math.max(0,(bot-top-ROWS*cell)/2));
+  popSig='';ox=Math.round((W-COLS*cell)/2);oy=Math.round(top+Math.max(0,(bot-top-ROWS*cell)/2));
   buildMap();
 }
 const TH={
@@ -741,12 +751,7 @@ function towerStats(t){const L=T[t.type].lv[t.lv];
 function renderPanel(){
   let sig,html;
   if(meteorMode){sig='m';html='<div class="hint">☄️ Tryck på kartan där meteoren ska slå ner</div>';}
-  else if(selTower){
-    const t=selTower,d=T[t.type],next=t.lv<d.up.length?d.up[t.lv]:null,hasMode=!['mine','wall','frost'].includes(t.type);
-    sig='t'+towers.indexOf(t)+t.lv+t.mode+(next!=null&&gold>=next);
-    html=`<div class="info"><div class="iname">${d.icon} ${d.name} <span class="lv">${t.type==='wall'?'':'★'.repeat(t.lv+1)}</span></div><div class="istat">${towerStats(t)}</div></div>`+
-      (t.type!=='wall'?`<button class="act up ${next!=null&&gold<next?'poor':''}" data-act="up" ${next!=null?'':'disabled'}>${next!=null?'Uppgradera<br>💰 '+next:'Max'}</button>`:'')+
-      `<button class="act sell" data-act="sell">Sälj<br>+${Math.floor(t.spent*.7)}</button>`;
+  else if(selTower){sig='s';html='<div class="hint">Uppgradera eller sälj i rutan vid tornet.<br>Tryck någon annanstans för att stänga.</div>';
   }else if(selTile){
     const ok=pending?canBuild(pending,selTile):true,ts=typesHere();
     sig='b'+pending+ok+ts.map(k=>(gold>=T[k].cost?1:0)+(unlocked(k)?1:0)).join('');
@@ -767,7 +772,23 @@ function updUI(){
   const m=$('meteor');m.disabled=meteorCD>0&&!meteorMode;m.classList.toggle('on',meteorMode);
   setT(m,meteorMode?'Avbryt':meteorCD>0?'☄️ '+Math.ceil(meteorCD)+'s':'☄️ Meteor');
   setT($('spd'),'x'+speed);
-  renderPanel();
+  renderPanel();renderPop();
+}
+const pop=$('pop');
+function renderPop(){
+  const t=selTower;
+  if(!t||state!=='play'||meteorMode){if(pop.style.display!=='none')pop.style.display='none';popSig='';return;}
+  const d=T[t.type],next=t.lv<d.up.length?d.up[t.lv]:null,sig=towers.indexOf(t)+':'+t.lv+(next!=null&&gold>=next);
+  if(sig===popSig)return;popSig=sig;
+  pop.innerHTML=`<div class="pn">${d.icon} ${d.name} <span class="lv">${t.type==='wall'?'':'★'.repeat(t.lv+1)}</span></div><div class="ps">${towerStats(t)}</div><div class="pb">`+
+    (t.type!=='wall'?`<button class="act up ${next!=null&&gold<next?'poor':''}" data-act="up" ${next!=null?'':'disabled'}>${next!=null?'Uppgradera<br>💰 '+next:'Max nivå'}</button>`:'')+
+    `<button class="act sell" data-act="sell">Sälj<br>+${Math.floor(t.spent*.7)}</button></div>`;
+  pop.style.display='block';
+  const w=pop.offsetWidth,h=pop.offsetHeight,cx=ox+(t.x+.5)*cell,topBar=$('top').getBoundingClientRect().bottom;
+  const left=Math.max(6,Math.min(W-w-6,cx-w/2));let top=oy+t.y*cell-h-10,below=false;
+  if(top<topBar+4){top=oy+(t.y+1)*cell+10;below=true;}
+  pop.style.left=left+'px';pop.style.top=top+'px';pop.classList.toggle('below',below);
+  pop.style.setProperty('--ax',Math.max(10,Math.min(w-24,cx-left-7))+'px');
 }
 
 cv.addEventListener('pointerdown',e=>{
@@ -798,7 +819,7 @@ function build(){
   else{selTile=null;selTower=t;pending=null;}
   burst(t.x+.5,t.y+.5,'#e8e0c8',14,2.5);sfx('build');vib(15);
 }
-ctxRow.addEventListener('click',e=>{
+const panelClick=e=>{
   const b=e.target.closest('button');if(!b)return;initAudio();
   if(b.dataset.build&&selTile){const k=b.dataset.build;
     if(pending===k)build();else{pending=k;vib(5);}}
@@ -810,7 +831,8 @@ ctxRow.addEventListener('click',e=>{
     float(selTower.x+.5,selTower.y+.3,'+'+g,'#ffd166',.45);burst(selTower.x+.5,selTower.y+.5,'#aaa',12,2.5);
     towers.splice(towers.indexOf(selTower),1);selTower=null;if(M.maze)FLOW=flow();sfx('sell');}
   updUI();
-});
+};
+ctxRow.addEventListener('click',panelClick);pop.addEventListener('click',panelClick);
 $('go').addEventListener('click',()=>{initAudio();startWave(true);});
 $('spd').addEventListener('click',()=>{speed=speed===1?2:speed===2?3:1;updUI();});
 $('meteor').addEventListener('click',()=>{initAudio();if(meteorMode)meteorMode=false;else if(meteorCD<=0&&state==='play'){meteorMode=true;selTile=null;selTower=null;pending=null;}updUI();});
