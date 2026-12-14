@@ -435,7 +435,7 @@ function waveText(){const u=peekWave(),c={};let boss=0;
   return`<b>Våg ${u.w}</b> &nbsp;`+parts.join(' · ');}
 const bonusFor=secs=>Math.round(secs*(1+wave*.12));
 function startWave(manual){
-  if(state!=='play'||spawnQ.length)return;
+  if(state!=='play'||spawnQ.length||(!endless&&wave>=VICTORY_WAVE))return; // no wave 21 before the victory screen
   if(manual&&wave>0){const b=bonusFor(nextIn!=null?nextIn:WAVE_GAP);if(b>0){gold+=b;float(COLS/2,ROWS/2+.9,'Tidig start +'+b+' 💰','#ffd166',.5);}}
   nextIn=null;const{q,theme,bossInfo}=peekWave();wave++;phase++;spawnQ=q;spawnT=.3;waveActive=true;
   const label=bossInfo?'BOSS: '+bossInfo.name:{rush:'Rusning!',bats:'Fladdermöss!',mix:''}[theme];
@@ -620,10 +620,10 @@ function update(dt){
   for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t+=dt;f.y-=dt*.6;if(f.t>f.dur)floats.splice(i,1);}
   if(lives<=0){gameOver();return;}
   if(waveActive&&!spawnQ.length&&!enemies.length){
-    waveActive=false;cleared++;phase++;const b=Math.round((15+wave*3)*DIFF.gold);gold+=b;
+    waveActive=false;cleared=wave;phase++;const b=Math.round((15+wave*3)*DIFF.gold);gold+=b;
     float(COLS/2,ROWS/2,'Våg '+wave+' klar!  +'+b+' 💰','#9dff8a',.6,1.6);sfx('clear');
     const p=prog(pk(M));if(wave>p.best){p.best=wave;saveProg();}
-    if(wave===VICTORY_WAVE&&!endless){victory();return;}
+    if(wave>=VICTORY_WAVE&&!endless){victory();return;}
     nextIn=WAVE_GAP;
   }
   if(nextIn!==null&&!spawnQ.length){nextIn-=dt;if(nextIn<=0){nextIn=null;startWave(false);}}
@@ -920,10 +920,10 @@ function updUI(){
   setT($('lives'),'❤️ '+lives);setT($('gold'),'💰 '+gold);setT($('wavet'),(DIFF.id==='easy'?'':DIFF.icon+' ')+'Våg '+wave+(endless?' ∞':'/'+VICTORY_WAVE));
   const wb=$('wbar');wb.style.display=endless?'none':'';$('wfill').style.width=Math.min(100,wave/VICTORY_WAVE*100)+'%';
   if(!wb.dataset.m){wb.dataset.m=1;for(let w=5;w<=VICTORY_WAVE;w+=5){const b=document.createElement('b');b.style.left=(w/VICTORY_WAVE*100)+'%';wb.appendChild(b);}}
-  const go=$('go');go.disabled=state!=='play'||spawnQ.length>0;
+  const last=!endless&&wave>=VICTORY_WAVE,go=$('go');go.disabled=state!=='play'||spawnQ.length>0||last;
   go.classList.toggle('wait',nextIn!=null);
   const left=spawnQ.length+enemies.length;
-  setH(go,spawnQ.length?`Våg ${wave} pågår…<small>${left} fiender kvar</small>`:nextIn!=null?`Nästa våg ▶<small>om ${Math.ceil(nextIn)} s · +${bonusFor(nextIn)} 💰</small>`:
+  setH(go,spawnQ.length||last?`${last?'Sista vågen!':'Våg '+wave+' pågår…'}<small>${left} fiender kvar</small>`:nextIn!=null?`Nästa våg ▶<small>om ${Math.ceil(nextIn)} s · +${bonusFor(nextIn)} 💰</small>`:
     enemies.length?`Nästa våg nu ▶<small>+${bonusFor(WAVE_GAP)} 💰 bonus</small>`:`Starta våg ${wave+1} ▶`+(wave?'':'<small>bygg först – sen kör vi!</small>'));
   const m=$('meteor');m.disabled=meteorCD>0&&!meteorMode;m.classList.toggle('on',meteorMode);
   setT(m,meteorMode?'Avbryt':meteorCD>0?'☄️ '+Math.ceil(meteorCD)+'s':'☄️ Meteor');
