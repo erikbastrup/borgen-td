@@ -393,14 +393,12 @@ const freeStars=()=>Math.max(0,totalStars()-SHOP.spent);
 
 const PERKS={
   gold:{name:'Skattkistan',icon:'💰',max:4,desc:l=>`+${l*25} startguld`},
-  lives:{name:'Tjocka murar',icon:'🧱',max:3,desc:l=>`+${l*3} liv`},
   dmg:{name:'Smedjan',icon:'⚒️',max:5,desc:l=>`+${l*5}% skada för alla torn`},
   meteor:{name:'Stjärnfall',icon:'☄️',max:3,desc:l=>`meteor −${l*5}s väntetid, +${l*15}% skada`},
-  sell:{name:'Köpmannen',icon:'⚖️',max:2,desc:l=>`sälj torn för ${70+l*10}%`},
-  mine:{name:'Gruvfogden',icon:'⛏️',max:3,desc:l=>`gruvor ger +${l} guld per utbetalning`},
 };
 let PERK={crowns:0,lv:{}};try{Object.assign(PERK,JSON.parse(localStorage.getItem('borgenPerks')||'{}'));}catch(e){}
 const savePerk=()=>localStorage.setItem('borgenPerks',JSON.stringify(PERK));
+for(const k of['lives','sell','mine'])if(PERK.lv[k]){const l=PERK.lv[k];PERK.crowns+=15*l*(l+1)/2;delete PERK.lv[k];savePerk();} // removed perks: crowns back
 const pl=k=>MP?0:(PERK.lv[k]||0),perkCost=k=>15*(pl(k)+1);
 const sellPct=()=>.7+.1*pl('sell'),meteorMax=()=>METEOR_CD-5*pl('meteor');
 function LV(t){ // a tower's current stats: level + specialisation + permanent upgrades
