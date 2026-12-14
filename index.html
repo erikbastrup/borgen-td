@@ -126,6 +126,10 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 .thumb{width:44px;height:68px;border-radius:5px;border:2px solid #8a6331;flex:none;position:relative;background-size:cover;image-rendering:pixelated}
 .thumb span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(0,0,0,.35)}
 .dstars{font-size:10.5px;color:#3b2a14;opacity:.85;margin-top:3px;letter-spacing:0}
+.act.cu{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;height:auto;min-height:46px;margin-top:6px;padding:5px 10px;text-align:left;
+  background:linear-gradient(#ffe08a,#d39a35);color:#3b2108;border:1px solid rgba(60,40,20,.35);font-size:14px;line-height:1.2}
+.act.cu small{font-weight:600;font-size:11.5px;opacity:.8}.act.cu .cd{display:block}.act.cu>span:last-child{white-space:nowrap}
+.act.up.master{background:linear-gradient(#fff3c4,#f0b840);box-shadow:0 0 10px rgba(255,200,80,.7)}
 a.back{color:#f3e3bf;opacity:.65;font-size:14px;text-decoration:none;margin-top:14px;padding:8px}
 </style>
 </head>
@@ -254,9 +258,9 @@ const T={
   ballista:{name:'Ballista',icon:'🎯',cost:130,up:[150,300],air:true,shop:4,desc:'enorm räckvidd och stor skada',
     lv:[{dmg:45,rate:.45,range:4},{dmg:80,rate:.5,range:4.5},{dmg:140,rate:.55,range:5}],
     spec:{a:{name:'Jättepil',desc:'dubbel skada mot bossar',dmg:220,rate:.5,range:5.5,bossx:2},b:{name:'Repeterare',desc:'snabb eldgivning',dmg:85,rate:1.3,range:4.6}}},
-  mine:{name:'Gruva',icon:'⛏️',cost:100,up:[120,250],need:0,desc:'ger guld med jämna mellanrum',
-    lv:[{gold:4,every:8},{gold:7,every:7},{gold:12,every:6}],
-    spec:{a:{name:'Guldåder',desc:'mer guld, oftare',gold:15,every:6},b:{name:'Bank',desc:'ränta: 4% av ditt guld',gold:6,every:8,interest:.04,cap:25}}},
+  mine:{name:'Gruva',icon:'⛏️',cost:100,up:[120,250],need:0,desc:'ger guld under vågorna',
+    lv:[{gold:5,every:8},{gold:9,every:7},{gold:15,every:6}],
+    spec:{a:{name:'Guldåder',desc:'mer guld, oftare',gold:19,every:6},b:{name:'Bank',desc:'ränta: 4% av ditt guld',gold:8,every:8,interest:.04,cap:25}}},
   wall:{name:'Mur',icon:'🧱',cost:8,up:[],need:0,maze:true,desc:'billig mur – fienderna måste gå runt',lv:[{}]},
 };
 const ED={
@@ -314,7 +318,16 @@ const pl=k=>PERK.lv[k]||0,perkCost=k=>15*(pl(k)+1);
 const sellPct=()=>.7+.1*pl('sell'),meteorMax=()=>METEOR_CD-5*pl('meteor');
 function LV(t){ // a tower's current stats: level + specialisation + permanent upgrades
   const d=T[t.type],o=Object.assign({},d.lv[t.lv],t.br&&d.spec?d.spec[t.br]:null),m=1+.05*pl('dmg');
-  if(o.dmg)o.dmg*=m;if(o.dps)o.dps*=m;if(t.type==='mine')o.gold+=pl('mine');return o;}
+  if(t.type==='mine')o.gold+=pl('mine');
+  if(t.master){if(o.dmg)o.dmg*=1.5;if(o.dps)o.dps*=1.5;if(o.range)o.range+=.3;if(o.gold)o.gold=Math.round(o.gold*1.5);if(o.chain)o.chain+=2;if(o.multi)o.multi++;if(o.slow)o.slow=Math.min(.85,o.slow+.08);}
+  const cm=m*(1+.1*CS.dmg);if(o.dmg)o.dmg*=cm;if(o.dps)o.dps*=cm;
+  if(o.range)o.range=Math.round(o.range*(1+.08*CS.rng)*10)/10;return o;}
+// gold sinks during a run: castle upgrades (rest of the run) and a fourth "Mästare" tower level
+let CS={dmg:0,rng:0},selCastle=false,lifeBuys=0;
+const MASTER={arrow:260,cannon:420,frost:320,tesla:520,glue:300,poison:480,ballista:560,mine:450};
+const CUP={dmg:{icon:'⚔️',name:'Smedja',max:5,txt:'+10% skada för alla torn',cost:n=>Math.round(300*Math.pow(1.5,n))},
+  rng:{icon:'🎯',name:'Vakttorn',max:5,txt:'+8% räckvidd för alla torn',cost:n=>Math.round(250*Math.pow(1.5,n))},
+  life:{icon:'❤️',name:'Murbruk',max:99,txt:'laga borgen: +1 liv',cost:n=>500+250*n}};
 
 /* ================= state ================= */
 let W,H,dpr,cell=40,ox=0,oy=0;
@@ -324,7 +337,7 @@ let bestAtStart=0,lastBoss=null,muted=localStorage.getItem('slemMute')==='1',ac=
 
 function newGame(m){
   towers=[];enemies=[];setupMap(m);
-  gold=DIFF.start+25*pl('gold');lives=startLives=DIFF.lives+3*pl('lives');wave=0;phase=0;cleared=0;awarded=0;upcoming=null;projs=[];fx=[];parts=[];floats=[];puddles=[];
+  CS={dmg:0,rng:0};selCastle=false;lifeBuys=0;gold=DIFF.start+25*pl('gold');lives=startLives=DIFF.lives+3*pl('lives');wave=0;phase=0;cleared=0;awarded=0;upcoming=null;projs=[];fx=[];parts=[];floats=[];puddles=[];
   spawnQ=[];spawnT=0;waveActive=false;nextIn=null;endless=false;selTile=null;selTower=null;pending=null;
   meteorCD=0;meteorMode=false;gtime=0;shake=0;kills=0;spawnSide=0;panelSig='';
   if(M.maze)FLOW=flow();
@@ -394,6 +407,7 @@ function buildMap(){
 }
 function drawCastle(){
   const cx=4.5*cell,cy=13.45*cell,s=cell;
+  if(selCastle){ctx.save();ctx.shadowColor='#ffd166';ctx.shadowBlur=16;ctx.strokeStyle='rgba(255,209,102,.9)';ctx.lineWidth=2;rr(ctx,cx-s*1.45,cy-s*1.45,s*2.9,s*2,s*.2);ctx.stroke();ctx.restore();}
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(cx,cy+s*.5,s*1.1,s*.18,0,0,TAU);ctx.fill();
   const stone=ctx.createLinearGradient(0,cy-s*.6,0,cy+s*.5);stone.addColorStop(0,'#c7ccd8');stone.addColorStop(1,'#7c8396');
   ctx.fillStyle=stone;ctx.fillRect(cx-s*.75,cy-s*.35,s*1.5,s*.85);
@@ -564,7 +578,7 @@ function update(dt){
   }
   for(const t of towers){
     const d=T[t.type];if(t.type==='wall')continue;
-    if(t.type==='mine'){if(wave>0){const L=LV(t);t.cd-=dt;if(t.cd<=0){t.cd+=L.every;const g=L.gold+(L.interest?Math.min(L.cap,Math.floor(gold*L.interest)):0);gold+=g;
+    if(t.type==='mine'){if(waveActive){const L=LV(t);t.cd-=dt;if(t.cd<=0){t.cd+=L.every;const g=L.gold+(L.interest?Math.min(L.cap,Math.floor(gold*L.interest)):0);gold+=g;
       float(t.x+.5,t.y+.1,'+'+g,'#ffd166',.42,.9);burst(t.x+.75,t.y+.65,'#ffd166',5,1.5);}}continue;}
     const L=LV(t);t.cd-=dt;t.recoil=Math.max(0,t.recoil-dt*4);t.flash=Math.max(0,t.flash-dt);
     if(gtime<t.frozen)continue;
@@ -803,7 +817,8 @@ function drawTower(t){
   const bg=ctx.createLinearGradient(0,-s*.38,0,s*.38);bg.addColorStop(0,'#8a92a6');bg.addColorStop(1,'#3d4354');
   rr(ctx,-s*.4,-s*.36,s*.8,s*.74,s*.16);ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();
   if(t===selTower){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
-  ctx.fillStyle='#ffd166';for(let i=0;i<=t.lv;i++)circ(ctx,(i-t.lv/2)*s*.17,s*.27,s*.05);
+  if(t.master){ctx.save();ctx.shadowColor='#ffd166';ctx.shadowBlur=10+4*Math.sin(clock*4);ctx.strokeStyle='#ffd166';ctx.lineWidth=2;rr(ctx,-s*.4,-s*.36,s*.8,s*.74,s*.16);ctx.stroke();ctx.restore();}
+  {const n=t.lv+(t.master?1:0);ctx.fillStyle='#ffd166';for(let i=0;i<=n;i++)circ(ctx,(i-n/2)*s*.17,s*.27,s*.05);}
   const ty=-s*.05;
   ctx.save();
   if(t.type==='arrow'){
@@ -857,7 +872,7 @@ function drawTower(t){
     ctx.fillStyle='#ffd166';circ(ctx,s*.2,s*.15,s*.07);circ(ctx,s*.28,s*.2,s*.05);circ(ctx,s*.13,s*.21,s*.05);
     if(wave>0&&T.mine.lv[t.lv]){const L=LV(t),f=1-Math.max(0,Math.min(1,t.cd/L.every));
       ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=s*.06;ctx.beginPath();ctx.arc(0,0,s*.46,0,TAU);ctx.stroke();
-      ctx.strokeStyle='#ffd166';ctx.beginPath();ctx.arc(0,0,s*.46,-Math.PI/2,-Math.PI/2+TAU*f);ctx.stroke();}
+      ctx.strokeStyle=waveActive?'#ffd166':'rgba(255,209,102,.35)';ctx.beginPath();ctx.arc(0,0,s*.46,-Math.PI/2,-Math.PI/2+TAU*f);ctx.stroke();}
   }
   ctx.restore();
   if(t.br){ctx.strokeStyle='#5a3a20';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(s*.3,-s*.3);ctx.lineTo(s*.3,-s*.56);ctx.stroke();
@@ -903,6 +918,7 @@ function towerFlags(t){const L=LV(t),f=[];if(t.type==='cannon')f.push('ej flygar
 function renderPanel(){
   let sig,html;
   if(meteorMode){sig='m';html='<div class="hint">☄️ Tryck på kartan där meteoren ska slå ner</div>';}
+  else if(selCastle){sig='c';html='<div class="hint">🏰 Förbättra borgen i rutan – gäller resten av rundan.<br>Tryck någon annanstans för att stänga.</div>';}
   else if(selTower){sig='s';html='<div class="hint">Uppgradera eller sälj i rutan vid tornet.<br>Tryck någon annanstans för att stänga.</div>';
   }else if(selTile){
     const ok=pending?canBuild(pending,selTile):true,ts=typesHere();
@@ -914,7 +930,7 @@ function renderPanel(){
     html=`<div class="bwrap"><div class="bdesc ${pending&&!ok?'bad':''}">${desc}</div><div class="brow">`+ts.map(k=>{const D=T[k],lock=!unlocked(k);
       return`<button class="tw ${lock?'lock':''} ${k===pending?'sel':''} ${!lock&&gold<D.cost?'poor':''}" data-build="${k}" ${lock?'disabled':''}>
         <span class="ti">${lock?'🔒':D.icon}</span><span class="tn">${D.name}</span><span class="tc">${lock?D.need+'★':k===pending?'Bygg':'💰'+D.cost}</span></button>`;}).join('')+'</div></div>';
-  }else{const wt=waveText();sig='h'+M.maze+wt;html=`<div class="hint"><span style="font-size:16px">${wt}</span><br><span style="opacity:.7;font-size:13px">${M.maze?'Bygg murar 🧱 och torn – fienderna tar kortaste vägen':'Tryck på gräset för att bygga'}</span></div>`;}
+  }else{const wt=waveText();sig='h'+M.maze+wt;html=`<div class="hint"><span style="font-size:16px">${wt}</span><br><span style="opacity:.7;font-size:13px">${M.maze?'Bygg murar 🧱 och torn · tryck på borgen 🏰 för förbättringar':'Tryck på gräset för att bygga · på borgen 🏰 för förbättringar'}</span></div>`;}
   if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;}
 }
 function updUI(){
@@ -932,22 +948,36 @@ function updUI(){
   renderPanel();renderPop();
 }
 const pop=$('pop');
-function renderPop(){
-  const t=selTower;
-  if(!t||state!=='play'||meteorMode){if(pop.style.display!=='none')pop.style.display='none';popSig='';return;}
-  const d=T[t.type],next=t.lv<d.up.length?d.up[t.lv]:null,choose=next!=null&&d.spec&&t.lv===d.up.length-1,rf=refund(t),undo=rf>=t.spent;
-  const sig=towers.indexOf(t)+':'+t.lv+(next!=null&&gold>=next)+rf;
-  if(sig===popSig)return;popSig=sig;
-  const sell=`<button class="act sell" data-act="sell">${undo?'Ångra':'Sälj'}<br>+${rf}</button>`;
-  pop.innerHTML=`<div class="pn">${d.icon} ${t.br?d.spec[t.br].name:d.name} <span class="lv">${t.type==='wall'?'':'★'.repeat(t.lv+1)}</span></div><div class="ps">${statChips(t,next!=null&&!choose?{type:t.type,lv:t.lv+1,br:t.br}:null)}</div>${towerFlags(t)?`<div class="pflag">${towerFlags(t)}</div>`:''}`+
-    (choose?`<div class="pch">Välj specialisering · 💰 ${next}</div><div class="pb">`+['a','b'].map(k=>`<button class="act br ${k} ${gold<next?'poor':''}" data-act="up" data-br="${k}">${d.spec[k].name}<small>${d.spec[k].desc}</small><small>${statList({type:t.type,lv:t.lv+1,br:k}).slice(0,2).map(x=>x.join('')).join(' ')}</small></button>`).join('')+`</div><div class="pb">${sell}</div>`
-    :`<div class="pb">`+(t.type!=='wall'?`<button class="act up ${next!=null&&gold<next?'poor':''}" data-act="up" ${next!=null?'':'disabled'}>${next!=null?'Uppgradera<br>💰 '+next:'Max nivå'}</button>`:'')+sell+`</div>`);
+function placePop(tx,ty){
   pop.style.display='block';
-  const w=pop.offsetWidth,h=pop.offsetHeight,cx=ox+(t.x+.5)*cell,topBar=$('top').getBoundingClientRect().bottom;
-  const left=Math.max(6,Math.min(W-w-6,cx-w/2));let top=oy+t.y*cell-h-10,below=false;
-  if(top<topBar+4){top=oy+(t.y+1)*cell+10;below=true;}
+  const w=pop.offsetWidth,h=pop.offsetHeight,cx=ox+(tx+.5)*cell,topBar=$('top').getBoundingClientRect().bottom;
+  const left=Math.max(6,Math.min(W-w-6,cx-w/2));let top=oy+ty*cell-h-10,below=false;
+  if(top<topBar+4){top=oy+(ty+1)*cell+10;below=true;}
   pop.style.left=left+'px';pop.style.top=top+'px';pop.classList.toggle('below',below);
   pop.style.setProperty('--ax',Math.max(10,Math.min(w-24,cx-left-7))+'px');
+}
+function castleLevel(k){return k==='life'?lifeBuys:CS[k];}
+function renderCastle(){
+  const rows=Object.keys(CUP).map(k=>{const C=CUP[k],n=castleLevel(k),c=C.cost(n),max=n>=C.max,full=k==='life'&&lives>=startLives;
+    return[k,C,n,c,max||full,full,gold>=c];});
+  const sig='c'+rows.map(r=>r[2]+''+r[4]+r[6]).join('')+lives;if(sig===popSig)return;popSig=sig;
+  pop.innerHTML=`<div class="pn">🏰 Borgen</div><div class="ps">Gäller resten av rundan</div>`+rows.map(([k,C,n,c,off,full,can])=>
+    `<button class="act cu ${!off&&!can?'poor':''}" data-act="castle" data-k="${k}" ${off?'disabled':''}><span>${C.icon} <b>${C.name}</b>${k!=='life'?` <small>${n}/${C.max}</small>`:''}<small class="cd">${full?'borgen är hel':C.txt}</small></span><span>${off?(full?'❤️':'Max'):'💰 '+c}</span></button>`).join('');
+  placePop(4,ROWS-1);
+}
+function renderPop(){
+  const t=selTower;
+  if(selCastle&&state==='play'&&!meteorMode)return renderCastle();
+  if(!t||state!=='play'||meteorMode){if(pop.style.display!=='none')pop.style.display='none';popSig='';return;}
+  const d=T[t.type],next=t.lv<d.up.length?d.up[t.lv]:null,choose=next!=null&&d.spec&&t.lv===d.up.length-1,rf=refund(t),undo=rf>=t.spent;
+  const mc=next==null&&t.type!=='wall'&&!t.master?MASTER[t.type]:null;
+  const sig=towers.indexOf(t)+':'+t.lv+(next!=null&&gold>=next)+rf+t.master+(mc&&gold>=mc);
+  if(sig===popSig)return;popSig=sig;
+  const sell=`<button class="act sell" data-act="sell">${undo?'Ångra':'Sälj'}<br>+${rf}</button>`;
+  pop.innerHTML=`<div class="pn">${d.icon} ${t.br?d.spec[t.br].name:d.name} <span class="lv">${t.type==='wall'?'':'★'.repeat(t.lv+1+(t.master?1:0))}</span></div><div class="ps">${statChips(t,next!=null&&!choose?{type:t.type,lv:t.lv+1,br:t.br}:mc?{type:t.type,lv:t.lv,br:t.br,master:true}:null)}</div>${towerFlags(t)?`<div class="pflag">${towerFlags(t)}</div>`:''}`+
+    (choose?`<div class="pch">Välj specialisering · 💰 ${next}</div><div class="pb">`+['a','b'].map(k=>`<button class="act br ${k} ${gold<next?'poor':''}" data-act="up" data-br="${k}">${d.spec[k].name}<small>${d.spec[k].desc}</small><small>${statList({type:t.type,lv:t.lv+1,br:k}).slice(0,2).map(x=>x.join('')).join(' ')}</small></button>`).join('')+`</div><div class="pb">${sell}</div>`
+    :`<div class="pb">`+(t.type!=='wall'?(mc?`<button class="act up master ${gold<mc?'poor':''}" data-act="master">Mästare ★★★★<br>💰 ${mc}</button>`:`<button class="act up ${next!=null&&gold<next?'poor':''}" data-act="up" ${next!=null?'':'disabled'}>${next!=null?'Uppgradera<br>💰 '+next:'Max nivå'}</button>`):'')+sell+`</div>`);
+  placePop(t.x,t.y);
 }
 
 cv.addEventListener('pointerdown',e=>{
@@ -958,7 +988,8 @@ cv.addEventListener('pointerdown',e=>{
     meteorMode=false;meteorCD=meteorMax();fx.push({k:'meteor',x:bx,y:by,t:0,dur:.55,dmg:160*(1+.15*pl('meteor'))*Math.pow(hpMul(Math.max(1,wave)),.85)});
     updUI();return;
   }
-  const x=Math.floor(bx),y=Math.floor(by);
+  const x=Math.floor(bx),y=Math.floor(by),wasCastle=selCastle;selCastle=false;
+  if(y===ROWS-1&&x>=3&&x<=5&&!towers.some(o=>o.x===x&&o.y===y)){selTile=null;selTower=null;pending=null;selCastle=!wasCastle;vib(5);updUI();return;}
   if(x<0||y<0||x>=COLS||y>=ROWS){selTile=null;selTower=null;pending=null;updUI();return;}
   const tw=towers.find(o=>o.x===x&&o.y===y);
   if(tw){selTower=tw===selTower?null:tw;selTile=null;pending=null;}
@@ -990,6 +1021,13 @@ const panelClick=e=>{
     if(c==null||gold<c){vib(30);sfx('nope');return;}
     if(d.spec&&selTower.lv===d.up.length-1){if(!b.dataset.br)return;selTower.br=b.dataset.br;}
     gold-=c;selTower.spent+=c;addFresh(selTower,c);selTower.lv++;burst(selTower.x+.5,selTower.y+.5,'#ffd166',18,3);sfx('up');vib(20);}
+  else if(b.dataset.act==='master'&&selTower){const c=MASTER[selTower.type];
+    if(selTower.master||gold<c){vib(30);sfx('nope');return;}
+    gold-=c;selTower.spent+=c;addFresh(selTower,c);selTower.master=true;burst(selTower.x+.5,selTower.y+.5,'#ffe08a',30,4);sfx('up');vib([20,30,40]);}
+  else if(b.dataset.act==='castle'&&selCastle){const k=b.dataset.k,C=CUP[k],n=castleLevel(k),c=C.cost(n);
+    if(n>=C.max||gold<c||(k==='life'&&lives>=startLives)){vib(30);sfx('nope');return;}
+    gold-=c;if(k==='life'){lifeBuys++;lives++;}else CS[k]++;
+    burst(4.5,ROWS-.8,k==='life'?'#ff6b8a':'#ffd166',24,3.5);float(4.5,ROWS-1.6,C.icon+' '+C.name+'!','#ffe08a',.45);sfx('up');vib(25);}
   else if(b.dataset.act==='sell'&&selTower){const g=refund(selTower);gold+=g;
     float(selTower.x+.5,selTower.y+.3,'+'+g,'#ffd166',.45);burst(selTower.x+.5,selTower.y+.5,'#aaa',12,2.5);
     towers.splice(towers.indexOf(selTower),1);selTower=null;if(M.maze)FLOW=flow();sfx('sell');}
@@ -998,7 +1036,7 @@ const panelClick=e=>{
 ctxRow.addEventListener('click',panelClick);pop.addEventListener('click',panelClick);
 $('go').addEventListener('click',()=>{initAudio();startWave(true);});
 $('spd').addEventListener('click',()=>{speed=speed===1?2:speed===2?3:1;updUI();});
-$('meteor').addEventListener('click',()=>{initAudio();if(meteorMode)meteorMode=false;else if(meteorCD<=0&&state==='play'){meteorMode=true;selTile=null;selTower=null;pending=null;}updUI();});
+$('meteor').addEventListener('click',()=>{initAudio();selCastle=false;if(meteorMode)meteorMode=false;else if(meteorCD<=0&&state==='play'){meteorMode=true;selTile=null;selTower=null;pending=null;}updUI();});
 $('pause').addEventListener('click',()=>state==='play'?pause():resume());
 const mb=$('mute');const mIcon=()=>mb.textContent=muted?'🔇':'🔊';mIcon();
 mb.addEventListener('click',()=>{muted=!muted;localStorage.setItem('slemMute',muted?'1':'0');mIcon();initAudio();});
@@ -1023,6 +1061,7 @@ const MENU=()=>`<div class="hero">${CASTLE}</div><div class="banner"><h1>Borgen<
 const HELP=()=>`<h2>Hur spelar man?</h2><div class="card rules" style="margin-top:14px"><ul>
 <li><b>Bygg:</b> tryck på gräset, välj torn och tryck igen för att bygga.</li>
 <li><b>Uppgradera:</b> tryck på ett torn. På ★★★ väljer du en av två <b>specialiseringar</b>.</li>
+<li><b>Borgen:</b> tryck på borgen för att köpa förbättringar för alla torn – eller laga den (+1 liv). Efter ★★★ kan torn bli <b>Mästare ★★★★</b>.</li>
 <li><b>Ångra:</b> det du byggt sedan förra vågen får du tillbaka helt.</li>
 <li><b>Vågor:</b> klara ${VICTORY_WAVE} vågor för att vinna. Starta tidigt för bonusguld. Var 5:e våg kommer en <b>boss</b>.</li>
 <li><b>Stjärnor ★</b> låser upp kartor och torn i <b>tornbutiken</b>.</li>
@@ -1087,7 +1126,7 @@ function victory(){
     ${unlockText(before,totalStars())}<button class="play" data-a="endless">Oändligt läge ▶</button><button class="ghost" data-a="maps">Kartor</button>`),700);
 }
 function pause(){if(state!=='play')return;state='pause';
-  showOv('<div class="big">⏸</div><h2 style="margin:6px 0 14px">Pausat</h2><button class="play" data-a="resume">Fortsätt</button><button class="ghost" data-a="maps">Avsluta till kartor</button>');}
+  showOv('<div class="big">⏸</div><h2 style="margin:6px 0 14px">Pausat</h2><button class="play" data-a="resume">Fortsätt</button><button class="ghost" data-a="maps">🗺️ Byt karta</button><button class="ghost" data-a="quitmenu" style="margin-top:8px">🏰 Huvudmeny</button><div class="sub" style="font-size:12.5px;margin-top:12px;opacity:.7">Avslutar rundan – du får kronor för klarade vågor.</div>');}
 function resume(){if(state!=='pause')return;state='play';hideOv();}
 function gameOver(){
   state='over';sfx('over');vib([100,60,200]);
@@ -1102,6 +1141,7 @@ function gameOver(){
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;initAudio();const a=b.dataset.a;
   if(a==='maps'){if(state==='pause')award(0);showMaps();}
   else if(a==='menu')showOv(MENU());
+  else if(a==='quitmenu'){if(state==='pause')award(0);state='menu';showOv(MENU());}
   else if(a==='help')showOv(HELP());
   else if(a==='diff'){DIFF=DIFFS.find(d=>d.id===b.dataset.id);localStorage.setItem('borgenDiff',DIFF.id);showMaps();}
   else if(a==='shop')showShop();
