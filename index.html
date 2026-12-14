@@ -338,7 +338,7 @@ const CUP={dmg:{icon:'⚔️',name:'Smedja',max:5,txt:'+10% skada för alla torn
 let W,H,dpr,cell=40,ox=0,oy=0;
 let gold=0,lives=0,wave=0,towers=[],enemies=[],projs=[],fx=[],parts=[],floats=[],puddles=[],spawnQ=[],spawnT=0,waveActive=false,nextIn=null,endless=false;
 let speed=1,selTile=null,selTower=null,pending=null,meteorCD=0,meteorMode=false,state='menu',gtime=0,clock=0,lastT=performance.now(),shake=0,eid=0,kills=0,spawnSide=0;
-let bestAtStart=0,lastBoss=null,VOL=(()=>{try{const v=JSON.parse(localStorage.getItem('borgenVol'));if(v)return v;}catch(e){}return localStorage.getItem('slemMute')==='1'?{music:0,sfx:0}:{music:.5,sfx:.8};})(),ac=null,popSig='',phase=0,cleared=0,awarded=0,startLives=START_LIVES,upcoming=null;
+let bestAtStart=0,lastBoss=null,VOL=(()=>{try{const v=JSON.parse(localStorage.getItem('borgenVol'));if(v)return v;}catch(e){}return localStorage.getItem('slemMute')==='1'?{music:0,sfx:0}:{music:.4,sfx:.5};})(),ac=null,popSig='',phase=0,cleared=0,awarded=0,startLives=START_LIVES,upcoming=null;
 
 function newGame(m){
   towers=[];enemies=[];setupMap(m);
@@ -667,7 +667,7 @@ const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
 let AX=null;
 function initAudio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(ac.destination);
-  const master=ac.createGain();master.gain.value=1;master.connect(comp);
+  const master=ac.createGain();master.gain.value=.3; // overall ceiling: 100 % on the sliders is still fairly softmaster.connect(comp);
   const rev=ac.createConvolver(),len=ac.sampleRate*1.8,ir=ac.createBuffer(2,len,ac.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}
   rev.buffer=ir;const wet=ac.createGain();wet.gain.value=.22;rev.connect(wet);wet.connect(master);
@@ -1139,7 +1139,7 @@ const sndHTML=()=>`<div class="pn">🔊 Ljud</div>
 function setVol(k,v){VOL[k]=v;localStorage.setItem('borgenVol',JSON.stringify(VOL));applyVol();mIcon();}
 function bindSnd(root){root.querySelectorAll('input[data-v]').forEach(i=>{i.addEventListener('input',()=>{initAudio();setVol(i.dataset.v,i.value/100);});
   i.addEventListener('change',()=>{if(i.dataset.v==='sfx')sfx('coin');});});
-  const m=root.querySelector('[data-v=mute]');if(m)m.addEventListener('click',()=>{initAudio();const off=!VOL.music&&!VOL.sfx;setVol('music',off?.5:0);setVol('sfx',off?.8:0);root.innerHTML=sndHTML();bindSnd(root);});}
+  const m=root.querySelector('[data-v=mute]');if(m)m.addEventListener('click',()=>{initAudio();const off=!VOL.music&&!VOL.sfx;setVol('music',off?.4:0);setVol('sfx',off?.5:0);root.innerHTML=sndHTML();bindSnd(root);});}
 mb.addEventListener('click',()=>{initAudio();const open=snd.style.display!=='block';snd.style.display=open?'block':'none';if(open){snd.innerHTML=sndHTML();bindSnd(snd);}});
 cv.addEventListener('pointerdown',()=>{snd.style.display='none';});
 
