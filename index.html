@@ -130,6 +130,10 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
   background:linear-gradient(#ffe08a,#d39a35);color:#3b2108;border:1px solid rgba(60,40,20,.35);font-size:14px;line-height:1.2}
 .act.cu small{font-weight:600;font-size:11.5px;opacity:.8}.act.cu .cd{display:block}.act.cu>span:last-child{white-space:nowrap}
 .act.up.master{background:linear-gradient(#fff3c4,#f0b840);box-shadow:0 0 10px rgba(255,200,80,.7)}
+.sndp{position:fixed;z-index:4;right:10px;top:calc(env(safe-area-inset-top) + 54px);width:230px;display:none;padding:10px 12px 12px;border-radius:12px;color:#3b2a14;
+  background:linear-gradient(#f5e8c8,#e4cd9a);border:2px solid #8a6331;box-shadow:0 8px 24px rgba(0,0,0,.55);touch-action:auto}
+.sndp label,.ov-snd label{display:block;font-weight:800;font-size:14px;margin-top:10px}.sndp input,.ov-snd input{width:100%;accent-color:#b07800;height:28px;touch-action:auto}
+.ov-snd{width:100%;max-width:330px;text-align:left;color:#3b2a14;background:linear-gradient(#f5e8c8,#e4cd9a);border:3px solid #8a6331;border-radius:10px;padding:8px 16px 14px;margin:14px 0}
 a.back{color:#f3e3bf;opacity:.65;font-size:14px;text-decoration:none;margin-top:14px;padding:8px}
 </style>
 </head>
@@ -152,6 +156,7 @@ a.back{color:#f3e3bf;opacity:.65;font-size:14px;text-decoration:none;margin-top:
   </div>
 </div>
 <div id="pop"></div>
+<div id="snd" class="sndp"></div>
 <div id="ov" class="overlay"></div>
 <script>
 'use strict';
@@ -333,7 +338,7 @@ const CUP={dmg:{icon:'⚔️',name:'Smedja',max:5,txt:'+10% skada för alla torn
 let W,H,dpr,cell=40,ox=0,oy=0;
 let gold=0,lives=0,wave=0,towers=[],enemies=[],projs=[],fx=[],parts=[],floats=[],puddles=[],spawnQ=[],spawnT=0,waveActive=false,nextIn=null,endless=false;
 let speed=1,selTile=null,selTower=null,pending=null,meteorCD=0,meteorMode=false,state='menu',gtime=0,clock=0,lastT=performance.now(),shake=0,eid=0,kills=0,spawnSide=0;
-let bestAtStart=0,lastBoss=null,muted=localStorage.getItem('slemMute')==='1',ac=null,popSig='',phase=0,cleared=0,awarded=0,startLives=START_LIVES,upcoming=null;
+let bestAtStart=0,lastBoss=null,VOL=(()=>{try{const v=JSON.parse(localStorage.getItem('borgenVol'));if(v)return v;}catch(e){}return localStorage.getItem('slemMute')==='1'?{music:0,sfx:0}:{music:.5,sfx:.8};})(),ac=null,popSig='',phase=0,cleared=0,awarded=0,startLives=START_LIVES,upcoming=null;
 
 function newGame(m){
   towers=[];enemies=[];setupMap(m);
@@ -667,14 +672,17 @@ function initAudio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitA
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}
   rev.buffer=ir;const wet=ac.createGain();wet.gain.value=.22;rev.connect(wet);wet.connect(master);
   const nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-  AX={master,rev,nb};}
+  const fxb=ac.createGain(),mus=ac.createGain();fxb.connect(master);mus.connect(master);
+  const mrev=ac.createGain();mrev.gain.value=.35;mus.connect(mrev);mrev.connect(rev);
+  AX={master,rev,nb,fx:fxb,mus};applyVol();startMusic();}
+function applyVol(){if(!AX)return;const t=ac.currentTime;AX.fx.gain.setTargetAtTime(VOL.sfx,t,.05);AX.mus.gain.setTargetAtTime(VOL.music*.9,t,.15);}
 const SFX_VOL={bow:5,zap:5,nope:6,coin:3.5,ballista:4,sell:2.5,build:1.8,freeze:2,shot:2.5,boom:3,leak:3,up:1.6,clear:1.3,wave:1.3};
 const SFX_GAP={bow:.07,shot:.09,zap:.09,boom:.1,coin:.12};const sfxLast={};
 function sfx(n){
-  if(muted||!ac||!AX)return;if(ac.state==='suspended')ac.resume();
+  if(!VOL.sfx||!ac||!AX)return;if(ac.state==='suspended')ac.resume();
   const T0=ac.currentTime+.005;if(SFX_GAP[n]){if(sfxLast[n]!=null&&T0-sfxLast[n]<SFX_GAP[n])return;sfxLast[n]=T0;}
   const vary=k=>1+(Math.random()-.5)*k;
-  const lvl=SFX_VOL[n]||1,out=(node,v,send=.5)=>{const g=ac.createGain();g.gain.value=v*lvl;node.connect(g);g.connect(AX.master);if(send){const r=ac.createGain();r.gain.value=send;g.connect(r);r.connect(AX.rev);}return g;};
+  const lvl=SFX_VOL[n]||1,out=(node,v,send=.5)=>{const g=ac.createGain();g.gain.value=v*lvl;node.connect(g);g.connect(AX.fx);if(send){const r=ac.createGain();r.gain.value=send;g.connect(r);r.connect(AX.rev);}return g;};
   const env=(g,t,a,d,v)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);};
   // filtered noise burst
   const noise=(d,type,f,f2,q,v,delay=0,a=.005,send=.4)=>{const t=T0+delay,src=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();
@@ -724,6 +732,44 @@ function sfx(n){
   };
   S[n]&&S[n]();
 }
+
+// ---- background music: lute arpeggios over a drone in D dorian, a flute tune every other round, drums during waves ----
+const MUS={step:0,next:0,timer:null,bpm:84};
+const CHORDS=[[50,'m'],[48,'M'],[53,'M'],[48,'M'],[50,'m'],[48,'M'],[45,'m'],[50,'m']]; // Dm C F C Dm C Am Dm
+const TUNE=[[[0,69,2],[2,67,1],[3,65,1],[4,64,2],[6,62,2]],[[0,64,2],[2,67,2],[4,72,4]],[[0,69,2],[2,72,1],[3,69,1],[4,67,2],[6,65,2]],[[0,64,4],[4,67,4]],
+  [[0,74,2],[2,72,1],[3,69,1],[4,67,2],[6,69,2]],[[0,67,2],[2,64,2],[4,60,2],[6,64,2]],[[0,65,2],[2,64,2],[4,62,2],[6,64,2]],[[0,62,8]]];
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function mPluck(t,m,v){const f=mf(m),o=ac.createOscillator(),o2=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();
+  o.type='sawtooth';o2.type='triangle';o.frequency.value=f;o2.frequency.value=f*2.003;fl.type='lowpass';fl.Q.value=1.5;
+  fl.frequency.setValueAtTime(f*6,t);fl.frequency.exponentialRampToValueAtTime(f*1.1,t+.3);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.9);
+  o.connect(fl);o2.connect(fl);fl.connect(g);g.connect(AX.mus);o.start(t);o2.start(t);o.stop(t+1);o2.stop(t+1);}
+function mFlute(t,m,d,v){const f=mf(m),o=ac.createOscillator(),vib=ac.createOscillator(),vg=ac.createGain(),fl=ac.createBiquadFilter(),g=ac.createGain();
+  o.type='triangle';o.frequency.value=f;vib.frequency.value=5;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(f*.008,t+.3);
+  vib.connect(vg);vg.connect(o.frequency);fl.type='lowpass';fl.frequency.value=2200;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.06);g.gain.setValueAtTime(v,t+Math.max(.07,d-.08));g.gain.exponentialRampToValueAtTime(.0001,t+d+.12);
+  o.connect(fl);fl.connect(g);g.connect(AX.mus);o.start(t);vib.start(t);o.stop(t+d+.2);vib.stop(t+d+.2);}
+function mDrone(t,root,d){for(const[m,v]of[[root-12,.05],[root-5,.03]]){const o=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();
+  o.type='sawtooth';o.frequency.value=mf(m);fl.type='lowpass';fl.frequency.value=380;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.6);g.gain.setValueAtTime(v,t+d-.4);g.gain.exponentialRampToValueAtTime(.0001,t+d+.3);
+  o.connect(fl);fl.connect(g);g.connect(AX.mus);o.start(t);o.stop(t+d+.4);}}
+function mDrum(t,v,shaker){if(shaker){const src=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();src.buffer=AX.nb;fl.type='highpass';fl.frequency.value=6000;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.09);src.connect(fl);fl.connect(g);g.connect(AX.mus);src.start(t,Math.random()*.5);src.stop(t+.12);return;}
+  const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(48,t+.25);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g);g.connect(AX.mus);o.start(t);o.stop(t+.4);}
+function musicTick(){
+  if(!AX||!VOL.music||ac.state!=='running'){if(ac)MUS.next=Math.max(MUS.next,ac.currentTime+.1);return;}
+  const e=60/MUS.bpm/2;if(MUS.next<ac.currentTime)MUS.next=ac.currentTime+.05;
+  while(MUS.next<ac.currentTime+.35){const t=MUS.next,st=MUS.step,bar=Math.floor(st/8)%8,i=st%8,loop=Math.floor(st/64),[root,q]=CHORDS[bar];
+    const third=root+(q==='m'?3:4),pat=[root,root+7,root+12,third+12,root+19,third+12,root+12,root+7];
+    mPluck(t,pat[i],i===0?.05:.035);
+    if(i===0)mDrone(t,root,e*8);
+    if(loop%2===1)for(const[s0,m,l]of TUNE[bar])if(s0===i)mFlute(t,m+12,l*e*.95,.035);
+    const fight=state==='play'&&(waveActive||spawnQ.length),boss=fight&&enemies.some(x=>x.boss);
+    if(fight){if(i===0||i===4||(boss&&i===6))mDrum(t,boss?.16:.11);if(i%2===1)mDrum(t,.025,true);}
+    MUS.step++;MUS.next+=e;}
+}
+function startMusic(){if(!MUS.timer){MUS.next=ac.currentTime+.2;MUS.timer=setInterval(musicTick,90);}}
 
 /* ================= drawing ================= */
 function draw(){
@@ -1085,8 +1131,17 @@ $('go').addEventListener('click',()=>{initAudio();startWave(true);});
 $('spd').addEventListener('click',()=>{speed=speed===1?2:speed===2?3:1;updUI();});
 $('meteor').addEventListener('click',()=>{initAudio();selCastle=false;if(meteorMode)meteorMode=false;else if(meteorCD<=0&&state==='play'){meteorMode=true;selTile=null;selTower=null;pending=null;}updUI();});
 $('pause').addEventListener('click',()=>state==='play'?pause():resume());
-const mb=$('mute');const mIcon=()=>mb.textContent=muted?'🔇':'🔊';mIcon();
-mb.addEventListener('click',()=>{muted=!muted;localStorage.setItem('slemMute',muted?'1':'0');mIcon();initAudio();});
+const mb=$('mute'),snd=$('snd');const mIcon=()=>mb.textContent=!VOL.music&&!VOL.sfx?'🔇':'🔊';mIcon();
+const sndHTML=()=>`<div class="pn">🔊 Ljud</div>
+  <label>🎵 Musik <input type="range" min="0" max="100" value="${Math.round(VOL.music*100)}" data-v="music"></label>
+  <label>💥 Effekter <input type="range" min="0" max="100" value="${Math.round(VOL.sfx*100)}" data-v="sfx"></label>
+  <div class="pb"><button class="act sell" data-v="mute">${!VOL.music&&!VOL.sfx?'Slå på ljudet':'Stäng av allt'}</button></div>`;
+function setVol(k,v){VOL[k]=v;localStorage.setItem('borgenVol',JSON.stringify(VOL));applyVol();mIcon();}
+function bindSnd(root){root.querySelectorAll('input[data-v]').forEach(i=>{i.addEventListener('input',()=>{initAudio();setVol(i.dataset.v,i.value/100);});
+  i.addEventListener('change',()=>{if(i.dataset.v==='sfx')sfx('coin');});});
+  const m=root.querySelector('[data-v=mute]');if(m)m.addEventListener('click',()=>{initAudio();const off=!VOL.music&&!VOL.sfx;setVol('music',off?.5:0);setVol('sfx',off?.8:0);root.innerHTML=sndHTML();bindSnd(root);});}
+mb.addEventListener('click',()=>{initAudio();const open=snd.style.display!=='block';snd.style.display=open?'block':'none';if(open){snd.innerHTML=sndHTML();bindSnd(snd);}});
+cv.addEventListener('pointerdown',()=>{snd.style.display='none';});
 
 /* ================= screens ================= */
 const starStr=n=>'★'.repeat(n)+`<span class="dim">${'★'.repeat(3-n)}</span>`;
@@ -1104,7 +1159,7 @@ const MENU=()=>`<div class="hero">${CASTLE}</div><div class="banner"><h1>Borgen<
 <div class="tag">Goblinerna kommer. Håll borgen!</div>
 <button class="play" data-a="maps">⚔ Spela</button>
 <div class="duo"><button class="sq" data-a="perks"><span>⚒️</span>Uppgraderingar<b>👑 ${PERK.crowns}</b></button><button class="sq" data-a="shop"><span>🛒</span>Tornbutik<b>★ ${freeStars()}</b></button></div>
-<button class="ghost small" data-a="help">📜 Hur spelar man?</button><a class="back" href="https://erikbastrup.github.io/">← Alla spel</a>`;
+<div style="display:flex;gap:8px"><button class="ghost small" data-a="help">📜 Hur spelar man?</button><button class="ghost small" data-a="sound">🔊 Ljud</button></div><a class="back" href="https://erikbastrup.github.io/">← Alla spel</a>`;
 const HELP=()=>`<h2>Hur spelar man?</h2><div class="card rules" style="margin-top:14px"><ul>
 <li><b>Bygg:</b> tryck på gräset, välj torn och tryck igen för att bygga.</li>
 <li><b>Uppgradera:</b> tryck på ett torn. På ★★★ väljer du en av två <b>specialiseringar</b>.</li>
@@ -1173,8 +1228,8 @@ function victory(){
     ${unlockText(before,totalStars())}<button class="play" data-a="endless">Oändligt läge ▶</button><button class="ghost" data-a="maps">Kartor</button>`),700);
 }
 function pause(){if(state!=='play')return;state='pause';
-  showOv('<div class="big">⏸</div><h2 style="margin:6px 0 14px">Pausat</h2><button class="play" data-a="resume">Fortsätt</button><button class="ghost" data-a="maps">🗺️ Byt karta</button><button class="ghost" data-a="quitmenu" style="margin-top:8px">🏰 Huvudmeny</button><div class="sub" style="font-size:12.5px;margin-top:12px;opacity:.7">Avslutar rundan – du får kronor för klarade vågor.</div>');}
-function resume(){if(state!=='pause')return;state='play';hideOv();}
+  showOv('<div class="big">⏸</div><h2 style="margin:6px 0 4px">Pausat</h2><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="resume">Fortsätt</button><button class="ghost" data-a="maps">🗺️ Byt karta</button><button class="ghost" data-a="quitmenu" style="margin-top:8px">🏰 Huvudmeny</button><div class="sub" style="font-size:12.5px;margin-top:12px;opacity:.7">Avslutar rundan – du får kronor för klarade vågor.</div>');bindSnd(ov.querySelector('.ov-snd'));snd.style.display='none';}
+function resume(){if(state!=='pause')return;mIcon();state='play';hideOv();}
 function gameOver(){
   state='over';sfx('over');vib([100,60,200]);
   const p=prog(pk(M)),cr=award(0);
@@ -1190,6 +1245,7 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
   else if(a==='menu')showOv(MENU());
   else if(a==='quitmenu'){if(state==='pause')award(0);state='menu';showOv(MENU());}
   else if(a==='help')showOv(HELP());
+  else if(a==='sound'){showOv(`<h2>Ljud</h2><div class="ov-snd">${sndHTML().replace('<div class="pn">🔊 Ljud</div>','')}</div><button class="ghost" data-a="menu">Tillbaka</button>`);bindSnd(ov.querySelector('.ov-snd'));}
   else if(a==='diff'){DIFF=DIFFS.find(d=>d.id===b.dataset.id);localStorage.setItem('borgenDiff',DIFF.id);showMaps();}
   else if(a==='shop')showShop();
   else if(a==='perks')showPerks();
@@ -1200,7 +1256,7 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
   else if(a==='resume')resume();
   else if(a==='endless'){endless=true;state='play';nextIn=WAVE_GAP;hideOv();updUI();}
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(ac&&ac.state==='running')ac.suspend();}else if(ac&&ac.state==='suspended')ac.resume();});
 addEventListener('resize',layout);
 
 function frame(now){
