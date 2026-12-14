@@ -1359,7 +1359,7 @@ function mpClick(a,b){
   if(a==='mphome'){mpLeave();return showOv(MENU());}
 }
 const JOIN_BASE='https://spel.bastrup.se/j/';
-async function mpShare(){if(!MP)return;const url=JOIN_BASE+MP.code,text=`⚔️ Spela Borgen TD med mig! Tryck på länken så hamnar du i mitt spel (kod ${MP.code}):`;
+async function mpShare(){if(!MP)return;const url=JOIN_BASE+MP.code,text=`⚔️ Spela Borgen TD med mig – tryck på länken så hamnar du i mitt spel (kod ${MP.code}):`;
   const note=t=>{const e=$('mpshared');if(e){e.style.color='#9be08a';e.textContent=t;}};
   if(navigator.share){try{await navigator.share({title:'Borgen TD',text,url});note('✔ Inbjudan skickad – väntar på din vän');return;}catch(e){if(e&&e.name==='AbortError')return;}}
   try{await navigator.clipboard.writeText(text+' '+url);note('✔ Länken är kopierad – klistra in den i WhatsApp');}catch(e){}
