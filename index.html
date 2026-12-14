@@ -1144,7 +1144,7 @@ function renderPanel(){
     sig='b'+pending+ok+selTile.x+','+selTile.y+towers.length+ts.map(k=>(gold>=T[k].cost?1:0)+(unlocked(k)?1:0)).join('');
     const d=pending&&T[pending];
     const pv=ok&&previewRoute(),cur=pv&&routeOf(FLOW),dl=pv?pv.length-cur.length:0;
-    const desc=!pending?'':!ok?'⛔ Får inte blockera fiendernas enda väg':
+    const desc=!pending?'':!ok?'⛔ Får inte blockera fiendernas enda väg':gold<d.cost?'För lite guld':
       pv?`${d.name}: vägen ${cur.length-1} → ${pv.length-1} rutor${dl>0?' (+'+dl+')':''}`:`${d.name}: ${d.desc}`;
     html=`<div class="bwrap"><div class="bdesc ${pending&&!ok?'bad':''}">${desc}</div><div class="brow ${ts.length>5?'many':''}">`+ts.map(k=>{const D=T[k],lock=!unlocked(k);
       return`<button class="tw ${lock?'lock':''} ${k===pending?'sel':''} ${!lock&&gold<D.cost?'poor':''}" data-build="${k}" ${lock?'disabled':''}>
@@ -1215,7 +1215,7 @@ cv.addEventListener('pointerdown',e=>{
   if(tw){selTower=tw===selTower?null:tw;selTile=null;pending=null;}
   else if(!NOBUILD.has(x+','+y)){
     if(selTile&&selTile.x===x&&selTile.y===y){if(pending)build();else selTile=null;} // tapping the ghost again builds it
-    else selTile={x,y};
+    else{selTile={x,y};if(pending==='wall'){selTower=null;build();updUI();return;}} // walls: keep laying them with single taps
     selTower=null;
   }else{selTile=null;selTower=null;pending=null;}
   vib(5);updUI();
@@ -1235,7 +1235,7 @@ function build(){
 const panelClick=e=>{
   const b=e.target.closest('button');if(!b)return;initAudio();
   if(b.dataset.build&&selTile){const k=b.dataset.build;
-    if(pending===k)build();else{pending=k;vib(5);}}
+    pending=k;build();} // one tap builds; selling it right away refunds everything
   else if(b.dataset.act==='mode'&&selTower){selTower.mode=MODES[(MODES.indexOf(selTower.mode)+1)%MODES.length];vib(5);}
   else if(b.dataset.act==='up'&&selTower){const d=T[selTower.type],c=d.up[selTower.lv];
     if(c==null||gold<c){vib(30);sfx('nope');return;}
@@ -1293,7 +1293,7 @@ const MENU=()=>`<button class="corner l" data-a="help" aria-label="Hur spelar ma
 ${installEvt&&!standalone()?'<button class="lnk" data-a="install">Installera som app</button>':''}<a class="back" href="https://erikbastrup.github.io/">← Alla spel</a>`;
 const hdr=(title,back='menu',right='')=>`<div class="hdr"><button class="rb" data-a="${back}" aria-label="Tillbaka">${IC('back')}</button><h2>${title}</h2><div class="cnt">${right}</div></div>`;
 const HELP=()=>hdr('Så spelar du')+`<div class="hcards">
-<div class="hcard">${IC('tower')}<b>Bygg</b>Tryck på gräset, välj torn och tryck igen.</div>
+<div class="hcard">${IC('tower')}<b>Bygg</b>Tryck på gräset och välj ett torn.</div>
 <div class="hcard">${IC('star')}<b>Uppgradera</b>Tryck på ett torn. På tre stjärnor väljer du inriktning.</div>
 <div class="hcard">${IC('shield')}<b>Borgen</b>Tryck på borgen. Där stärker du alla torn och lagar muren.</div>
 <div class="hcard">${IC('swords')}<b>Vågor</b>Klara ${VICTORY_WAVE} vågor. Var femte våg kommer en boss.</div>
