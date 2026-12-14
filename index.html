@@ -46,7 +46,7 @@ button{font-family:inherit;cursor:pointer}
 #ctrl{display:flex;gap:6px}
 .ctl{height:50px;border-radius:12px;border:1px solid #a07a45;background:linear-gradient(#6b4a2c,#422c19);color:#f3e3bf;box-shadow:0 2px 0 rgba(0,0,0,.45);font-weight:800;font-size:15px}
 #meteor{width:92px}#meteor.on{background:#ff7b00;color:#200}#meteor:disabled{opacity:.45}
-#spd{width:62px}
+#spd{min-width:62px;padding:0 10px}
 #go{flex:1;border:2px solid #6b3f10;color:#3b2108;background:linear-gradient(#ffe08a,#d39a35);box-shadow:0 3px 0 #6b3f10;font-size:15px;line-height:1.15}
 #go small{display:block;font-size:11.5px;font-weight:700;opacity:.8}
 #go.wait{background:linear-gradient(#f6c27a,#c9772d)}
@@ -134,6 +134,23 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
   background:linear-gradient(#f5e8c8,#e4cd9a);border:2px solid #8a6331;box-shadow:0 8px 24px rgba(0,0,0,.55);touch-action:auto}
 .sndp label,.ov-snd label{display:block;font-weight:800;font-size:14px;margin-top:10px}.sndp input,.ov-snd input{width:100%;accent-color:#b07800;height:28px;touch-action:auto}
 .ov-snd{width:100%;max-width:330px;text-align:left;color:#3b2a14;background:linear-gradient(#f5e8c8,#e4cd9a);border:3px solid #8a6331;border-radius:10px;padding:8px 16px 14px;margin:14px 0}
+.mpcode{font-family:Cinzel,Georgia,serif;font-size:52px;font-weight:900;letter-spacing:10px;color:#ffe08a;text-shadow:0 3px 0 #7a4b12;margin:4px 0}
+.mpin{font-size:20px;padding:10px 12px;border-radius:10px;border:2px solid #8a6331;background:#f5e8c8;color:#3b2a14;width:100%;max-width:260px;text-align:center;font-weight:800;touch-action:auto;user-select:text;-webkit-user-select:text}
+.mpin.code{text-transform:uppercase;letter-spacing:8px;font-family:Cinzel,Georgia,serif;font-size:26px}
+.mprow{display:flex;gap:8px;justify-content:center;width:100%;max-width:330px;margin-top:10px}.mprow .play{padding:12px 20px;font-size:18px}
+.mperr{color:#ff9a8a;font-weight:800;min-height:20px;margin-top:8px}
+.mpmaps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:360px;margin:8px 0}.mpmaps .diff{flex:0 0 auto;padding:8px 10px}
+#opp{position:fixed;z-index:2;display:none;border:2px solid #8a6331;border-radius:8px;background:#1a120b;box-shadow:0 4px 12px rgba(0,0,0,.6);overflow:hidden}
+#opp canvas{display:block;position:static;inset:auto}#oppt{position:absolute;left:0;right:0;bottom:0;font-size:10.5px;font-weight:800;color:#f3e3bf;background:rgba(26,17,10,.85);text-align:center;padding:1px 2px;white-space:nowrap;overflow:hidden}
+#toast{position:fixed;z-index:6;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);max-width:86%;display:none;padding:8px 14px;border-radius:14px;
+  background:linear-gradient(#f5e8c8,#e4cd9a);border:2px solid #8a6331;color:#3b2a14;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.5);animation:pop .2s}
+#chat{position:relative}#unread{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:8px;background:#ef476f;color:#fff;font-size:10px;font-style:normal;line-height:16px;display:none}
+.msgs{max-height:180px;overflow:auto;margin:6px 0;font-size:13.5px;line-height:1.35;touch-action:pan-y}.msgs div{margin:3px 0}.msgs b{color:#8a2c0f}.msgs .me b{color:#1f6a2e}
+.quick{display:flex;flex-wrap:wrap;gap:5px}.quick button{border:1px solid #8a6331;background:#fff6dd;border-radius:999px;padding:5px 9px;font-size:13px;font-weight:700;color:#3b2a14}
+.chatin{display:flex;gap:6px;margin-top:8px}.chatin input{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #8a6331;font-size:15px;touch-action:auto;user-select:text;-webkit-user-select:text}
+.chatin button{border:0;border-radius:8px;padding:0 12px;font-weight:800;background:linear-gradient(#ffe08a,#d39a35);color:#3b2108}
+.sendrow{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:6px}
+#sendp{width:250px;right:auto;left:50%;transform:translateX(-50%);top:auto;bottom:calc(env(safe-area-inset-bottom) + 70px)}
 a.back{color:#f3e3bf;opacity:.65;font-size:14px;text-decoration:none;margin-top:14px;padding:8px}
 </style>
 </head>
@@ -144,6 +161,7 @@ a.back{color:#f3e3bf;opacity:.65;font-size:14px;text-decoration:none;margin-top:
   <div class="pill" id="gold">💰 0</div>
   <div class="pill" id="wave"><span id="wavet">Våg 0</span><div class="wbar" id="wbar"><i id="wfill"></i></div></div>
   <div class="sp"></div>
+  <button class="icon" id="chat" style="display:none">💬<i id="unread"></i></button>
   <button class="icon" id="mute">🔊</button>
   <button class="icon" id="pause">⏸</button>
 </div>
@@ -157,6 +175,10 @@ a.back{color:#f3e3bf;opacity:.65;font-size:14px;text-decoration:none;margin-top:
 </div>
 <div id="pop"></div>
 <div id="snd" class="sndp"></div>
+<div id="sendp" class="sndp"></div>
+<div id="chatp" class="sndp"></div>
+<div id="opp"><canvas id="oppc"></canvas><div id="oppt"></div></div>
+<div id="toast"></div>
 <div id="ov" class="overlay"></div>
 <script>
 'use strict';
@@ -319,7 +341,7 @@ const PERKS={
 };
 let PERK={crowns:0,lv:{}};try{Object.assign(PERK,JSON.parse(localStorage.getItem('borgenPerks')||'{}'));}catch(e){}
 const savePerk=()=>localStorage.setItem('borgenPerks',JSON.stringify(PERK));
-const pl=k=>PERK.lv[k]||0,perkCost=k=>15*(pl(k)+1);
+const pl=k=>MP?0:(PERK.lv[k]||0),perkCost=k=>15*(pl(k)+1);
 const sellPct=()=>.7+.1*pl('sell'),meteorMax=()=>METEOR_CD-5*pl('meteor');
 function LV(t){ // a tower's current stats: level + specialisation + permanent upgrades
   const d=T[t.type],o=Object.assign({},d.lv[t.lv],t.br&&d.spec?d.spec[t.br]:null),m=1+.05*pl('dmg');
@@ -428,6 +450,7 @@ function drawCastle(){
 
 /* ================= waves ================= */
 function makeWave(w){
+  const rp=MP&&MP.seed?seeded(MP.seed+w*7919):null,pick=a=>a[Math.floor((rp?rp():Math.random())*a.length)];
   const q=[],gapK=Math.max(.45,1-w*.02),boss=w%5===0;
   let n=Math.round(8+w*1.6);if(boss)n=Math.round(n*.5);
   const pool=['slime','slime'];
@@ -540,7 +563,7 @@ function damage(e,dmg,kind){
   if(e.hp<=0){e.dead=true;kill(e);}
 }
 function kill(e){
-  const D=ED[e.type],col=e.boss?BOSS[e.boss.kind].c2:D.c2,g=Math.max(1,Math.round(D.gold*DIFF.gold*(1+(wave-1)*.03)));gold+=g;kills++;
+  const D=ED[e.type],col=e.boss?BOSS[e.boss.kind].c2:D.c2,g=e.sent?1:Math.max(1,Math.round(D.gold*DIFF.gold*(1+(wave-1)*.03)));gold+=g;kills++;
   float(e.pos.x,e.pos.y-.3,'+'+g,'#ffd166',.38,.9);burst(e.pos.x,e.pos.y,col,e.boss?40:10,e.boss?5:3);
   if(D.split)for(let i=0;i<D.split;i++)spawnFrom('mini',e,-.25+i*.5);
   if(e.poison)for(const o of enemies){if(o.dead||o===e)continue;
@@ -639,14 +662,16 @@ function update(dt){
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.92;p.vy*=.92;p.life-=p.decay*dt;if(p.life<=0)parts.splice(i,1);}
   for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t+=dt;f.y-=dt*.6;if(f.t>f.dur)floats.splice(i,1);}
   if(lives<=0){gameOver();return;}
+  if(MP&&MP.inQ.length){MP.inT-=dt;while(MP.inQ.length&&MP.inT<=0){const s=MP.inQ.shift();const e=s.type==='boss'?spawnEnemy('boss',{kind:'king',tier:0,idx:Math.max(1,Math.floor(s.w/5))}):spawnEnemy(s.type);if(e){e.sent=true;if(s.type==='boss'){e.hp=e.max=e.max*.45;e.summons=1;}}MP.inT+=s.gap;}}
   if(waveActive&&!spawnQ.length&&!enemies.length){
     waveActive=false;let b=0;for(let w=cleared+1;w<=wave;w++)b+=Math.round((15+w*3)*DIFF.gold); // also pay waves chained early
-    cleared=wave;phase++;gold+=b;
+    cleared=wave;phase++;gold+=b;if(MP&&MP.income){gold+=MP.income;float(COLS/2,ROWS/2+.8,'Inkomst +'+MP.income+' 💰','#ffd166',.45,1.6);}
     float(COLS/2,ROWS/2,'Våg '+wave+' klar!  +'+b+' 💰','#9dff8a',.6,1.6);sfx('clear');
-    const p=prog(pk(M));if(wave>p.best){p.best=wave;saveProg();}
+    const p=prog(pk(M));if(!MP&&wave>p.best){p.best=wave;saveProg();}
     if(wave>=VICTORY_WAVE&&!endless){victory();return;}
-    nextIn=WAVE_GAP;
+    if(!MP)nextIn=WAVE_GAP;
   }
+  if(MP){mpUpdate(dt);return;}
   if(nextIn!==null&&!spawnQ.length){nextIn-=dt;if(nextIn<=0){nextIn=null;startWave(false);}}
 }
 function explode(x,y,r,dmg,air,stun){
@@ -979,7 +1004,7 @@ function drawTower(t){
 const setT=(el,s)=>{if(el.textContent!==s)el.textContent=s;};
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
 let panelSig='';
-const unlocked=k=>!T[k].shop||SHOP.owned.includes(k);
+const unlocked=k=>MP||!T[k].shop||SHOP.owned.includes(k);
 const typesHere=()=>Object.keys(T).filter(k=>(!T[k].maze||M.maze)&&unlocked(k));
 function canBuild(k,tile){
   if(!tile||NOBUILD.has(tile.x+','+tile.y)||towers.some(t=>t.x===tile.x&&t.y===tile.y))return false;
@@ -1030,14 +1055,15 @@ function updUI(){
   setT($('lives'),'❤️ '+lives);setT($('gold'),'💰 '+gold);setT($('wavet'),(DIFF.id==='easy'?'':DIFF.icon+' ')+'Våg '+wave+(endless?' ∞':'/'+VICTORY_WAVE));
   const wb=$('wbar');wb.style.display=endless?'none':'';$('wfill').style.width=Math.min(100,wave/VICTORY_WAVE*100)+'%';
   if(!wb.dataset.m){wb.dataset.m=1;for(let w=5;w<=VICTORY_WAVE;w+=5){const b=document.createElement('b');b.style.left=(w/VICTORY_WAVE*100)+'%';wb.appendChild(b);}}
-  const last=!endless&&wave>=VICTORY_WAVE,go=$('go');go.disabled=state!=='play'||spawnQ.length>0||last;
+  const last=!endless&&wave>=VICTORY_WAVE,go=$('go');go.disabled=state!=='play'||spawnQ.length>0||last||!!MP;
   go.classList.toggle('wait',nextIn!=null);
   const left=spawnQ.length+enemies.length;
-  setH(go,spawnQ.length||last?`${last?'Sista vågen!':'Våg '+wave+' pågår…'}<small>${left} fiender kvar</small>`:nextIn!=null?`Nästa våg ▶<small>om ${Math.ceil(nextIn)} s · +${bonusFor(nextIn)} 💰</small>`:
+  if(MP)setH(go,spawnQ.length?`Våg ${wave} pågår…<small>${left} fiender kvar</small>`:nextIn!=null?`Våg ${wave+1} om ${Math.max(0,Math.ceil(nextIn))} s<small>samtidigt för båda</small>`:enemies.length?`Våg ${wave}<small>${left} fiender kvar</small>`:`Väntar på ${esc(MP.other||'motståndaren')}…<small>nästa våg kommer snart</small>`);
+  else setH(go,spawnQ.length||last?`${last?'Sista vågen!':'Våg '+wave+' pågår…'}<small>${left} fiender kvar</small>`:nextIn!=null?`Nästa våg ▶<small>om ${Math.ceil(nextIn)} s · +${bonusFor(nextIn)} 💰</small>`:
     enemies.length?`Nästa våg nu ▶<small>+${bonusFor(WAVE_GAP)} 💰 bonus</small>`:`Starta våg ${wave+1} ▶`+(wave?'':'<small>bygg först – sen kör vi!</small>'));
   const m=$('meteor');m.disabled=meteorCD>0&&!meteorMode;m.classList.toggle('on',meteorMode);
   setT(m,meteorMode?'Avbryt':meteorCD>0?'☄️ '+Math.ceil(meteorCD)+'s':'☄️ Meteor');
-  setT($('spd'),'⏩ x'+speed);
+  setT($('spd'),MP?'📤 Skicka':'⏩ x'+speed);if(MP)mpUI();
   renderPanel();renderPop();
 }
 const pop=$('pop');
@@ -1128,7 +1154,7 @@ const panelClick=e=>{
 };
 ctxRow.addEventListener('click',panelClick);pop.addEventListener('click',panelClick);
 $('go').addEventListener('click',()=>{initAudio();startWave(true);});
-$('spd').addEventListener('click',()=>{speed=speed===1?2:speed===2?3:1;updUI();});
+$('spd').addEventListener('click',()=>{if(MP){toggleSend();return;}speed=speed===1?2:speed===2?3:1;updUI();});
 $('meteor').addEventListener('click',()=>{initAudio();selCastle=false;if(meteorMode)meteorMode=false;else if(meteorCD<=0&&state==='play'){meteorMode=true;selTile=null;selTower=null;pending=null;}updUI();});
 $('pause').addEventListener('click',()=>state==='play'?pause():resume());
 const mb=$('mute'),snd=$('snd');const mIcon=()=>mb.textContent=!VOL.music&&!VOL.sfx?'🔇':'🔊';mIcon();
@@ -1158,6 +1184,7 @@ const CASTLE=`<svg viewBox="0 0 240 122"><defs><linearGradient id="st" x1="0" y1
 const MENU=()=>`<div class="hero">${CASTLE}</div><div class="banner"><h1>Borgen</h1><div class="bsub">TOWER DEFENSE</div></div>
 <div class="tag">Goblinerna kommer. Håll borgen!</div>
 <button class="play" data-a="maps">⚔ Spela</button>
+<button class="ghost" data-a="mpmenu" style="margin-top:12px">🤝 Spela mot en vän</button>
 <div class="duo"><button class="sq" data-a="perks"><span>⚒️</span>Uppgraderingar<b>👑 ${PERK.crowns}</b></button><button class="sq" data-a="shop"><span>🛒</span>Tornbutik<b>★ ${freeStars()}</b></button></div>
 <div style="display:flex;gap:8px"><button class="ghost small" data-a="help">📜 Hur spelar man?</button><button class="ghost small" data-a="sound">🔊 Ljud</button></div><a class="back" href="https://erikbastrup.github.io/">← Alla spel</a>`;
 const HELP=()=>`<h2>Hur spelar man?</h2><div class="card rules" style="margin-top:14px"><ul>
@@ -1227,10 +1254,13 @@ function victory(){
     <div class="statbox"><div>Vågor <b>${wave}</b></div><div>Liv kvar <b>${lives}/${startLives}</b></div><div>Fiender <b>${kills}</b></div><div>Kronor <b>+${cr} 👑</b></div></div>
     ${unlockText(before,totalStars())}<button class="play" data-a="endless">Oändligt läge ▶</button><button class="ghost" data-a="maps">Kartor</button>`),700);
 }
-function pause(){if(state!=='play')return;state='pause';
+function pause(){if(state!=='play')return;
+  if(MP){showOv('<h2>Flerspelare</h2><div class="sub">Spelet fortsätter medan du är här!</div><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="mpresume">Tillbaka till spelet</button><button class="ghost" data-a="mpquit">🏳️ Ge upp och lämna</button>');bindSnd(ov.querySelector('.ov-snd'));return;}
+  state='pause';
   showOv('<div class="big">⏸</div><h2 style="margin:6px 0 4px">Pausat</h2><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="resume">Fortsätt</button><button class="ghost" data-a="maps">🗺️ Byt karta</button><button class="ghost" data-a="quitmenu" style="margin-top:8px">🏰 Huvudmeny</button><div class="sub" style="font-size:12.5px;margin-top:12px;opacity:.7">Avslutar rundan – du får kronor för klarade vågor.</div>');bindSnd(ov.querySelector('.ov-snd'));snd.style.display='none';}
 function resume(){if(state!=='pause')return;mIcon();state='play';hideOv();}
 function gameOver(){
+  if(MP)return mpEnd(false,'Din borg föll på våg '+wave);
   state='over';sfx('over');vib([100,60,200]);
   const p=prog(pk(M)),cr=award(0);
   const bossNow=lastBoss||enemies.find(e=>e.boss&&!e.dead),foe=bossNow?BOSS[bossNow.boss.kind].name:'goblinhorden',rec=wave>bestAtStart&&bestAtStart>0;
@@ -1241,6 +1271,7 @@ function gameOver(){
     <button class="play" data-a="retry">Försök igen</button><button class="ghost" data-a="maps">Kartor</button>`),900);
 }
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;initAudio();const a=b.dataset.a;
+  if(a.startsWith('mp'))return mpClick(a,b);
   if(a==='maps'){if(state==='pause')award(0);showMaps();}
   else if(a==='menu')showOv(MENU());
   else if(a==='quitmenu'){if(state==='pause')award(0);state='menu';showOv(MENU());}
@@ -1256,10 +1287,160 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
   else if(a==='resume')resume();
   else if(a==='endless'){endless=true;state='play';nextIn=WAVE_GAP;hideOv();updUI();}
 });
+/* ================= multiplayer ================= */
+const MP_URL=new URLSearchParams(location.search).get('mp')||'wss://spel.bastrup.se/';
+let MP=null,mpConn=null;
+const gen=n=>/[sxz]$/i.test(n)?n:n+'s';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const myName=()=>localStorage.getItem('borgenName')||'';
+const SENDS={goblins:{icon:'👺',name:'6 goblins',type:'slime',n:6,cost:50,w:1},wolves:{icon:'🐺',name:'5 vargar',type:'runner',n:5,cost:70,w:1},
+  trolls:{icon:'🧌',name:'2 troll',type:'brute',n:2,cost:110,w:3},bats:{icon:'🦇',name:'4 fladdermöss',type:'bat',n:4,cost:90,w:4},
+  orcs:{icon:'🛡️',name:'3 orcher',type:'shield',n:3,cost:150,w:7},boss:{icon:'👑',name:'Miniboss',type:'boss',n:1,cost:420,w:5}};
+const sendCost=k=>Math.round(SENDS[k].cost*(1+Math.max(0,wave-1)*.08));
+function mpSend(o){if(mpConn&&mpConn.readyState===1)mpConn.send(JSON.stringify(o));}
+function mpConnect(then){
+  if(mpConn&&mpConn.readyState===1)return then();
+  mpLobby('<div class="sub">Ansluter till spelservern…</div>');
+  try{mpConn=new WebSocket(MP_URL);}catch(e){return mpError('Kunde inte ansluta till spelservern');}
+  mpConn.onopen=then;mpConn.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}mpMsg(m);};
+  mpConn.onerror=()=>{};
+  mpConn.onclose=()=>{const was=mpConn;mpConn=null;if(MP&&MP.playing&&state==='play')mpEnd(null,'Anslutningen till servern bröts');else if(was&&ov.querySelector('.mplobby'))mpError('Anslutningen bröts – försök igen');};
+}
+function mpLobby(inner){showOv(`<div class="mplobby" style="display:flex;flex-direction:column;align-items:center;width:100%"><h2>Spela mot en vän</h2>${inner}</div>`);}
+function mpError(msg){mpMenu(msg);}
+function mpMenu(err){
+  state='menu';
+  mpLobby(`<div class="sub">Ni spelar varsin bana samtidigt – skicka fiender till varandra.<br>Den vars borg står kvar längst vinner!</div>
+  <input class="mpin" id="mpname" maxlength="16" placeholder="Ditt namn" value="${esc(myName())}">
+  <button class="play" data-a="mpcreate" style="margin-top:14px">Skapa spel</button>
+  <div class="sub" style="margin:16px 0 4px">…eller gå med i en väns spel:</div>
+  <div class="mprow"><input class="mpin code" id="mpcode" maxlength="4" placeholder="KOD" autocomplete="off"><button class="play" data-a="mpjoin">Gå med</button></div>
+  <div class="mperr">${err?esc(err):''}</div><button class="ghost" data-a="mpback">Tillbaka</button>`);
+}
+function mpReadName(){const i=$('mpname');const n=(i&&i.value.trim()||'').slice(0,16);if(!n){const e=ov.querySelector('.mperr');if(e)e.textContent='Skriv ditt namn först';return null;}localStorage.setItem('borgenName',n);return n;}
+let mpPick={map:'meadow',diff:'easy'};
+function mpHostScreen(){
+  const ready=MP&&MP.other;
+  mpLobby(`<div class="sub" style="margin:4px 0 0">Din spelkod:</div><div class="mpcode">${MP.code}</div><div class="sub" style="margin:0 0 8px">Be din vän trycka "Spela mot en vän" och skriva koden.</div>
+  <div class="sub" style="margin:6px 0 0">Karta:</div><div class="mpmaps">${MAPS.map(m=>`<button class="diff ${mpPick.map===m.id?'on':''}" data-a="mpmap" data-id="${m.id}">${m.icon} ${m.name}</button>`).join('')}</div>
+  <div class="mpmaps">${DIFFS.map(d=>`<button class="diff ${mpPick.diff===d.id?'on':''}" data-a="mpdiff" data-id="${d.id}">${d.icon} ${d.name}</button>`).join('')}</div>
+  <div class="sub" style="font-weight:800;color:${ready?'#9be08a':'#f3e3bf'}">${ready?'✔ '+esc(MP.other)+' är med!':'⏳ Väntar på motståndare…'}</div>
+  <button class="play" data-a="mpstart" ${ready?'':'disabled style="opacity:.5"'}>Starta ▶</button><button class="ghost" data-a="mpleave">Avbryt</button>`);
+}
+function mpGuestScreen(){mpLobby(`<div class="mpcode">${MP.code}</div><div class="sub" style="font-weight:800;color:#9be08a">✔ Ansluten till ${esc(MP.other)}</div><div class="sub">⏳ Väntar på att ${esc(MP.other)} väljer karta och startar…</div><button class="ghost" data-a="mpleave">Lämna</button>`);}
+function mpClick(a,b){
+  if(a==='mpmenu')return mpMenu();
+  if(a==='mpback'){mpLeave();return showOv(MENU());}
+  if(a==='mpcreate'){const n=mpReadName();if(!n)return;mpConnect(()=>mpSend({t:'create',name:n}));return;}
+  if(a==='mpjoin'){const n=mpReadName();if(!n)return;const c=($('mpcode').value||'').toUpperCase().trim();if(c.length!==4){ov.querySelector('.mperr').textContent='Koden har fyra tecken';return;}
+    mpConnect(()=>mpSend({t:'join',name:n,code:c}));return;}
+  if(a==='mpmap'){mpPick.map=b.dataset.id;return mpHostScreen();}
+  if(a==='mpdiff'){mpPick.diff=b.dataset.id;return mpHostScreen();}
+  if(a==='mpstart'){if(!MP||!MP.other)return;const seed=1+Math.floor(Math.random()*2e9);mpSend({t:'start',map:mpPick.map,diff:mpPick.diff,seed});mpBegin(mpPick.map,mpPick.diff,seed);return;}
+  if(a==='mpleave'){mpLeave();return mpMenu();}
+  if(a==='mpresume'){hideOv();return;}
+  if(a==='mpquit'){mpSend({t:'dead',w:wave,quit:1});mpEnd(false,'Du gav upp');return;}
+  if(a==='mpagain'){if(!MP||!mpConn)return mpMenu();MP.playing=false;return MP.host?mpHostScreen():mpGuestScreen();}
+  if(a==='mphome'){mpLeave();return showOv(MENU());}
+}
+function mpLeave(){mpSend({t:'leave'});if(mpConn){const c=mpConn;mpConn=null;try{c.close();}catch(e){}}MP=null;mpHide();}
+function mpMsg(m){
+  if(m.t==='room'){MP={code:m.code,host:true,other:null,msgs:[],unread:0};mpHostScreen();}
+  else if(m.t==='guest'){if(!MP)return;MP.other=m.name;mpChatAdd('','🤝 '+m.name+' anslöt');if(!MP.playing)mpHostScreen();sfx('build');}
+  else if(m.t==='joined'){MP={code:m.code,host:false,other:m.other,msgs:[],unread:0};mpGuestScreen();}
+  else if(m.t==='error'){mpMenu(m.msg);}
+  else if(m.t==='left'){if(!MP)return;const o=MP.other;MP.other=null;
+    if(MP.playing&&state==='play')mpEnd(true,o+' lämnade spelet');else if(MP.host)mpHostScreen();else{mpLeave();mpMenu(o+' lämnade spelet');}}
+  else if(!MP)return;
+  else if(m.t==='start'){mpBegin(m.map,m.diff,m.seed);}
+  else if(m.t==='next'){if(MP.playing&&!MP.host)nextIn=m.in;}
+  else if(m.t==='wave'){if(MP.playing&&!MP.host)mpStartWave(m.n);}
+  else if(m.t==='s'){MP.opp=Object.assign(MP.opp||{},m);MP.oppAt=performance.now();}
+  else if(m.t==='send'){if(!MP.playing||state!=='play')return;const S=SENDS[m.k];if(!S)return;
+    for(let i=0;i<S.n;i++)MP.inQ.push({type:S.type,gap:S.type==='boss'?1:.45,w:m.w});if(MP.inQ.length>80)MP.inQ.length=80;
+    toast(`📨 ${esc(m.from)} skickade ${S.icon} ${S.name}!`);sfx('nope');vib(40);}
+  else if(m.t==='chat'){mpChatAdd(m.from,m.text);if($('chatp').style.display!=='block'){MP.unread++;toast(`💬 <b>${esc(m.from)}:</b> ${esc(m.text)}`);}else renderChat();sfx('coin');}
+  else if(m.t==='dead'){if(MP.playing&&state==='play')mpEnd(true,m.quit?MP.other+' gav upp':gen(MP.other)+' borg föll på våg '+m.w);}
+}
+function mpBegin(mapId,diffId,seed){
+  const keepDiff=DIFF;MP.seed=seed;MP.playing=true;MP.inQ=[];MP.inT=0;MP.income=0;MP.opp=null;MP.oppAt=performance.now();MP.sendT=0;MP.waveAt=0;MP.towSig='';
+  DIFF=DIFFS.find(d=>d.id===diffId)||DIFFS[0];newGame(MAPS.find(m=>m.id===mapId)||MAPS[0]);MP.keepDiff=keepDiff;
+  endless=true;speed=1;state='play';hideOv();if(MP.host){nextIn=15;mpSend({t:'next',in:15});}mpShow();updUI();
+  toast(`⚔️ Spelet börjar! Du mot ${esc(MP.other)}`);
+}
+function mpStartWave(n){ // both players get the same waves at the same time; a struggling player gets them on top
+  const{q,theme,bossInfo}=peekWave();wave=n;phase++;spawnQ.push(...q);if(spawnT<=0)spawnT=.3;waveActive=true;nextIn=null;MP.waveAt=gtime;
+  const label=bossInfo?'BOSS: '+bossInfo.name:{rush:'Rusning!',bats:'Fladdermöss!',mix:''}[theme];
+  float(COLS/2,ROWS/2,'Våg '+wave+(label?' – '+label:''),bossInfo?bossInfo.c2:'#ffffff',bossInfo?.62:.75,2);sfx(bossInfo?'boss':'wave');
+}
+function mpUpdate(dt){
+  if(MP.host){
+    if(nextIn===null){const o=MP.opp,oppClear=!o||(!o.wa&&o.w>=wave),meClear=!waveActive&&!spawnQ.length;
+      if(wave>0&&((meClear&&oppClear)||gtime-MP.waveAt>45)){nextIn=WAVE_GAP;mpSend({t:'next',in:nextIn});}}
+    else{nextIn-=dt;if(nextIn<=0){nextIn=null;const n=wave+1;mpSend({t:'wave',n});mpStartWave(n);}}
+  }else if(nextIn!==null)nextIn=Math.max(0,nextIn-dt);
+  MP.sendT-=dt;if(MP.sendT<=0){MP.sendT=.3;
+    const o={t:'s',l:lives,g:gold,w:wave,wa:waveActive||spawnQ.length>0,inc:MP.income,e:enemies.slice(0,70).map(e=>[Math.round(e.pos.x*10),Math.round(e.pos.y*10),e.boss?1:e.fly?2:0])};
+    const tw=towers.map(t=>[t.x,t.y,Object.keys(T).indexOf(t.type),t.lv+(t.master?1:0)]),sig=JSON.stringify(tw);if(sig!==MP.towSig){MP.towSig=sig;o.tw=tw;}
+    mpSend(o);}
+}
+function mpEnd(won,why){
+  if(!MP||!MP.playing)return;MP.playing=false;state=won?'won':'over';const cr=award(won&&wave>=3?5:0);
+  if(won===false)mpSend({t:'dead',w:wave});
+  sfx(won?'win':'over');vib(won?[60,40,120]:[100,60,200]);mpHide();
+  setTimeout(()=>showOv(`<div class="ribbon ${won?'':'lose'}">${won?'SEGER!':won===false?'FÖRLUST':'AVBRUTET'}</div><div class="sub" style="margin:6px 0 8px">${esc(why)}</div>
+    <div class="statbox"><div>Våg <b>${wave}</b></div><div>Liv <b>${lives}</b></div><div>Fiender <b>${kills}</b></div><div>Kronor <b>+${cr} 👑</b></div></div>
+    ${MP&&MP.other&&mpConn?'<button class="play" data-a="mpagain">Spela igen</button>':''}<button class="ghost" data-a="mphome">Huvudmeny</button>`),700);
+  if(MP&&MP.keepDiff)DIFF=MP.keepDiff;
+}
+function toast(h){const t=$('toast');t.innerHTML=h;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500);}
+// opponent mini map
+const oppc=$('oppc'),octx=oppc.getContext('2d');let oppBig=false;
+function mpShow(){$('opp').style.display='block';$('chat').style.display='';mpLayout();}
+function mpHide(){$('opp').style.display='none';$('chat').style.display='none';$('sendp').style.display='none';$('chatp').style.display='none';}
+function mpLayout(){const w=Math.round(oppBig?COLS*cell*.62:Math.max(64,cell*2.3)),h=Math.round(w*ROWS/COLS);
+  const o=$('opp');o.style.left=(ox+COLS*cell-w-4)+'px';o.style.top=(oy+4)+'px';oppc.width=w*dpr;oppc.height=h*dpr;oppc.style.width=w+'px';oppc.style.height=h+'px';}
+$('opp').addEventListener('click',()=>{oppBig=!oppBig;mpLayout();});
+function mpDrawOpp(){
+  if(!MP||!MP.playing)return;const w=oppc.width,h=oppc.height,s=w/COLS,o=MP.opp;
+  const img=mpDrawOpp.img||(mpDrawOpp.img=new Image());if(mpDrawOpp.src!==M.id){mpDrawOpp.src=M.id;img.src=mapThumb(M);}
+  octx.imageSmoothingEnabled=false;if(img.complete)octx.drawImage(img,0,0,w,h);else{octx.fillStyle='#234';octx.fillRect(0,0,w,h);}
+  if(!o){octx.fillStyle='rgba(0,0,0,.5)';octx.fillRect(0,0,w,h);}
+  else{const cols=['#2f8f4e','#2b2f3a','#4fb3e8','#a66bff','#7a5230','#5be03a','#8b5a2b','#ffd166','#b8a58a'];
+    for(const t of o.tw||[]){octx.fillStyle=cols[t[2]]||'#ccc';octx.fillRect(t[0]*s+s*.12,t[1]*s+s*.12,s*.76,s*.76);if(t[3]>=2){octx.fillStyle='#ffd166';octx.fillRect(t[0]*s+s*.35,t[1]*s+s*.35,s*.3,s*.3);}}
+    for(const e of o.e||[]){octx.fillStyle=e[2]===1?'#ff3b3b':e[2]===2?'#e6d3bd':'#ff8a3d';const r=e[2]===1?s*.45:s*.22;octx.beginPath();octx.arc(e[0]/10*s,e[1]/10*s,r,0,TAU);octx.fill();}}
+  const stale=performance.now()-(MP.oppAt||0)>5000;
+  setT($('oppt'),o?`${MP.other} ❤️${o.l} · V${o.w}${stale?' · ⚠️ borta?':''}`:`${MP.other||'…'}`);
+}
+// send enemies panel
+function toggleSend(){const p=$('sendp');const open=p.style.display!=='block';p.style.display=open?'block':'none';$('chatp').style.display='none';if(open)renderSend();}
+function renderSend(){const p=$('sendp');if(p.style.display!=='block')return;
+  const sig=wave+':'+gold+':'+MP.income;if(p._sig===sig)return;p._sig=sig;
+  p.innerHTML=`<div class="pn">📤 Skicka till ${esc(MP.other||'')}</div><div class="ps">Du får <b>+10%</b> av priset i inkomst varje våg. Inkomst nu: 💰${MP.income}</div>`+
+    Object.keys(SENDS).map(k=>{const S=SENDS[k],c=sendCost(k),lock=wave<S.w;
+      return`<button class="act cu ${!lock&&gold<c?'poor':''}" data-send="${k}" ${lock?'disabled':''}><span>${S.icon} <b>${S.name}</b><small class="cd">${lock?'från våg '+S.w:'+'+Math.round(c*.1)+' inkomst/våg'}</small></span><span>💰 ${c}</span></button>`;}).join('');}
+$('sendp').addEventListener('click',e=>{const b=e.target.closest('[data-send]');if(!b||!MP||!MP.playing)return;const k=b.dataset.send,S=SENDS[k],c=sendCost(k);
+  if(wave<S.w||gold<c){vib(30);sfx('nope');return;}gold-=c;MP.income+=Math.round(c*.1);mpSend({t:'send',k,w:wave});
+  float(COLS/2,1.5,'📤 '+S.icon+' skickat!','#ffe08a',.45);sfx('sell');vib(15);$('sendp')._sig='';renderSend();updUI();});
+// chat
+const QUICK=['👍','😂','😱','GG','Akta dig! 😈','Hjälp! 🆘','Skickar troll 🧌','Snyggt!'];
+function mpChatAdd(from,text){if(!MP)return;MP.msgs.push({from,text,me:from===myName()&&false});if(MP.msgs.length>40)MP.msgs.shift();}
+function renderChat(){const p=$('chatp');if(p.style.display!=='block'||!MP)return;
+  p.innerHTML=`<div class="pn">💬 Chatt</div><div class="msgs">${MP.msgs.map(m=>m.from?`<div class="${m.mine?'me':''}"><b>${esc(m.from)}:</b> ${esc(m.text)}</div>`:`<div style="opacity:.7">${esc(m.text)}</div>`).join('')||'<div style="opacity:.6">Inga meddelanden än</div>'}</div>
+  <div class="quick">${QUICK.map(q=>`<button data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+  <div class="chatin"><input id="chatinput" maxlength="120" placeholder="Skriv…" enterkeyhint="send"><button data-q="__in">Skicka</button></div>`;
+  const ms=p.querySelector('.msgs');ms.scrollTop=ms.scrollHeight;
+  const inp=$('chatinput');inp.addEventListener('keydown',e=>{if(e.key==='Enter')chatSend(inp.value);});}
+function chatSend(text){text=String(text||'').trim().slice(0,120);if(!text||!MP)return;mpSend({t:'chat',text});MP.msgs.push({from:myName()||'Du',text,mine:true});if(MP.msgs.length>40)MP.msgs.shift();renderChat();const i=$('chatinput');if(i)i.focus();}
+$('chatp').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;chatSend(b.dataset.q==='__in'?$('chatinput').value:b.dataset.q);});
+$('chat').addEventListener('click',()=>{if(!MP)return;const p=$('chatp');const open=p.style.display!=='block';p.style.display=open?'block':'none';$('sendp').style.display='none';$('snd').style.display='none';if(open){MP.unread=0;renderChat();}});
+cv.addEventListener('pointerdown',()=>{$('sendp').style.display='none';$('chatp').style.display='none';});
+function mpUI(){renderSend();const u=$('unread');const n=MP.unread||0;u.style.display=n?'block':'none';u.textContent=n;}
+
 // browsers only allow sound after a touch: start music on the very first tap anywhere (e.g. in the menu)
 for(const ev of['pointerdown','touchstart','keydown'])document.addEventListener(ev,()=>{initAudio();if(ac&&ac.state==='suspended'&&!document.hidden)ac.resume();},{passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(ac&&ac.state==='running')ac.suspend();}else if(ac&&ac.state==='suspended')ac.resume();});
-addEventListener('resize',layout);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!MP)pause();if(ac&&ac.state==='running')ac.suspend();}else if(ac&&ac.state==='suspended')ac.resume();});
+addEventListener('resize',()=>{layout();if(MP&&MP.playing)mpLayout();});
 
 function frame(now){
   requestAnimationFrame(frame);
@@ -1267,7 +1448,7 @@ function frame(now){
   if(state==='play'){let sim=dt*speed;while(sim>1e-6&&state==='play'){const s=Math.min(sim,1/60);update(s);sim-=s;}updUI();}
   else if(state==='won'||state==='over'){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=p.decay*dt;if(p.life<=0)parts.splice(i,1);}}
   shake*=Math.pow(.86,dt*60);
-  draw();
+  draw();if(MP&&MP.playing)mpDrawOpp();
 }
 newGame(MAPS[0]);showOv(MENU());requestAnimationFrame(frame);
 </script>
