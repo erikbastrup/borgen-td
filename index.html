@@ -84,6 +84,7 @@ button{font-family:inherit;cursor:pointer}
     repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 2px,rgba(0,0,0,0) 2px 92px),
     linear-gradient(#2b2118,#15100b)}
 .overlay.hidden{opacity:0;pointer-events:none}
+.overlay.hidden #sheet,.overlay.hidden #sheet *{pointer-events:none!important}
 .serif,h1,h2,.mn,.big,.stars,.ribbon,.pn{font-family:Cinzel,Georgia,"Palatino Linotype",serif}
 .crest{font-size:54px;line-height:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
 .swords{color:#c8a56a;letter-spacing:6px;font-size:14px;margin:4px 0 2px;opacity:.85}
@@ -214,6 +215,27 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 .ti img{width:30px;height:30px;display:block}.brow.many .ti img{width:34px;height:34px}.ti .ic{width:26px;height:26px}
 .pti{width:26px;height:26px;vertical-align:-6px;margin-right:2px}
 .statbox .ic{width:15px;height:15px}
+
+.ktop{position:sticky;top:calc(-10px - env(safe-area-inset-top));z-index:3;width:calc(100% + 36px);margin:-10px -18px 0;padding:10px 18px 8px;display:flex;flex-direction:column;align-items:center;
+  background:linear-gradient(rgba(21,16,11,.97) 80%,rgba(21,16,11,0))}
+.ktop .hdr{margin-bottom:6px}.ktop .diffs{margin-bottom:0}
+.kingdom{position:relative;width:100%;max-width:420px;aspect-ratio:400/1300;flex:none;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.6);margin:6px 0 10px}
+.kmap{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;width:96px}
+.pin .med{width:56px;height:56px;border-radius:50%;background-size:cover;background-position:center;border:3px solid #d39a35;box-shadow:0 0 0 2px #5a4026,0 4px 8px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+.pin .med .ic{width:26px;height:26px}
+.pin .pl{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:12.5px;color:#3b2a14;background:rgba(245,232,200,.92);border:1px solid #8a6331;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.pin .stars3 .ic{width:14px;height:14px}.pin .stars3 .dim{opacity:.35}
+.pin .pneed{font-size:12px;font-weight:800;color:#3b2a14;background:rgba(245,232,200,.85);border-radius:6px;padding:0 5px}.pin .pneed .ic{width:12px;height:12px}
+.pin.lock .med{filter:grayscale(1) brightness(.75);border-color:#8a8478}
+.pin.next .med{animation:pinglow 1.4s ease-in-out infinite}@keyframes pinglow{50%{box-shadow:0 0 0 2px #5a4026,0 0 18px 6px rgba(255,209,102,.9)}}
+.pin:active .med{transform:scale(.92)}
+#sheet{position:fixed;inset:0;z-index:6;pointer-events:none}
+#sheet .sback{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;transition:opacity .2s}
+#sheet .sbody{position:absolute;left:0;right:0;bottom:0;display:flex;gap:14px;align-items:center;padding:16px 18px calc(env(safe-area-inset-bottom) + 18px);color:#3b2a14;text-align:left;
+  background:linear-gradient(#f5e8c8,#e4cd9a);border-top:3px solid #8a6331;border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.5);transform:translateY(105%);transition:transform .22s ease-out}
+#sheet.on{pointer-events:auto}#sheet.on .sback{opacity:1}#sheet.on .sbody{transform:none}
+#sheet .thumb.big{width:72px;height:112px}#sheet .mn{font-size:22px}#sheet .mt{flex:1}#sheet .play{margin-top:10px;padding:11px 26px;font-size:18px}#sheet .md{font-size:13px;opacity:.8;margin-top:3px}
 </style>
 </head>
 <body>
@@ -1369,15 +1391,51 @@ function mapThumb(m){if(thumbs[m.id])return thumbs[m.id];
   return thumbs[m.id]=c.toDataURL();}
 const DICO={easy:'shield',normal:'swords',hard:'skull',night:'flame'};
 const stars3=n=>`<span class="stars3">${[0,1,2].map(i=>IC('star',i<n?'':'dim')).join('')}</span>`;
-function showMaps(){
-  state='maps';const ts=totalStars();
-  showOv(hdr('Välj karta','menu',`${IC('star')} ${ts}`)+`<div class="diffs">`+DIFFS.map(d=>`<button class="diff ${d===DIFF?'on':''}" data-a="diff" data-id="${d.id}">${IC(DICO[d.id])}${d.name}</button>`).join('')+
-    `</div><div class="maps" style="margin-top:8px">`+MAPS.map(m=>{const p=prog(pk(m)),lock=ts<m.need;
-    return`<button class="map ${lock?'locked':''}" data-a="map" data-id="${m.id}" ${lock?'disabled':''}><div class="thumb" style="background-image:url(${mapThumb(m)})">${lock?`<span>${IC('lock')}</span>`:''}</div>
-      <div class="mt"><div class="mn">${m.name}</div>${lock?`<div class="md">Kräver ${m.need} ${IC('star')}</div>`:''}</div>
-      <div class="ms">${stars3(p.stars)}${p.best?`<br><small>Bäst: våg ${p.best}</small>`:''}<div class="dico">${DIFFS.map(d=>{const q=PROG[pk(m,d)];return IC(DICO[d.id],q&&q.stars?'':'dim');}).join('')}</div></div></button>`;}).join('')+
-    `</div>`,true);
+// the kingdom map: a tall parchment with a pin per map, home castle at the bottom
+const PINS={meadow:[200,1175],spiral:[105,1060],field:[295,975],winter:[95,860],cross:[290,760],river:[150,650],cave:[300,530],twin:[115,415],ruins:[285,300],night:[175,165]};
+function kingdomSVG(){
+  const ink='#5a4026',tree=(x,y,c='#4f7a3c',k=1)=>`<path d="M${x} ${y-14*k}l${7*k} ${14*k}h${-14*k}z" fill="${c}" stroke="${ink}" stroke-width="1"/><path d="M${x} ${y}v${4*k}" stroke="${ink}" stroke-width="1.4"/>`;
+  const mount=(x,y,w,h,snow,c='#9a9488')=>`<path d="M${x-w/2} ${y}L${x} ${y-h}L${x+w/2} ${y}z" fill="${c}" stroke="${ink}" stroke-width="1.4" stroke-linejoin="round"/>`+(snow?`<path d="M${x-w*.17} ${y-h*.66}L${x} ${y-h}L${x+w*.17} ${y-h*.66}l${-w*.08} ${h*.08}l${-w*.09} ${-h*.06}l${-w*.09} ${h*.06}z" fill="#f4f1ea" stroke="${ink}" stroke-width="1"/>`:'');
+  const castle=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})" stroke="${ink}" stroke-width="1.2" stroke-linejoin="round"><path d="M-20 0v-18h-4v-8h5v3h4v-3h5v8h-2v6h24v-6h-2v-8h5v3h4v-3h5v8h-4v18z" fill="#c9c2b2"/><path d="M-5 0v-7a5 5 0 0 1 10 0v7z" fill="#5a3a20"/><path d="M0 -14v-14" /><path d="M0 -28h10l-3 3 3 3H0z" fill="#c0392b"/></g>`;
+  const R=seeded(7);let trees='',forest='',peaks='';
+  for(let i=0;i<46;i++){const x=20+R()*360,y=1000+R()*280;if(Math.abs(x-200)<60&&y>1200)continue;trees+=tree(x,y,'#5f8f45',.7+R()*.4);}
+  for(let i=0;i<70;i++){const a=R()*TAU,r=Math.sqrt(R()),x=175+Math.cos(a)*r*175,y=165+Math.sin(a)*r*115;forest+=tree(x,y,R()<.5?'#2e4b36':'#3a5c40',.8+R()*.5);}
+  for(const[x,y,w,h,sn]of[[60,885,80,70,1],[120,880,70,85,1],[30,900,50,45,0],[175,895,60,55,1],[255,560,90,80,0],[330,555,80,95,0],[380,575,50,50,0]])peaks+=mount(x,y,w,h,sn,y<700?'#8b7d6b':'#9a9488');
+  return`<svg viewBox="0 0 400 1300" preserveAspectRatio="none" class="kmap">
+<defs><radialGradient id="kp" cx="50%" cy="50%" r="75%"><stop offset=".55" stop-color="#efdfb5"/><stop offset="1" stop-color="#c9a86a"/></radialGradient>
+<filter id="kb"><feGaussianBlur stdDeviation="14"/></filter></defs>
+<rect width="400" height="1300" fill="url(#kp)"/>
+<g filter="url(#kb)" opacity=".55"><ellipse cx="200" cy="1170" rx="230" ry="150" fill="#86b35c"/><ellipse cx="300" cy="975" rx="120" ry="80" fill="#d2bd5e"/>
+<ellipse cx="100" cy="870" rx="120" ry="80" fill="#a9b0b8"/><ellipse cx="300" cy="540" rx="130" ry="90" fill="#9c8670"/><ellipse cx="175" cy="165" rx="210" ry="140" fill="#2f4a3a"/>
+<ellipse cx="120" cy="415" rx="120" ry="70" fill="#8fbf63"/><ellipse cx="285" cy="300" rx="110" ry="70" fill="#b9a98c"/></g>
+${[0,1,2,3,4,5].map(i=>`<path d="M${235+i*0} ${935+i*16}h120" stroke="#a8913c" stroke-width="2" opacity=".6"/>`).join('')}
+<path d="M-10 640C60 610 110 690 200 650S330 610 410 655" stroke="#4f8fc4" stroke-width="34" fill="none" opacity=".85"/>
+<path d="M-10 640C60 610 110 690 200 650S330 610 410 655" stroke="#9cc9ec" stroke-width="2" fill="none" stroke-dasharray="10 14"/>
+<path d="M235 735L345 790M235 790L345 735" stroke="#a37b48" stroke-width="7" stroke-linecap="round"/>
+<path d="M105 1060m-26 0a26 26 0 1 1 26 26a18 18 0 1 1 -14 -18a10 10 0 1 1 9 9" stroke="#a37b48" stroke-width="4" fill="none"/>
+${peaks}<path d="M318 556a12 14 0 0 1 24 0z" fill="#2a1a0c"/>
+${trees}${forest}${castle(85,438,.7)}${castle(150,402,.7)}
+<g stroke="${ink}" stroke-width="1.3" fill="#b7ad9b"><path d="M255 318v-22h8v14h6v8z"/><path d="M300 320v-30h7v10l5 4v16z"/><rect x="272" y="310" width="20" height="8"/></g>
+${castle(200,1278,1.15)}
+<g transform="translate(352 70)" stroke="${ink}" stroke-width="1.2"><circle r="22" fill="none"/><path d="M0 -30L5 0L0 30L-5 0z" fill="#c0392b"/><path d="M-30 0L0 5L30 0L0 -5z" fill="#efdfb5"/><text y="-34" font-size="12" text-anchor="middle" fill="${ink}" stroke="none" font-family="Cinzel,serif">N</text></g>
+<path d="M0 0h400v1300H0z" fill="none" stroke="#8a6331" stroke-width="6"/></svg>`;}
+function kingdomRoute(){const pts=MAPS.map(m=>PINS[m.id]).filter(Boolean).reverse();
+  let d=`M${pts[0][0]} ${pts[0][1]}`;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],my=(a[1]+b[1])/2;d+=`C${a[0]} ${my} ${b[0]} ${my} ${b[0]} ${b[1]}`;}
+  return`<svg viewBox="0 0 400 1300" preserveAspectRatio="none" class="kmap"><path d="M200 1255C200 1215 200 1205 ${PINS.meadow[0]} ${PINS.meadow[1]}" stroke="#6b4a2c" stroke-width="3" fill="none" stroke-dasharray="7 7"/><path d="${d}" stroke="#6b4a2c" stroke-width="3" fill="none" stroke-dasharray="7 7" stroke-linecap="round"/></svg>`;}
+function showMaps(keep){
+  state='maps';const ts=totalStars(),y0=keep?ov.scrollTop:null;
+  const next=MAPS.find(m=>ts>=m.need&&!prog(pk(m)).stars);
+  const pins=MAPS.filter(m=>PINS[m.id]).map(m=>{const[x,y]=PINS[m.id],lock=ts<m.need,p=prog(pk(m));
+    return`<button class="pin ${lock?'lock':''} ${m===next?'next':''}" data-a="pin" data-id="${m.id}" style="left:${x/4}%;top:${y/13}%">
+      <span class="med" style="background-image:url(${mapThumb(m)})">${lock?IC('lock'):''}</span><span class="pl">${m.name}</span>${lock?`<span class="pneed">${m.need} ${IC('star')}</span>`:stars3(p.stars)}</button>`;}).join('');
+  showOv(`<div class="ktop">`+hdr('Riket','menu',`${IC('star')} ${ts}`)+`<div class="diffs">`+DIFFS.map(d=>`<button class="diff ${d===DIFF?'on':''}" data-a="diff" data-id="${d.id}">${IC(DICO[d.id])}${d.name}</button>`).join('')+
+    `</div></div><div class="kingdom">${kingdomSVG()}${kingdomRoute()}${pins}</div><div id="sheet"></div>`,true);
+  if(y0!=null)ov.scrollTop=y0;else{const el=ov.querySelector('.pin.next')||ov.querySelector('.pin');if(el)ov.scrollTop=Math.max(0,el.offsetTop+ov.querySelector('.kingdom').offsetTop-ov.clientHeight*.55);}
 }
+function showPin(id){const m=MAPS.find(x=>x.id===id),ts=totalStars(),lock=ts<m.need,p=prog(pk(m)),sh=$('sheet');if(!sh)return;
+  sh.innerHTML=`<div class="sback" data-a="pinx"></div><div class="sbody"><div class="thumb big" style="background-image:url(${mapThumb(m)})"></div><div class="mt">
+    <div class="mn">${m.name}</div>${lock?`<div class="md">Kräver ${m.need} ${IC('star')}</div>`:`${stars3(p.stars)}<div class="dico" style="justify-content:flex-start">${DIFFS.map(d=>{const q=PROG[pk(m,d)];return IC(DICO[d.id],q&&q.stars?'':'dim');}).join('')}</div>${p.best?`<div class="md">Bäst: våg ${p.best}</div>`:''}`}
+    ${lock?'':`<button class="play" data-a="map" data-id="${m.id}">${IC('swords')} Spela</button>`}</div></div>`;sh.className='on';}
 function showStore(tab){
   const fs=freeStars();
   const tabs=`<div class="tabs"><button class="tab ${tab==='perks'?'on':''}" data-a="perks">${IC('crown')} Uppgradera</button><button class="tab ${tab==='towers'?'on':''}" data-a="shop">${IC('tower')} Torn</button></div>`;
@@ -1444,7 +1502,9 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
   else if(a==='help')showOv(HELP(),true);
   else if(a==='install'){if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;if(state==='menu')showOv(MENU());});}}
   else if(a==='sound'){showOv(hdr('Ljud')+`<div class="ov-snd" style="margin-top:0">${sndHTML().replace('<div class="pn">🔊 Ljud</div>','')}</div>`,true);bindSnd(ov.querySelector('.ov-snd'));}
-  else if(a==='diff'){DIFF=DIFFS.find(d=>d.id===b.dataset.id);localStorage.setItem('borgenDiff',DIFF.id);showMaps();}
+  else if(a==='diff'){DIFF=DIFFS.find(d=>d.id===b.dataset.id);localStorage.setItem('borgenDiff',DIFF.id);showMaps(true);}
+  else if(a==='pin')showPin(b.dataset.id);
+  else if(a==='pinx'){const sh=$('sheet');if(sh)sh.className='';}
   else if(a==='shop')showStore('towers');
   else if(a==='tinfo')showTower(b.dataset.k);
   else if(a==='perks')showStore('perks');
