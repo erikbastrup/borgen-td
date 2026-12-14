@@ -169,7 +169,7 @@ const MAPS=[
     desc:'Helt tom mark – inga stenar. Bygg din labyrint precis som du vill.'},
   {id:'winter',name:'Vinterland',icon:'❄️',theme:'snow',need:2,speed:1.2,desc:'Isig väg – fienderna halkar fram 20 % snabbare.',
     paths:[[[1,-1],[1,3],[7,3],[7,6],[2,6],[2,9],[6,9],[6,12],[4,12],[4,14.6]]]},
-  {id:'cave',name:'Grottan',icon:'🦇',theme:'cave',need:4,desc:'Två ingångar – fienderna kommer från båda håll.',
+  {id:'cave',name:'Grottan',icon:'🦇',theme:'cave',need:4,hp:1.15,desc:'Två ingångar – fienderna kommer från båda håll.',
     paths:[[[-1,2],[2,2],[2,6],[4,6],[4,8],[1,8],[1,11],[7,11],[7,12],[4,12],[4,14.6]],
            [[9,4],[6,4],[6,6],[4,6],[4,8],[1,8],[1,11],[7,11],[7,12],[4,12],[4,14.6]]]},
 ];
@@ -235,16 +235,16 @@ function mazeOK(x,y){
 const T={
   arrow:{name:'Piltorn',icon:'🏹',cost:50,up:[70,150],air:true,need:0,desc:'snabb, en fiende i taget',
     lv:[{dmg:9,rate:1.6,range:2.6},{dmg:16,rate:2,range:2.9},{dmg:28,rate:2.6,range:3.2}],
-    spec:{a:{name:'Prickskytt',desc:'lång räckvidd, hård träff',dmg:70,rate:1.3,range:3.9},b:{name:'Salva',desc:'skjuter på 3 mål samtidigt',dmg:26,rate:2.6,range:3.2,multi:3}}},
+    spec:{a:{name:'Prickskytt',desc:'lång räckvidd, hård träff',dmg:70,rate:1.3,range:3.9},b:{name:'Salva',desc:'skjuter på 3 mål samtidigt',dmg:21,rate:2.6,range:3.2,multi:3}}},
   cannon:{name:'Kanontorn',icon:'💣',cost:90,up:[110,230],air:false,need:0,desc:'områdesskada, ej flygare',
     lv:[{dmg:24,rate:.6,range:2.4,splash:1},{dmg:44,rate:.7,range:2.6,splash:1.2},{dmg:80,rate:.8,range:2.8,splash:1.4}],
-    spec:{a:{name:'Mörsare',desc:'jättestor sprängradie',dmg:75,rate:.7,range:3.4,splash:2.1},b:{name:'Belägring',desc:'enorm skada, bedövar',dmg:170,rate:.7,range:2.8,splash:1.2,stun:.6}}},
+    spec:{a:{name:'Mörsare',desc:'jättestor sprängradie',dmg:75,rate:.7,range:3.4,splash:2.1},b:{name:'Belägring',desc:'enorm skada, bedövar',dmg:140,rate:.7,range:2.8,splash:1.2,stun:.6}}},
   frost:{name:'Frosttorn',icon:'❄️',cost:70,up:[80,170],air:true,need:0,desc:'saktar ner alla runt omkring',
     lv:[{dmg:2,rate:1,range:1.9,slow:.4,dur:1.3},{dmg:4,rate:1.1,range:2.1,slow:.5,dur:1.5},{dmg:8,rate:1.2,range:2.4,slow:.62,dur:1.8}],
-    spec:{a:{name:'Permafrost',desc:'fienderna nästan står still',slow:.78,dur:2.4,range:2.4},b:{name:'Isstorm',desc:'större räckvidd och skada',dmg:28,rate:1.5,range:3,slow:.55}}},
+    spec:{a:{name:'Permafrost',desc:'fienderna nästan står still',slow:.78,dur:2.4,range:2.4},b:{name:'Isstorm',desc:'större räckvidd och skada',dmg:10,rate:1.5,range:2.8,slow:.55}}},
   tesla:{name:'Åsktorn',icon:'⚡',cost:120,up:[140,290],air:true,need:0,desc:'blixten hoppar mellan fiender',
     lv:[{dmg:14,rate:.9,range:2.3,chain:3},{dmg:24,rate:1.1,range:2.5,chain:4},{dmg:42,rate:1.3,range:2.8,chain:6}],
-    spec:{a:{name:'Åskstorm',desc:'hoppar mellan 10 fiender',dmg:38,chain:10},b:{name:'Överladdning',desc:'massiv stöt, bedövar',dmg:120,chain:3,stun:.4}}},
+    spec:{a:{name:'Åskstorm',desc:'hoppar mellan 10 fiender',dmg:48,chain:10},b:{name:'Överladdning',desc:'massiv stöt, bedövar',dmg:105,chain:3,stun:.4}}},
   glue:{name:'Tjärtorn',icon:'🛢️',cost:60,up:[70,150],air:true,shop:2,desc:'kokande tjära saktar ner + lägger pölar',
     lv:[{dmg:3,rate:.8,range:2.5,slow:.5,dur:2,pool:.35},{dmg:6,rate:1,range:2.8,slow:.6,dur:2.5,pool:.45},{dmg:10,rate:1.2,range:3.1,slow:.7,dur:3,pool:.55}],
     spec:{a:{name:'Tjärhav',desc:'stora pölar som ligger länge',pool:.72,poolR:.85,poolDur:7},b:{name:'Eldtjära',desc:'brinnande pölar',dmg:16,burn:24}}},
@@ -256,7 +256,7 @@ const T={
     spec:{a:{name:'Jättepil',desc:'dubbel skada mot bossar',dmg:220,rate:.5,range:5.5,bossx:2},b:{name:'Repeterare',desc:'snabb eldgivning',dmg:85,rate:1.3,range:4.6}}},
   mine:{name:'Gruva',icon:'⛏️',cost:100,up:[120,250],need:0,desc:'ger guld med jämna mellanrum',
     lv:[{gold:4,every:8},{gold:7,every:7},{gold:12,every:6}],
-    spec:{a:{name:'Guldåder',desc:'mer guld, oftare',gold:20,every:6},b:{name:'Bank',desc:'ränta: 4% av ditt guld',gold:6,every:8,interest:.04,cap:45}}},
+    spec:{a:{name:'Guldåder',desc:'mer guld, oftare',gold:15,every:6},b:{name:'Bank',desc:'ränta: 4% av ditt guld',gold:6,every:8,interest:.04,cap:25}}},
   wall:{name:'Mur',icon:'🧱',cost:8,up:[],need:0,maze:true,desc:'billig mur – fienderna måste gå runt',lv:[{}]},
 };
 const ED={
@@ -278,17 +278,17 @@ const BOSS={
 };
 const BOSS_ORDER=['king','ice','shield','emperor'];
 const MODES=['first','strong','last','close'],MODE_TXT={first:'Första',strong:'Starkast',last:'Sista',close:'Närmast'};
-const hpMul=w=>1+.26*(w-1)+.012*(w-1)*(w-1);
+const hpMul=w=>1+0.24*(w-1)+0.04*(w-1)*(w-1);
 
 /* ================= progress ================= */
 let PROG={};try{PROG=JSON.parse(localStorage.getItem('slemProg')||'{}');}catch(e){}
 const prog=id=>PROG[id]||(PROG[id]={stars:0,best:0});
 const saveProg=()=>localStorage.setItem('slemProg',JSON.stringify(PROG));
 const DIFFS=[
-  {id:'easy',name:'Lätt',icon:'🛡️',hp:1,spd:1,gold:1,start:200,lives:20,crown:1,desc:'Som förut'},
-  {id:'normal',name:'Normal',icon:'⚔️',hp:1.35,spd:1.05,gold:.95,start:190,lives:20,crown:1.5,desc:'Tåligare fiender, mindre guld'},
-  {id:'hard',name:'Svår',icon:'💀',hp:1.55,spd:1.07,gold:.9,start:180,lives:15,crown:2,desc:'Snabba, starka fiender · 15 liv'},
-  {id:'night',name:'Mardröm',icon:'🔥',hp:1.85,spd:1.1,gold:.85,start:170,lives:10,crown:3,desc:'För de modiga · 10 liv'},
+  {id:'easy',name:'Lätt',icon:'🛡️',hp:1.15,spd:1,gold:1,start:200,lives:20,crown:1,desc:'Lagom start – lär dig spelet'},
+  {id:'normal',name:'Normal',icon:'⚔️',hp:1.45,spd:1.05,gold:0.95,start:190,lives:20,crown:1.5,desc:'Tåligare fiender, mindre guld'},
+  {id:'hard',name:'Svår',icon:'💀',hp:1.7,spd:1.07,gold:0.9,start:180,lives:15,crown:2,desc:'Snabba, starka fiender · 15 liv'},
+  {id:'night',name:'Mardröm',icon:'🔥',hp:2.1,spd:1.1,gold:0.85,start:170,lives:10,crown:3,desc:'För de modiga · 10 liv'},
 ];
 let DIFF=DIFFS.find(d=>d.id===localStorage.getItem('borgenDiff'))||DIFFS[0];
 const diffHp=()=>1+(DIFF.hp-1)*Math.min(1,wave/10); // harder difficulties ramp up over the first 10 waves
@@ -433,7 +433,7 @@ function waveText(){const u=peekWave(),c={};let boss=0;
   const parts=Object.keys(c).sort((a,b)=>c[b]-c[a]).map(k=>`<span title="${EN[k][1]}">${EI[k]} ${c[k]}</span>`);
   if(boss)parts.push(`<b>${boss>1?boss+'× ':''}👑 ${u.bossInfo.name}</b>`);
   return`<b>Våg ${u.w}</b> &nbsp;`+parts.join(' · ');}
-const bonusFor=secs=>Math.round(secs*(1+wave*.12));
+const bonusFor=secs=>Math.round(secs*(1+wave*.06));
 function startWave(manual){
   if(state!=='play'||spawnQ.length||(!endless&&wave>=VICTORY_WAVE))return; // no wave 21 before the victory screen
   if(manual&&wave>0){const b=bonusFor(nextIn!=null?nextIn:WAVE_GAP);if(b>0){gold+=b;float(COLS/2,ROWS/2+.9,'Tidig start +'+b+' 💰','#ffd166',.5);}}
@@ -447,7 +447,7 @@ function startWave(manual){
 /* ================= enemies ================= */
 function spawnEnemy(type,extra){
   const D=ED[type],m=hpMul(Math.max(1,wave));
-  const X=diffHp(),e={type,hp:D.hp*m*X,max:D.hp*m*X,shield:(D.shield||0)*m*X,shieldMax:(D.shield||0)*m*X,spd:D.spd*DIFF.spd,fly:!!D.fly,
+  const X=diffHp()*(M.hp||1),e={type,hp:D.hp*m*X,max:D.hp*m*X,shield:(D.shield||0)*m*X,shieldMax:(D.shield||0)*m*X,spd:D.spd*DIFF.spd,fly:!!D.fly,
     slowA:0,slowT:0,hit:0,stun:0,id:eid++,dead:false,rem:99,heal:2,poison:null,boss:null};
   if(extra&&extra.kind){e.boss={kind:extra.kind,tier:extra.tier};e.hp=e.max=D.hp*m*X*(1+.25*(extra.idx-1));e.bcd=3;e.summons=3+extra.tier;e.shieldUses=0;e.shieldReadyAt=gtime+3;e.thr=0;}
   if(M.maze&&!e.fly){e.mode='grid';e.pos={x:ENTRY.x+.5,y:-.6,dx:0,dy:1};e.nx=ENTRY.x;e.ny=ENTRY.y;}
@@ -549,7 +549,7 @@ function update(dt){
       if(Math.random()<dt*5)parts.push({x:e.pos.x+(Math.random()-.5)*.3,y:e.pos.y,vx:0,vy:-.8,life:.8,decay:1.5,size:.06,color:'#7cff4f'});}}
     let slow=gtime<e.slowT?e.slowA:0;
     if(e.poison&&e.poison.slow)slow=Math.max(slow,e.poison.slow);
-    if(!e.fly)for(const p of puddles)if((e.pos.x-p.x)**2+(e.pos.y-p.y)**2<p.r*p.r){slow=Math.max(slow,p.slow);if(p.burn){damage(e,p.burn*dt,'burn');if(e.dead)break;}}
+    if(!e.fly){let burn=0;for(const p of puddles)if((e.pos.x-p.x)**2+(e.pos.y-p.y)**2<p.r*p.r){slow=Math.max(slow,p.slow);if(p.burn>burn)burn=p.burn;}if(burn){damage(e,burn*dt,'burn');}}
     if(e.dead)continue;
     if(e.boss)slow*=.5;
     const s=gtime<e.stun?0:e.spd*(e.fly?1:(M.speed||1))*(1-slow)*dt;
@@ -620,7 +620,8 @@ function update(dt){
   for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t+=dt;f.y-=dt*.6;if(f.t>f.dur)floats.splice(i,1);}
   if(lives<=0){gameOver();return;}
   if(waveActive&&!spawnQ.length&&!enemies.length){
-    waveActive=false;cleared=wave;phase++;const b=Math.round((15+wave*3)*DIFF.gold);gold+=b;
+    waveActive=false;let b=0;for(let w=cleared+1;w<=wave;w++)b+=Math.round((15+w*3)*DIFF.gold); // also pay waves chained early
+    cleared=wave;phase++;gold+=b;
     float(COLS/2,ROWS/2,'Våg '+wave+' klar!  +'+b+' 💰','#9dff8a',.6,1.6);sfx('clear');
     const p=prog(pk(M));if(wave>p.best){p.best=wave;saveProg();}
     if(wave>=VICTORY_WAVE&&!endless){victory();return;}
