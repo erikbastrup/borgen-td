@@ -198,6 +198,11 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 .tcard{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 8px 11px;border-radius:12px;color:#3b2a14;text-align:center;
   background:linear-gradient(#f5e8c8,#e4cd9a);border:2px solid #8a6331;box-shadow:inset 0 0 16px rgba(120,80,30,.3),0 4px 10px rgba(0,0,0,.4)}
 .tcard img{width:64px;height:64px}.tcard img.sil{filter:brightness(0) opacity(.35)}.tcard .mn{font-size:16px}.tcard .md{font-size:12px;opacity:.75;line-height:1.25;min-height:30px}
+.tcard{cursor:pointer}.tcard:active{transform:scale(.97)}
+.tinfo{width:100%;max-width:380px;padding:14px 14px 16px;border-radius:12px;color:#3b2a14;text-align:left;background:linear-gradient(#f5e8c8,#e4cd9a);border:2px solid #8a6331;margin-bottom:14px}
+.tinfo .md{font-size:14px;opacity:.85}.tlvs{display:flex;gap:6px;margin-top:10px}.tlv{flex:1;text-align:center;background:rgba(120,80,30,.1);border-radius:10px;padding:6px 3px}
+.tlv img{width:52px;height:52px}.tlv .lvs{color:#b07800;font-weight:900;font-size:13px}.tlv .ps{font-size:12px}.tlv .chip{margin:2px 3px 0}
+.tsps{display:flex;gap:8px;margin-top:4px}.tsp{flex:1;padding:8px;border-radius:10px;font-size:12.5px}.tsp b{font-size:14px}.tsp.a{background:rgba(232,105,90,.18)}.tsp.b{background:rgba(79,168,220,.2)}.tsp .chip{margin:2px 6px 0 0}
 .tcard .own{font-size:12.5px;font-weight:800;color:#3d7a2a;display:flex;align-items:center;gap:3px;min-height:34px}
 .stars3 .ic{width:18px;height:18px}.stars3 .dim{opacity:.22;filter:grayscale(1)}
 .dico{display:flex;gap:3px;justify-content:flex-end;margin-top:5px}.dico .ic{width:16px;height:16px}.dico .dim{opacity:.2;filter:grayscale(1)}
@@ -1334,10 +1339,18 @@ function showStore(tab){
         <span class="buyb ${can?'':'off'}">${max?'Max':IC('crown')+' '+c}</span></button>`;}).join('')+`</div>`;
   }else{
     body=`<div class="tgrid">`+Object.keys(T).filter(k=>k!=='wall').map(k=>{const d=T[k],own=!d.shop||SHOP.owned.includes(k),can=fs>=(d.shop||0);
-      return`<button class="tcard" data-a="buy" data-k="${k}" ${own||!can?'disabled':''}><img src="${towerImg(k,2)}" class="${own?'':'sil'}" alt=""><div class="mn">${d.name}</div><div class="md">${cap(d.desc)}</div>
-        ${own?`<div class="own">${IC('coin')} ${d.cost}</div>`:`<span class="buyb ${can?'':'off'}">Köp ${IC('star')} ${d.shop}</span>`}</button>`;}).join('')+`</div>`;
+      return`<div class="tcard" data-a="tinfo" data-k="${k}"><img src="${towerImg(k,2)}" class="${own?'':'sil'}" alt=""><div class="mn">${d.name}</div><div class="md">${cap(d.desc)}</div>
+        ${own?'':`<button class="buyb ${can?'':'off'}" data-a="buy" data-k="${k}" ${can?'':'disabled'}>Köp ${IC('star')} ${d.shop}</button>`}</div>`;}).join('')+`</div>`;
   }
   showOv(hdr('Förrådet','menu',`${IC('crown')} ${PERK.crowns} ${IC('star')} ${fs}`)+tabs+body,true);
+}
+function showTower(k){
+  const d=T[k],own=!d.shop||SHOP.owned.includes(k),can=freeStars()>=(d.shop||0),fl=t=>{const f=towerFlags(t);return f?`<div class="pflag">${f}</div>`:'';};
+  const lv=d.lv.map((_,i)=>{const t={type:k,lv:i};return`<div class="tlv"><img src="${towerImg(k,i)}" alt=""><div class="lvs">${'★'.repeat(i+1)}</div><div class="ps">${statChips(t)}</div></div>`;}).join('');
+  const sp=d.spec?['a','b'].map(b=>{const t={type:k,lv:d.lv.length-1,br:b};return`<div class="tsp ${b}"><b>${d.spec[b].name}</b><div class="md">${cap(d.spec[b].desc)}</div><div class="ps">${statChips(t)}</div>${fl(t)}</div>`;}).join(''):'';
+  showOv(hdr(d.name,'shop')+`<div class="tinfo"><div class="md" style="margin-bottom:8px">${cap(d.desc)}</div>${fl({type:k,lv:0})}<div class="tlvs">${lv}</div>
+    ${sp?`<div class="pch">Inriktning på ★★★</div><div class="tsps">${sp}</div>`:''}</div>
+    ${own?'':`<button class="play" data-a="buy" data-k="${k}" ${can?'':'disabled style="opacity:.5"'}>Köp ${IC('star')} ${d.shop}</button>`}`,true);
 }
 const PERK_IC={gold:'chest',lives:'wall',dmg:'hammer',meteor:'meteor',sell:'scales',mine:'pick'};
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
@@ -1383,9 +1396,10 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
   else if(a==='sound'){showOv(hdr('Ljud')+`<div class="ov-snd" style="margin-top:0">${sndHTML().replace('<div class="pn">🔊 Ljud</div>','')}</div>`,true);bindSnd(ov.querySelector('.ov-snd'));}
   else if(a==='diff'){DIFF=DIFFS.find(d=>d.id===b.dataset.id);localStorage.setItem('borgenDiff',DIFF.id);showMaps();}
   else if(a==='shop')showStore('towers');
+  else if(a==='tinfo')showTower(b.dataset.k);
   else if(a==='perks')showStore('perks');
   else if(a==='perk'){const k=b.dataset.k,c=perkCost(k);if(pl(k)<PERKS[k].max&&PERK.crowns>=c){PERK.crowns-=c;PERK.lv[k]=pl(k)+1;savePerk();sfx('up');vib(30);}showStore('perks');}
-  else if(a==='buy'){const k=b.dataset.k,d=T[k];if(!SHOP.owned.includes(k)&&freeStars()>=d.shop){SHOP.owned.push(k);SHOP.spent+=d.shop;saveShop();sfx('up');vib(30);}showStore('towers');}
+  else if(a==='buy'){const k=b.dataset.k,d=T[k];if(!SHOP.owned.includes(k)&&freeStars()>=d.shop){SHOP.owned.push(k);SHOP.spent+=d.shop;saveShop();sfx('up');vib(30);}if(ov.querySelector('.tinfo'))showTower(k);else showStore('towers');}
   else if(a==='map'){newGame(MAPS.find(m=>m.id===b.dataset.id));state='play';hideOv();updUI();tip('build');}
   else if(a==='retry'){newGame(M);state='play';hideOv();updUI();}
   else if(a==='resume')resume();
