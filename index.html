@@ -290,9 +290,9 @@ const T={
   tesla:{name:'Åsktorn',icon:'⚡',cost:120,up:[140,290],air:true,need:0,desc:'blixten hoppar mellan fiender',
     lv:[{dmg:14,rate:.9,range:2.3,chain:3},{dmg:24,rate:1.1,range:2.5,chain:4},{dmg:42,rate:1.3,range:2.8,chain:6}],
     spec:{a:{name:'Åskstorm',desc:'hoppar mellan 10 fiender',dmg:48,chain:10},b:{name:'Överladdning',desc:'massiv stöt, bedövar',dmg:105,chain:3,stun:.4}}},
-  glue:{name:'Tjärtorn',icon:'🛢️',cost:90,up:[110,220],air:true,shop:2,desc:'giftig tjära saktar ner, lägger pölar och förgiftar',
+  glue:{name:'Medusa',icon:'🐍',cost:130,up:[150,300],air:true,shop:2,desc:'ormgift saktar ner, lägger giftpölar och sprids',
     lv:[{dmg:3,rate:.8,range:2.6,slow:.45,dur:2,pool:.35,dps:5,pdur:3},{dmg:6,rate:1,range:2.8,slow:.55,dur:2.5,pool:.45,dps:10,pdur:4},{dmg:10,rate:1.1,range:3,slow:.65,dur:3,pool:.55,dps:20,pdur:4.5}],
-    spec:{a:{name:'Tjärhav',desc:'stora pölar som ligger länge',slow:.7,pool:.72,poolR:.85,poolDur:7},b:{name:'Pest',desc:'starkt gift som smittar vida',dmg:14,dps:42,pdur:6,spread:2.5}}},
+    spec:{a:{name:'Ormgrop',desc:'stora giftpölar som ligger länge',slow:.7,pool:.72,poolR:.85,poolDur:7},b:{name:'Pest',desc:'starkt gift som smittar vida',dmg:14,dps:42,pdur:6,spread:2.5}}},
   ballista:{name:'Ballista',icon:'🎯',cost:130,up:[150,300],air:true,shop:4,desc:'enorm räckvidd och stor skada',
     lv:[{dmg:45,rate:.45,range:4},{dmg:80,rate:.5,range:4.5},{dmg:140,rate:.55,range:5}],
     spec:{a:{name:'Jättepil',desc:'dubbel skada mot bossar',dmg:220,rate:.5,range:5.5,bossx:2},b:{name:'Repeterare',desc:'snabb eldgivning',dmg:85,rate:1.3,range:4.6}}},
@@ -340,7 +340,7 @@ const totalStars=()=>MAPS.reduce((s,m)=>s+mapStars(m),0);
 
 let SHOP={owned:[],spent:0};try{Object.assign(SHOP,JSON.parse(localStorage.getItem('borgenShop')||'{}'));}catch(e){}
 const saveShop=()=>localStorage.setItem('borgenShop',JSON.stringify(SHOP));
-if(SHOP.owned.includes('poison')){SHOP.owned=SHOP.owned.filter(k=>k!=='poison');SHOP.spent=Math.max(0,SHOP.spent-3);saveShop();} // Gifttorn merged into Tjärtorn
+if(SHOP.owned.includes('poison')){SHOP.owned=SHOP.owned.filter(k=>k!=='poison');SHOP.spent=Math.max(0,SHOP.spent-3);saveShop();} // Gifttorn merged into Medusa
 const freeStars=()=>Math.max(0,totalStars()-SHOP.spent);
 
 const PERKS={
@@ -363,7 +363,7 @@ function LV(t){ // a tower's current stats: level + specialisation + permanent u
   if(o.range)o.range=Math.round(o.range*(1+.08*CS.rng)*10)/10;return o;}
 // gold sinks during a run: castle upgrades (rest of the run) and a fourth "Mästare" tower level
 let CS={dmg:0,rng:0},selCastle=false,lifeBuys=0;
-const MASTER={arrow:260,cannon:420,frost:320,tesla:520,glue:340,ballista:560,mine:450};
+const MASTER={arrow:260,cannon:420,frost:320,tesla:520,glue:460,ballista:560,mine:450};
 const CUP={dmg:{icon:'⚔️',name:'Smedja',max:5,txt:'+10% skada för alla torn',cost:n=>Math.round(300*Math.pow(1.5,n))},
   rng:{icon:'🎯',name:'Vakttorn',max:5,txt:'+8% räckvidd för alla torn',cost:n=>Math.round(250*Math.pow(1.5,n))},
   life:{icon:'❤️',name:'Murbruk',max:99,txt:'laga borgen: +1 liv',cost:n=>500+250*n}};
@@ -661,7 +661,7 @@ function update(dt){
       if(!e.dead){damage(e,L.dmg,'glue');if(!e.dead){e.slowA=Math.max(gtime<e.slowT?e.slowA:0,L.slow);e.slowT=gtime+L.dur;
         if(L.dps&&(!e.poison||e.poison.dps<=L.dps))e.poison={dps:L.dps,until:gtime+L.pdur,spread:L.spread};}}
       if(!p.fly){puddles.push({x:p.tx,y:p.ty,r:L.poolR||.55,slow:L.pool,burn:L.burn||0,t:0,dur:L.poolDur||3+p.lv});if(puddles.length>40)puddles.shift();}
-      burst(p.tx,p.ty,'#2a1d12',6,1.5);
+      burst(p.tx,p.ty,'#5be03a',6,1.5);
     }else if(p.k==='poison'){if(!e.dead&&(!e.poison||e.poison.dps<=L.dps))e.poison={dps:L.dps,until:gtime+L.dur,spread:L.spread,slow:L.slow};burst(p.tx,p.ty,'#7cff4f',5,1.5);}
   }
   for(let i=puddles.length-1;i>=0;i--){puddles[i].t+=dt;if(puddles[i].t>puddles[i].dur)puddles.splice(i,1);}
@@ -815,8 +815,8 @@ function draw(){
   ctx.setTransform(dpr,0,0,dpr,(ox+sx)*dpr,(oy+sy)*dpr);
   ctx.save();rr(ctx,0,0,COLS*cell,ROWS*cell,12);ctx.clip();
   for(const p of puddles){const a=Math.min(1,(p.dur-p.t)/.6,p.t/.15);
-    ctx.fillStyle=p.burn?`rgba(${200+Math.sin(clock*12+p.x*7)*40|0},80,20,${.6*a})`:`rgba(35,24,14,${.65*a})`;ctx.beginPath();ctx.ellipse(p.x*cell,p.y*cell,p.r*cell,p.r*cell*.72,0,0,TAU);ctx.fill();
-    ctx.fillStyle=`rgba(255,240,210,${.3*a})`;circ(ctx,(p.x-.15)*cell,(p.y-.1)*cell,cell*.06);}
+    ctx.fillStyle=p.burn?`rgba(${200+Math.sin(clock*12+p.x*7)*40|0},80,20,${.6*a})`:`rgba(40,110,30,${.55*a})`;ctx.beginPath();ctx.ellipse(p.x*cell,p.y*cell,p.r*cell,p.r*cell*.72,0,0,TAU);ctx.fill();
+    ctx.fillStyle=`rgba(200,255,160,${.35*a})`;circ(ctx,(p.x-.15)*cell,(p.y-.1)*cell,cell*.06);}
   if(state==='play'&&M.maze&&FLOW){ // the enemies' route; while placing a tower, the new route in gold
     const pv=previewRoute(),building=!!(selTile||selTower);
     drawRoute(routeOf(FLOW),`rgba(255,255,255,${pv?.12:building?.35:.16})`,cell*.09,[cell*.18,cell*.22]);
@@ -850,7 +850,7 @@ function draw(){
     ctx.save();ctx.translate(p.x*cell,p.y*cell);ctx.rotate(p.a||0);
     if(p.k==='arrow'){if(p.big)ctx.scale(1.6,1.6);ctx.strokeStyle=p.big?'#8b5a2b':'#f5e6c8';ctx.lineWidth=Math.max(1.5,cell*.04);ctx.beginPath();ctx.moveTo(-cell*.18,0);ctx.lineTo(cell*.12,0);ctx.stroke();
       ctx.fillStyle='#ccc';ctx.beginPath();ctx.moveTo(cell*.18,0);ctx.lineTo(cell*.1,-cell*.05);ctx.lineTo(cell*.1,cell*.05);ctx.fill();}
-    else if(p.k==='glue'){ctx.fillStyle='#2a1d12';ctx.beginPath();ctx.ellipse(0,0,cell*.12,cell*.08,0,0,TAU);ctx.fill();ctx.fillStyle='#fff8';circ(ctx,-cell*.03,-cell*.03,cell*.03);}
+    else if(p.k==='glue'){ctx.fillStyle='#4fd13a';ctx.beginPath();ctx.ellipse(0,0,cell*.11,cell*.08,0,0,TAU);ctx.fill();ctx.fillStyle='#e8ffd8';circ(ctx,-cell*.03,-cell*.03,cell*.03);}
     else{ctx.fillStyle='#7cff4f';ctx.beginPath();ctx.moveTo(cell*.14,0);ctx.lineTo(-cell*.08,-cell*.05);ctx.lineTo(-cell*.08,cell*.05);ctx.fill();}
     ctx.restore();
   }
@@ -976,13 +976,16 @@ function drawTower(t){
     ctx.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6;ctx.lineTo(Math.cos(a)*s*.27,Math.sin(a)*s*.27);}ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=s*.03;ctx.beginPath();
     for(let i=0;i<3;i++){const a=i*Math.PI/3;ctx.moveTo(Math.cos(a)*s*.2,Math.sin(a)*s*.2);ctx.lineTo(-Math.cos(a)*s*.2,-Math.sin(a)*s*.2);}ctx.stroke();
-  }else if(t.type==='glue'){
-    ctx.fillStyle='#7a5230';ctx.beginPath();ctx.ellipse(0,ty+s*.06,s*.26,s*.2,0,0,TAU);ctx.fill();
-    ctx.fillStyle='#2a1d12';ctx.beginPath();ctx.ellipse(0,ty-s*.04,s*.22,s*.1,0,0,TAU);ctx.fill();
-    const dr=(clock*.8+t.x*.3)%1;ctx.fillStyle='#2a1d12';circ(ctx,s*.2,ty+s*(.02+dr*.15),s*.04*(1-dr*.5));
-    ctx.fillStyle='rgba(140,255,90,.85)';for(let i=0;i<2;i++){const ph=(clock*.9+i/2+t.x*.2)%1;circ(ctx,(i-.5)*s*.12,ty-s*(.08+ph*.3),s*.035*(1-ph));}
-    ctx.translate(0,ty-s*.04);ctx.rotate(t.ang);ctx.fillStyle='#5a3a20';rr(ctx,0,-s*.05,s*.32,s*.1,s*.04);ctx.fill();
-    ctx.fillStyle='#2a1d12';circ(ctx,s*.32,0,s*.04);
+  }else if(t.type==='glue'){ // Medusa: stone head with living snakes, glowing eyes
+    ctx.fillStyle='#8f8a7c';ctx.beginPath();ctx.ellipse(0,ty+s*.14,s*.22,s*.09,0,0,TAU);ctx.fill();
+    ctx.strokeStyle='#3f9a2e';ctx.lineWidth=s*.045;ctx.lineCap='round';
+    for(let i=0;i<5;i++){const a=-Math.PI*.95+i*Math.PI*.225,w=Math.sin(clock*4+i*1.7+t.x)*.25,bx=Math.cos(a)*s*.14,by=ty-s*.02+Math.sin(a)*s*.14;
+      ctx.beginPath();ctx.moveTo(bx,by);ctx.quadraticCurveTo(bx+Math.cos(a+w+.6)*s*.12,by+Math.sin(a+w+.6)*s*.12,bx+Math.cos(a+w)*s*.2,by+Math.sin(a+w)*s*.2);ctx.stroke();
+      ctx.fillStyle='#5cc23f';circ(ctx,bx+Math.cos(a+w)*s*.2,by+Math.sin(a+w)*s*.2,s*.035);}
+    const hg=ctx.createRadialGradient(-s*.05,ty-s*.07,0,0,ty-s*.02,s*.16);hg.addColorStop(0,'#c9d6b0');hg.addColorStop(1,'#6f8a5a');ctx.fillStyle=hg;circ(ctx,0,ty-s*.02,s*.14);
+    const ex=Math.cos(t.ang)*s*.025,ey=Math.sin(t.ang)*s*.02,gl=.6+.4*Math.sin(clock*3+t.y);
+    ctx.fillStyle=`rgba(190,255,80,${gl})`;circ(ctx,-s*.05+ex,ty-s*.04+ey,s*.028);circ(ctx,s*.05+ex,ty-s*.04+ey,s*.028);
+    ctx.lineCap='butt';
   }else if(t.type==='tesla'){
     ctx.fillStyle='#8a5a2b';rr(ctx,-s*.12,-s*.05,s*.24,s*.3,s*.04);ctx.fill();
     ctx.strokeStyle='#e0a060';ctx.lineWidth=s*.035;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-s*.14,s*.02+i*s*.08);ctx.lineTo(s*.14,s*.02+i*s*.08);ctx.stroke();}
@@ -1031,7 +1034,7 @@ function statList(t){const L=LV(t),r=v=>Math.round(v),o=[];
     case'mine':o.push(['💰',L.gold],['⏱',L.every+' s']);if(L.interest)o.push(['🏦',L.interest*100+'%']);break;
     case'wall':break;
     case'frost':o.push(['❄️',r(L.slow*100)+'%'],['⏳',L.dur+' s'],['🎯',L.range]);break;
-    case'glue':o.push(['🐌',r(L.slow*100)+'%'],['🧪',r(L.dps)+'/s'],['🛢️',r(L.pool*100)+'%'],['🎯',L.range]);break;
+    case'glue':o.push(['🐌',r(L.slow*100)+'%'],['🧪',r(L.dps)+'/s'],['💧',r(L.pool*100)+'%'],['🎯',L.range]);break;
     default:o.push(['⚔️',r(L.dmg)],['⏱',L.rate+'/s'],['🎯',L.range]);if(t.type==='tesla')o.push(['⚡',L.chain]);if(L.multi)o.push(['🏹',L.multi]);
   }return o;}
 function statChips(t,nt){const a=statList(t),b=nt?statList(nt):null;
