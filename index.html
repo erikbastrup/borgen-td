@@ -667,7 +667,7 @@ const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
 let AX=null;
 function initAudio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(ac.destination);
-  const master=ac.createGain();master.gain.value=.3; // overall ceiling: 100 % on the sliders is still fairly softmaster.connect(comp);
+  const master=ac.createGain();master.gain.value=.3;/* overall ceiling: 100 % on the sliders is still fairly soft */master.connect(comp);
   const rev=ac.createConvolver(),len=ac.sampleRate*1.8,ir=ac.createBuffer(2,len,ac.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}
   rev.buffer=ir;const wet=ac.createGain();wet.gain.value=.22;rev.connect(wet);wet.connect(master);
@@ -1256,6 +1256,8 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
   else if(a==='resume')resume();
   else if(a==='endless'){endless=true;state='play';nextIn=WAVE_GAP;hideOv();updUI();}
 });
+// browsers only allow sound after a touch: start music on the very first tap anywhere (e.g. in the menu)
+for(const ev of['pointerdown','touchstart','keydown'])document.addEventListener(ev,()=>{initAudio();if(ac&&ac.state==='suspended'&&!document.hidden)ac.resume();},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(ac&&ac.state==='running')ac.suspend();}else if(ac&&ac.state==='suspended')ac.resume();});
 addEventListener('resize',layout);
 
