@@ -342,7 +342,7 @@ const T={
   mine:{name:'Gruva',icon:'⛏️',cost:100,up:[120,250],need:0,desc:'ger guld under vågorna',
     lv:[{gold:5,every:8},{gold:9,every:7},{gold:15,every:6}],
     spec:{a:{name:'Guldåder',desc:'mer guld, oftare',gold:19,every:6},b:{name:'Bank',desc:'ränta: 4% av ditt guld',gold:8,every:8,interest:.04,cap:25}}},
-  wall:{name:'Mur',icon:'🧱',cost:8,up:[],need:0,maze:true,desc:'billig mur – fienderna måste gå runt',lv:[{}]},
+  wall:{name:'Mur',icon:'🧱',cost:8,up:[],need:0,maze:true,desc:'billig, fienderna går runt den',lv:[{}]},
 };
 const ED={
   slime:{hp:30,spd:1,gold:5,r:.3,c1:'#d8f5a2',c2:'#7cb342',c3:'#33691e',ears:1},
@@ -679,7 +679,7 @@ function update(dt){
     if(t.type==='arrow'||t.type==='glue'||t.type==='ballista'){
       const tg=[e];if(L.multi)for(const o of enemies.filter(o=>!o.dead&&o!==e&&inRange(t,o,L.range)).sort((a,b)=>a.rem-b.rem)){if(tg.length>=L.multi)break;tg.push(o);}
       sfx(t.type==='ballista'?'ballista':t.type==='arrow'?'bow':'bow');
-      for(const g of tg)projs.push({k:t.type==='ballista'?'arrow':t.type,big:t.type==='ballista',x:t.x+.5,y:t.y+.37,tgt:g,tx:g.pos.x,ty:g.pos.y,L,lv:t.lv,spd:t.type==='glue'?8:t.type==='poison'?10:t.type==='ballista'?18:11,fly:g.fly});}
+      for(const g of tg)projs.push({k:t.type==='ballista'?'arrow':t.type,big:t.type==='ballista',x:t.x+.5,y:t.y+.45,tgt:g,tx:g.pos.x,ty:g.pos.y,L,lv:t.lv,spd:t.type==='glue'?8:t.type==='poison'?10:t.type==='ballista'?18:11,fly:g.fly});}
     else if(t.type==='cannon'){
       const fl=.55,p=e.mode==='path'?posAt(e.path,e.d+e.spd*(gtime<e.slowT?1-e.slowA:1)*fl):e.pos;
       projs.push({k:'ball',sx:t.x+.5+Math.cos(t.ang)*.35,sy:t.y+.5+Math.sin(t.ang)*.35,tx:p.x,ty:p.y,t:0,dur:fl,dmg:L.dmg,splash:L.splash,stun:L.stun||0});
@@ -1035,17 +1035,14 @@ function drawTower(t){
     ctx.stroke();if(t===selTower){ctx.strokeStyle='#fff';ctx.lineWidth=2;rr(ctx,-s*.47,-s*.45,s*.94,s*.9,s*.08);ctx.stroke();}
     ctx.restore();return;
   }
-  // the original plinth, lifted a little: a short stone side and a soft shadow give it some height
-  const n=t.lv+(t.master?1:0),L=s*.08;
-  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(s*.05,s*.38,s*.44,s*.12,0,0,TAU);ctx.fill();
-  rr(ctx,-s*.4,-s*.36,s*.8,s*.74,s*.16);ctx.fillStyle='#2f3441';ctx.fill();
-  const bg=ctx.createLinearGradient(0,-s*.38-L,0,s*.38-L);bg.addColorStop(0,'#8a92a6');bg.addColorStop(1,'#3d4354');
-  rr(ctx,-s*.4,-s*.36-L,s*.8,s*.74,s*.16);ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,s*.36,s*.42,s*.12,0,0,TAU);ctx.fill();
+  const bg=ctx.createLinearGradient(0,-s*.38,0,s*.38);bg.addColorStop(0,'#8a92a6');bg.addColorStop(1,'#3d4354');
+  rr(ctx,-s*.4,-s*.36,s*.8,s*.74,s*.16);ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();
   if(t===selTower){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
-  if(t.master){ctx.save();ctx.shadowColor='#ffd166';ctx.shadowBlur=10+4*Math.sin(clock*4);ctx.strokeStyle='#ffd166';ctx.lineWidth=2;rr(ctx,-s*.4,-s*.36-L,s*.8,s*.74,s*.16);ctx.stroke();ctx.restore();}
-  ctx.fillStyle='#ffd166';for(let i=0;i<=n;i++)circ(ctx,(i-n/2)*s*.17,s*.27-L,s*.05);
+  if(t.master){ctx.save();ctx.shadowColor='#ffd166';ctx.shadowBlur=10+4*Math.sin(clock*4);ctx.strokeStyle='#ffd166';ctx.lineWidth=2;rr(ctx,-s*.4,-s*.36,s*.8,s*.74,s*.16);ctx.stroke();ctx.restore();}
+  {const n=t.lv+(t.master?1:0);ctx.fillStyle='#ffd166';for(let i=0;i<=n;i++)circ(ctx,(i-n/2)*s*.17,s*.27,s*.05);}
   const ty=-s*.05;
-  ctx.save();ctx.translate(0,-L);
+  ctx.save();
   if(t.type==='arrow'){
     ctx.fillStyle='#2f8f4e';circ(ctx,0,ty,s*.25);ctx.strokeStyle='#1d5e33';ctx.lineWidth=s*.04;ctx.stroke();
     ctx.translate(0,ty);ctx.rotate(t.ang);ctx.strokeStyle='#8b5a2b';ctx.lineWidth=s*.06;ctx.lineCap='round';
@@ -1098,7 +1095,7 @@ function drawTower(t){
       ctx.strokeStyle=waveActive?'#ffd166':'rgba(255,209,102,.35)';ctx.beginPath();ctx.arc(0,0,s*.46,-Math.PI/2,-Math.PI/2+TAU*f);ctx.stroke();}
   }
   ctx.restore();
-  if(t.br){ctx.save();ctx.translate(0,-L);ctx.strokeStyle='#5a3a20';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(s*.3,-s*.3);ctx.lineTo(s*.3,-s*.56);ctx.stroke();
+  if(t.br){ctx.save();ctx.strokeStyle='#5a3a20';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(s*.3,-s*.3);ctx.lineTo(s*.3,-s*.56);ctx.stroke();
     ctx.fillStyle=t.br==='a'?'#e8695a':'#4fa8dc';ctx.beginPath();ctx.moveTo(s*.3,-s*.56);ctx.lineTo(s*.5,-s*.49);ctx.lineTo(s*.3,-s*.42);ctx.fill();ctx.restore();}
   if(gtime<(t.frozen||0)){ctx.fillStyle='rgba(190,235,255,.55)';rr(ctx,-s*.42,-s*.4,s*.84,s*.8,s*.16);ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-s*.2,-s*.2);ctx.lineTo(0,0);ctx.lineTo(s*.15,-s*.1);ctx.stroke();}
@@ -1138,18 +1135,18 @@ function towerFlags(t){const L=LV(t),f=[];if(t.type==='cannon')f.push('ej flygar
   if(t.type==='glue')f.push('giftet sprids');if(L.interest)f.push('ränta max '+L.cap);if(t.type==='wall')f.push('fienderna går runt');return f.join(' · ');}
 function renderPanel(){
   let sig,html;
-  if(meteorMode){sig='m';html='<div class="hint">☄️ Tryck på kartan där meteoren ska slå ner</div>';}
+  if(meteorMode){sig='m';html='<div class="hint">☄️ Välj plats för meteoren</div>';}
   else if(selTile&&!selTower&&!selCastle){
     const ok=pending?canBuild(pending,selTile):true,ts=typesHere();
     sig='b'+pending+ok+selTile.x+','+selTile.y+towers.length+ts.map(k=>(gold>=T[k].cost?1:0)+(unlocked(k)?1:0)).join('');
     const d=pending&&T[pending];
     const pv=ok&&previewRoute(),cur=pv&&routeOf(FLOW),dl=pv?pv.length-cur.length:0;
-    const desc=!pending?'Välj ett torn – tryck igen för att bygga':!ok?'⛔ Får inte blockera fiendernas enda väg':
+    const desc=!pending?'':!ok?'⛔ Får inte blockera fiendernas enda väg':
       pv?`${d.name}: vägen ${cur.length-1} → ${pv.length-1} rutor${dl>0?' (+'+dl+')':''}`:`${d.name}: ${d.desc}`;
     html=`<div class="bwrap"><div class="bdesc ${pending&&!ok?'bad':''}">${desc}</div><div class="brow ${ts.length>5?'many':''}">`+ts.map(k=>{const D=T[k],lock=!unlocked(k);
       return`<button class="tw ${lock?'lock':''} ${k===pending?'sel':''} ${!lock&&gold<D.cost?'poor':''}" data-build="${k}" ${lock?'disabled':''}>
         <span class="ti">${lock?IC('lock'):`<img src="${towerImg(k)}" alt="">`}</span>${ts.length>5?'':`<span class="tn">${D.name}</span>`}<span class="tc">${lock?D.need+'★':k===pending?'Bygg':'💰'+D.cost}</span></button>`;}).join('')+'</div></div>';
-  }else{const wt=waveText();sig='h'+M.maze+wt;html=`<div class="hint"><span style="font-size:16px">${wt}</span><br><span style="opacity:.7;font-size:13px">${M.maze?'Bygg murar och torn. Borgen ger förbättringar.':'Bygg på gräset. Borgen ger förbättringar.'}</span></div>`;}
+  }else{const wt=waveText();sig='h'+wt;html=`<div class="hint"><span style="font-size:16px">${wt}</span></div>`;}
   if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;}
 }
 function updUI(){
@@ -1159,9 +1156,9 @@ function updUI(){
   const last=!endless&&wave>=VICTORY_WAVE,go=$('go');go.disabled=state!=='play'||spawnQ.length>0||last||!!MP;
   go.classList.toggle('wait',nextIn!=null);
   const left=spawnQ.length+enemies.length;
-  if(MP)setH(go,spawnQ.length?`Våg ${wave} pågår…<small>${left} fiender kvar</small>`:nextIn!=null?`Våg ${wave+1} om ${Math.max(0,Math.ceil(nextIn))} s<small>samtidigt för båda</small>`:enemies.length?`Våg ${wave}<small>${left} fiender kvar</small>`:`Väntar på ${esc(MP.other||'motståndaren')}…<small>nästa våg kommer snart</small>`);
+  if(MP)setH(go,spawnQ.length?`Våg ${wave} pågår…<small>${left} fiender kvar</small>`:nextIn!=null?`Våg ${wave+1} om ${Math.max(0,Math.ceil(nextIn))} s`:enemies.length?`Våg ${wave}<small>${left} fiender kvar</small>`:`Väntar på ${esc(MP.other||'motståndaren')}…<small>nästa våg kommer snart</small>`);
   else setH(go,spawnQ.length||last?`${last?'Sista vågen!':'Våg '+wave+' pågår…'}<small>${left} fiender kvar</small>`:nextIn!=null?`Nästa våg ▶<small>om ${Math.ceil(nextIn)} s · +${bonusFor(nextIn)} 💰</small>`:
-    enemies.length?`Nästa våg nu ▶<small>+${bonusFor(WAVE_GAP)} 💰 bonus</small>`:`Starta våg ${wave+1} ▶`+(wave?'':'<small>bygg först, sen kör vi</small>'));
+    enemies.length?`Nästa våg nu ▶<small>+${bonusFor(WAVE_GAP)} 💰 bonus</small>`:`Starta våg ${wave+1} ▶`);
   const m=$('meteor');m.disabled=meteorCD>0&&!meteorMode;m.classList.toggle('on',meteorMode);
   setT(m,meteorMode?'Avbryt':meteorCD>0?'☄️ '+Math.ceil(meteorCD)+'s':'☄️ Meteor');
   setT($('spd'),MP?'📤 Skicka':'⏩ x'+speed);if(MP)mpUI();
@@ -1181,7 +1178,7 @@ function renderCastle(){
   const rows=Object.keys(CUP).map(k=>{const C=CUP[k],n=castleLevel(k),c=C.cost(n),max=n>=C.max,full=k==='life'&&lives>=startLives;
     return[k,C,n,c,max||full,full,gold>=c];});
   const sig='c'+rows.map(r=>r[2]+''+r[4]+r[6]).join('')+lives;if(sig===popSig)return;popSig=sig;
-  pop.innerHTML=`<div class="pn">${IC('tower')} Borgen</div><div class="ps">Gäller resten av rundan</div>`+rows.map(([k,C,n,c,off,full,can])=>
+  pop.innerHTML=`<div class="pn">${IC('tower')} Borgen</div>`+rows.map(([k,C,n,c,off,full,can])=>
     `<button class="act cu ${!off&&!can?'poor':''}" data-act="castle" data-k="${k}" ${off?'disabled':''}><span>${C.icon} <b>${C.name}</b>${k!=='life'?` <small>${n}/${C.max}</small>`:''}<small class="cd">${full?'borgen är hel':C.txt}</small></span><span>${off?(full?'❤️':'Max'):'💰 '+c}</span></button>`).join('');
   placePop(4,ROWS-1);
 }
@@ -1195,7 +1192,7 @@ function renderPop(){
   if(sig===popSig)return;popSig=sig;
   const sell=`<button class="act sell" data-act="sell">${undo?'Ångra':'Sälj'}<br>+${rf}</button>`;
   pop.innerHTML=`<div class="pn"><img class="pti" src="${towerImg(t.type,Math.min(2,t.lv))}" alt="">${t.br?d.spec[t.br].name:d.name} <span class="lv">${t.type==='wall'?'':'★'.repeat(t.lv+1+(t.master?1:0))}</span></div><div class="ps">${statChips(t,next!=null&&!choose?{type:t.type,lv:t.lv+1,br:t.br}:mc?{type:t.type,lv:t.lv,br:t.br,master:true}:null)}</div>${towerFlags(t)?`<div class="pflag">${towerFlags(t)}</div>`:''}`+
-    (choose?`<div class="pch">Välj specialisering · 💰 ${next}</div><div class="pb">`+['a','b'].map(k=>`<button class="act br ${k} ${gold<next?'poor':''}" data-act="up" data-br="${k}">${d.spec[k].name}<small>${d.spec[k].desc}</small><small>${statList({type:t.type,lv:t.lv+1,br:k}).slice(0,2).map(x=>x.join('')).join(' ')}</small></button>`).join('')+`</div><div class="pb">${sell}</div>`
+    (choose?`<div class="pch">Välj inriktning · 💰 ${next}</div><div class="pb">`+['a','b'].map(k=>`<button class="act br ${k} ${gold<next?'poor':''}" data-act="up" data-br="${k}">${d.spec[k].name}<small>${d.spec[k].desc}</small><small>${statList({type:t.type,lv:t.lv+1,br:k}).slice(0,2).map(x=>x.join('')).join(' ')}</small></button>`).join('')+`</div><div class="pb">${sell}</div>`
     :`<div class="pb">`+(t.type!=='wall'?(mc?`<button class="act up master ${gold<mc?'poor':''}" data-act="master">Mästare ★★★★<br>💰 ${mc}</button>`:`<button class="act up ${next!=null&&gold<next?'poor':''}" data-act="up" ${next!=null?'':'disabled'}>${next!=null?'Uppgradera<br>💰 '+next:'Max nivå'}</button>`):'')+sell+`</div>`);
   placePop(t.x,t.y);
 }
@@ -1320,9 +1317,9 @@ const stars3=n=>`<span class="stars3">${[0,1,2].map(i=>IC('star',i<n?'':'dim')).
 function showMaps(){
   state='maps';const ts=totalStars();
   showOv(hdr('Välj karta','menu',`${IC('star')} ${ts}`)+`<div class="diffs">`+DIFFS.map(d=>`<button class="diff ${d===DIFF?'on':''}" data-a="diff" data-id="${d.id}">${IC(DICO[d.id])}${d.name}</button>`).join('')+
-    `</div><div class="note">${DIFF.desc}${DIFF.crown>1?`. Kronor x${String(DIFF.crown).replace('.',',')}`:''}</div><div class="maps">`+MAPS.map(m=>{const p=prog(pk(m)),lock=ts<m.need;
+    `</div><div class="maps" style="margin-top:8px">`+MAPS.map(m=>{const p=prog(pk(m)),lock=ts<m.need;
     return`<button class="map ${lock?'locked':''}" data-a="map" data-id="${m.id}" ${lock?'disabled':''}><div class="thumb" style="background-image:url(${mapThumb(m)})">${lock?`<span>${IC('lock')}</span>`:''}</div>
-      <div class="mt"><div class="mn">${m.name}</div><div class="md">${lock?`Kräver ${m.need} ${IC('star')}`:m.desc}</div></div>
+      <div class="mt"><div class="mn">${m.name}</div>${lock?`<div class="md">Kräver ${m.need} ${IC('star')}</div>`:''}</div>
       <div class="ms">${stars3(p.stars)}${p.best?`<br><small>Bäst: våg ${p.best}</small>`:''}<div class="dico">${DIFFS.map(d=>{const q=PROG[pk(m,d)];return IC(DICO[d.id],q&&q.stars?'':'dim');}).join('')}</div></div></button>`;}).join('')+
     `</div>`,true);
 }
@@ -1331,14 +1328,14 @@ function showStore(tab){
   const tabs=`<div class="tabs"><button class="tab ${tab==='perks'?'on':''}" data-a="perks">${IC('crown')} Uppgradera</button><button class="tab ${tab==='towers'?'on':''}" data-a="shop">${IC('tower')} Torn</button></div>`;
   let body;
   if(tab==='perks'){
-    body=`<div class="note">Du får en krona per klarad våg och tio för en seger.</div><div class="maps">`+Object.keys(PERKS).map(k=>{const P=PERKS[k],l=pl(k),max=l>=P.max,c=perkCost(k),can=!max&&PERK.crowns>=c;
+    body=`<div class="maps">`+Object.keys(PERKS).map(k=>{const P=PERKS[k],l=pl(k),max=l>=P.max,c=perkCost(k),can=!max&&PERK.crowns>=c;
       return`<button class="map" data-a="perk" data-k="${k}" ${can?'':'disabled'}><div class="mi">${IC(PERK_IC[k])}</div>
         <div class="mt"><div class="mn">${P.name}<span class="pips">${Array.from({length:P.max},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</span></div><div class="md">${max?cap(P.desc(l)):cap(P.desc(l+1))}</div></div>
         <span class="buyb ${can?'':'off'}">${max?'Max':IC('crown')+' '+c}</span></button>`;}).join('')+`</div>`;
   }else{
-    body=`<div class="note">Vinn kartor för att tjäna stjärnor och köp fler torn.</div><div class="tgrid">`+Object.keys(T).filter(k=>k!=='wall').map(k=>{const d=T[k],own=!d.shop||SHOP.owned.includes(k),can=fs>=(d.shop||0);
+    body=`<div class="tgrid">`+Object.keys(T).filter(k=>k!=='wall').map(k=>{const d=T[k],own=!d.shop||SHOP.owned.includes(k),can=fs>=(d.shop||0);
       return`<button class="tcard" data-a="buy" data-k="${k}" ${own||!can?'disabled':''}><img src="${towerImg(k,2)}" class="${own?'':'sil'}" alt=""><div class="mn">${d.name}</div><div class="md">${cap(d.desc)}</div>
-        ${own?`<div class="own">${IC('coin')} ${d.cost} i spelet</div>`:`<span class="buyb ${can?'':'off'}">Köp ${IC('star')} ${d.shop}</span>`}</button>`;}).join('')+`</div>`;
+        ${own?`<div class="own">${IC('coin')} ${d.cost}</div>`:`<span class="buyb ${can?'':'off'}">Köp ${IC('star')} ${d.shop}</span>`}</button>`;}).join('')+`</div>`;
   }
   showOv(hdr('Förrådet','menu',`${IC('crown')} ${PERK.crowns} ${IC('star')} ${fs}`)+tabs+body,true);
 }
@@ -1356,15 +1353,15 @@ function victory(){
   const lost=startLives-lives,stars=lost<=Math.round(startLives*.1)?3:lost<=startLives/2?2:1,cr=award(10),p=prog(pk(M)),before=totalStars();p.stars=Math.max(p.stars,stars);saveProg();
   burst(COLS/2,ROWS/2,'#ffd166',60,7);
   const first=bestAtStart<VICTORY_WAVE;
-  setTimeout(()=>showOv(`<div class="ribbon">SEGER!</div><div class="sub" style="margin:4px 0 0">Borgen står kvar på ${M.name}, ${DIFF.name.toLowerCase()}</div>
+  setTimeout(()=>showOv(`<div class="ribbon">SEGER!</div>
     <div class="stars">${starStr(stars)}</div>${first?'<div class="rec">Första segern här!</div>':''}
     <div class="statbox"><div>Vågor <b>${wave}</b></div><div>Liv kvar <b>${lives}/${startLives}</b></div><div>Fiender <b>${kills}</b></div><div>Kronor <b>+${cr} ${IC('crown')}</b></div></div>
     ${unlockText(before,totalStars())}<button class="play" data-a="endless">Oändligt läge ▶</button><button class="ghost" data-a="maps">Kartor</button>`),700);
 }
 function pause(){if(state!=='play')return;
-  if(MP){showOv('<h2>Flerspelare</h2><div class="sub">Spelet fortsätter medan du är här!</div><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="mpresume">Tillbaka till spelet</button><button class="ghost" data-a="mpquit">Ge upp och lämna</button>');bindSnd(ov.querySelector('.ov-snd'));return;}
+  if(MP){showOv('<h2>Spelet fortsätter</h2><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="mpresume">Tillbaka till spelet</button><button class="ghost" data-a="mpquit">Ge upp och lämna</button>');bindSnd(ov.querySelector('.ov-snd'));return;}
   state='pause';
-  showOv('<h2 style="margin:0 0 4px">Pausat</h2><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="resume">Fortsätt</button><button class="ghost" data-a="maps">Byt karta</button><button class="ghost" data-a="quitmenu">Huvudmeny</button><div class="note" style="margin-top:12px">Du får kronor för de vågor du klarat.</div>');bindSnd(ov.querySelector('.ov-snd'));snd.style.display='none';}
+  showOv('<h2 style="margin:0 0 4px">Pausat</h2><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="resume">Fortsätt</button><button class="ghost" data-a="maps">Byt karta</button><button class="ghost" data-a="quitmenu">Huvudmeny</button>');bindSnd(ov.querySelector('.ov-snd'));snd.style.display='none';}
 function resume(){if(state!=='pause')return;mIcon();state='play';hideOv();}
 function gameOver(){
   if(MP)return mpEnd(false,'Din borg föll på våg '+wave);
@@ -1374,7 +1371,6 @@ function gameOver(){
   setTimeout(()=>showOv(`<div class="ribbon lose">BORGEN HAR FALLIT</div><div class="sub" style="margin:6px 0 8px">Föll på våg ${wave} mot ${foe}</div>
     ${rec?'<div class="rec">Nytt rekord!</div>':''}
     <div class="statbox"><div>Våg <b>${wave}</b></div><div>Bäst <b>${p.best}</b></div><div>Fiender <b>${kills}</b></div><div>Kronor <b>+${cr} ${IC('crown')}</b></div></div>
-    <div class="sub" style="font-size:13px;margin:0 0 14px">${M.name}, ${DIFF.name.toLowerCase()}${endless?', oändligt läge':''}</div>
     <button class="play" data-a="retry">Försök igen</button><button class="ghost" data-a="maps">Kartor</button>`),900);
 }
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;initAudio();const a=b.dataset.a;
@@ -1390,7 +1386,7 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
   else if(a==='perks')showStore('perks');
   else if(a==='perk'){const k=b.dataset.k,c=perkCost(k);if(pl(k)<PERKS[k].max&&PERK.crowns>=c){PERK.crowns-=c;PERK.lv[k]=pl(k)+1;savePerk();sfx('up');vib(30);}showStore('perks');}
   else if(a==='buy'){const k=b.dataset.k,d=T[k];if(!SHOP.owned.includes(k)&&freeStars()>=d.shop){SHOP.owned.push(k);SHOP.spent+=d.shop;saveShop();sfx('up');vib(30);}showStore('towers');}
-  else if(a==='map'){newGame(MAPS.find(m=>m.id===b.dataset.id));state='play';hideOv();updUI();tip(M.maze?'maze':'build');}
+  else if(a==='map'){newGame(MAPS.find(m=>m.id===b.dataset.id));state='play';hideOv();updUI();tip('build');}
   else if(a==='retry'){newGame(M);state='play';hideOv();updUI();}
   else if(a==='resume')resume();
   else if(a==='endless'){endless=true;state='play';nextIn=WAVE_GAP;hideOv();updUI();}
@@ -1418,8 +1414,7 @@ function mpLobby(inner,back='mpback'){showOv(`<div class="mplobby" style="displa
 function mpError(msg){mpMenu(msg);}
 function mpMenu(err){
   state='menu';
-  mpLobby(`<div class="note" style="font-size:14px">Ni spelar varsin bana och skickar fiender till varandra. Den som står kvar längst vinner.</div>
-  <input class="mpin" id="mpname" maxlength="16" placeholder="Ditt namn" value="${esc(myName())}">
+  mpLobby(`  <input class="mpin" id="mpname" maxlength="16" placeholder="Ditt namn" value="${esc(myName())}">
   <button class="play" data-a="mpcreate" style="margin-top:14px">Skapa spel</button>
   <div class="sub" style="margin:18px 0 4px">Har du fått en kod?</div>
   <div class="mprow"><input class="mpin code" id="mpcode" maxlength="4" placeholder="KOD" autocomplete="off"><button class="play" data-a="mpjoin">Gå med</button></div>
@@ -1429,14 +1424,14 @@ function mpReadName(){const i=$('mpname');const n=(i&&i.value.trim()||'').slice(
 let mpPick={map:'meadow',diff:'easy'};
 function mpHostScreen(){
   const ready=MP&&MP.other;
-  mpLobby(`<div class="sub" style="margin:4px 0 0">Din spelkod:</div><div class="mpcode">${MP.code}</div><button class="play" data-a="mpshare" style="margin:4px 0 8px;font-size:18px;padding:12px 30px">${IC('share')} Bjud in en vän</button>
-  <div class="note">Skicka länken, eller låt vännen skriva koden.</div><div class="mperr" id="mpshared"></div>
-  <div class="sub" style="margin:6px 0 0">Karta:</div><div class="mpmaps">${MAPS.map(m=>`<button class="diff ${mpPick.map===m.id?'on':''}" data-a="mpmap" data-id="${m.id}">${m.name}</button>`).join('')}</div>
+  mpLobby(`<div class="mpcode">${MP.code}</div><button class="play" data-a="mpshare" style="margin:4px 0 8px;font-size:18px;padding:12px 30px">${IC('share')} Bjud in en vän</button>
+  <div class="mperr" id="mpshared"></div>
+  <div class="mpmaps">${MAPS.map(m=>`<button class="diff ${mpPick.map===m.id?'on':''}" data-a="mpmap" data-id="${m.id}">${m.name}</button>`).join('')}</div>
   <div class="mpmaps">${DIFFS.map(d=>`<button class="diff ${mpPick.diff===d.id?'on':''}" data-a="mpdiff" data-id="${d.id}">${d.name}</button>`).join('')}</div>
   <div class="sub" style="font-weight:800;color:${ready?'#9be08a':'#f3e3bf'}">${ready?esc(MP.other)+' är med!':'Väntar på motståndare…'}</div>
   <button class="play" data-a="mpstart" ${ready?'':'disabled style="opacity:.5"'}>Starta</button>`,'mpleave');
 }
-function mpGuestScreen(){mpLobby(`<div class="mpcode">${MP.code}</div><div class="sub" style="font-weight:800;color:#9be08a">Ansluten till ${esc(MP.other)}</div><div class="sub">Väntar på att ${esc(MP.other)} väljer karta och startar…</div>`,'mpleave');}
+function mpGuestScreen(){mpLobby(`<div class="mpcode">${MP.code}</div><div class="sub" style="font-weight:800;color:#9be08a">Ansluten till ${esc(MP.other)}</div><div class="sub">Väntar på att ${esc(MP.other)} startar…</div>`,'mpleave');}
 function mpClick(a,b){
   if(a==='mpmenu')return mpMenu();
   if(a==='mpback'){mpLeave();return showOv(MENU());}
@@ -1532,7 +1527,7 @@ function mpDrawOpp(){
 function toggleSend(){const p=$('sendp');const open=p.style.display!=='block';p.style.display=open?'block':'none';$('chatp').style.display='none';if(open)renderSend();}
 function renderSend(){const p=$('sendp');if(p.style.display!=='block')return;
   const sig=wave+':'+gold+':'+MP.income;if(p._sig===sig)return;p._sig=sig;
-  p.innerHTML=`<div class="pn">📤 Skicka till ${esc(MP.other||'')}</div><div class="ps">Du får <b>+10%</b> av priset i inkomst varje våg. Inkomst nu: 💰${MP.income}</div>`+
+  p.innerHTML=`<div class="pn">📤 Skicka till ${esc(MP.other||'')}</div><div class="ps">Inkomst per våg: 💰${MP.income}</div>`+
     Object.keys(SENDS).map(k=>{const S=SENDS[k],c=sendCost(k),lock=wave<S.w;
       return`<button class="act cu ${!lock&&gold<c?'poor':''}" data-send="${k}" ${lock?'disabled':''}><span>${S.icon} <b>${S.name}</b><small class="cd">${lock?'från våg '+S.w:'+'+Math.round(c*.1)+' inkomst/våg'}</small></span><span>💰 ${c}</span></button>`;}).join('');}
 $('sendp').addEventListener('click',e=>{const b=e.target.closest('[data-send]');if(!b||!MP||!MP.playing)return;const k=b.dataset.send,S=SENDS[k],c=sendCost(k);
@@ -1569,13 +1564,10 @@ function startDemo(){if(demo)return;
 function demoTick(dt){for(const e of enemies)if(!e.dm){e.dm=1;e.hp*=7;e.max*=7;}const mp=MP;MP=null; // the lobby may hold an MP room: keep its logic out of the demo
   try{let sim=dt;while(sim>1e-6){const s=Math.min(sim,1/60);update(s);sim-=s;}}finally{MP=mp;}
   if(!spawnQ.length&&enemies.length<4){if(wave>=3)wave=0;const st=state;state='play';startWave(false);state=st;}floats.length=0;gold=0;}
-const TIPS={build:'Tryck på gräset bredvid vägen för att bygga ett torn.',maze:'Bygg murar så att fiendernas väg blir lång.',
-  go:'Bra! Tryck på <b>Starta våg</b> när du är redo.',up:'Tryck på ett torn för att uppgradera det.',castle:'Tryck på borgen. Där kan du stärka alla torn.'};
+const TIPS={build:'Tryck på gräset för att bygga.',castle:'Tryck på borgen för förbättringar.'};
 let tipsSeen=(()=>{try{return JSON.parse(localStorage.getItem('borgenTips')||'[]');}catch(e){return[];}})();
 function tip(k){if(MP||demo||tipsSeen.includes(k))return;tipsSeen.push(k);localStorage.setItem('borgenTips',JSON.stringify(tipsSeen));toast(TIPS[k],6500);}
 function tipCheck(){if(MP||state!=='play')return;
-  if(towers.some(t=>t.type!=='wall')&&wave===0)tip('go');
-  if(wave>=2&&towers.some(t=>t.type!=='wall'&&T[t.type].up[t.lv]!=null&&gold>=T[t.type].up[t.lv]))tip('up');
   if(wave>=5)tip('castle');}
 function frame(now){
   requestAnimationFrame(frame);
