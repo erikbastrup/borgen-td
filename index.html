@@ -95,6 +95,9 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 .ms{color:#b07800;font-size:15px;text-align:right;white-space:nowrap}.ms small{color:#3b2a14;opacity:.7;font-size:11px}
 .ms .dim{color:rgba(60,40,20,.2)}
 .unl{color:#9be08a;font-weight:800;margin-bottom:14px}
+.diffs{display:flex;gap:6px;width:100%;max-width:380px;margin-bottom:6px}
+.diff{flex:1;padding:8px 2px;border-radius:10px;border:2px solid #8a6331;background:rgba(60,40,20,.6);color:#f3e3bf;font-weight:800;font-size:13px;line-height:1.35}
+.diff.on{background:linear-gradient(#ffe08a,#d39a35);color:#3b2108;border-color:#6b3f10}
 a.back{color:#f3e3bf;opacity:.65;font-size:14px;text-decoration:none;margin-top:14px;padding:8px}
 </style>
 </head>
@@ -253,7 +256,17 @@ const hpMul=w=>1+.26*(w-1)+.012*(w-1)*(w-1);
 let PROG={};try{PROG=JSON.parse(localStorage.getItem('slemProg')||'{}');}catch(e){}
 const prog=id=>PROG[id]||(PROG[id]={stars:0,best:0});
 const saveProg=()=>localStorage.setItem('slemProg',JSON.stringify(PROG));
-const totalStars=()=>MAPS.reduce((s,m)=>s+((PROG[m.id]&&PROG[m.id].stars)||0),0);
+const DIFFS=[
+  {id:'easy',name:'Lätt',icon:'🛡️',hp:1,spd:1,gold:1,start:200,lives:20,crown:1,desc:'Som förut'},
+  {id:'normal',name:'Normal',icon:'⚔️',hp:1.35,spd:1.05,gold:.95,start:190,lives:20,crown:1.5,desc:'Tåligare fiender, mindre guld'},
+  {id:'hard',name:'Svår',icon:'💀',hp:1.55,spd:1.07,gold:.9,start:180,lives:15,crown:2,desc:'Snabba, starka fiender · 15 liv'},
+  {id:'night',name:'Mardröm',icon:'🔥',hp:1.85,spd:1.1,gold:.85,start:170,lives:10,crown:3,desc:'För de modiga · 10 liv'},
+];
+let DIFF=DIFFS.find(d=>d.id===localStorage.getItem('borgenDiff'))||DIFFS[0];
+const diffHp=()=>1+(DIFF.hp-1)*Math.min(1,wave/10); // harder difficulties ramp up over the first 10 waves
+const pk=(m,d=DIFF)=>d.id==='easy'?m.id:m.id+':'+d.id;
+const mapStars=m=>DIFFS.reduce((s,d)=>s+((PROG[pk(m,d)]&&PROG[pk(m,d)].stars)||0),0);
+const totalStars=()=>MAPS.reduce((s,m)=>s+mapStars(m),0);
 
 let SHOP={owned:[],spent:0};try{Object.assign(SHOP,JSON.parse(localStorage.getItem('borgenShop')||'{}'));}catch(e){}
 const saveShop=()=>localStorage.setItem('borgenShop',JSON.stringify(SHOP));
@@ -283,7 +296,7 @@ let muted=localStorage.getItem('slemMute')==='1',ac=null,popSig='',phase=0,clear
 
 function newGame(m){
   towers=[];enemies=[];setupMap(m);
-  gold=START_GOLD+25*pl('gold');lives=startLives=START_LIVES+3*pl('lives');wave=0;phase=0;cleared=0;awarded=0;upcoming=null;projs=[];fx=[];parts=[];floats=[];puddles=[];
+  gold=DIFF.start+25*pl('gold');lives=startLives=DIFF.lives+3*pl('lives');wave=0;phase=0;cleared=0;awarded=0;upcoming=null;projs=[];fx=[];parts=[];floats=[];puddles=[];
   spawnQ=[];spawnT=0;waveActive=false;nextIn=null;endless=false;selTile=null;selTower=null;pending=null;
   meteorCD=0;meteorMode=false;gtime=0;shake=0;kills=0;spawnSide=0;panelSig='';
   if(M.maze)FLOW=flow();
@@ -404,9 +417,9 @@ function startWave(manual){
 /* ================= enemies ================= */
 function spawnEnemy(type,extra){
   const D=ED[type],m=hpMul(Math.max(1,wave));
-  const e={type,hp:D.hp*m,max:D.hp*m,shield:(D.shield||0)*m,shieldMax:(D.shield||0)*m,spd:D.spd,fly:!!D.fly,
+  const X=diffHp(),e={type,hp:D.hp*m*X,max:D.hp*m*X,shield:(D.shield||0)*m*X,shieldMax:(D.shield||0)*m*X,spd:D.spd*DIFF.spd,fly:!!D.fly,
     slowA:0,slowT:0,hit:0,stun:0,id:eid++,dead:false,rem:99,heal:2,poison:null,boss:null};
-  if(extra&&extra.kind){e.boss={kind:extra.kind,tier:extra.tier};e.hp=e.max=D.hp*m*(1+.25*(extra.idx-1));e.bcd=3;e.summons=3+extra.tier;e.shieldUses=0;e.shieldReadyAt=gtime+3;e.thr=0;}
+  if(extra&&extra.kind){e.boss={kind:extra.kind,tier:extra.tier};e.hp=e.max=D.hp*m*X*(1+.25*(extra.idx-1));e.bcd=3;e.summons=3+extra.tier;e.shieldUses=0;e.shieldReadyAt=gtime+3;e.thr=0;}
   if(M.maze&&!e.fly){e.mode='grid';e.pos={x:ENTRY.x+.5,y:-.6,dx:0,dy:1};e.nx=ENTRY.x;e.ny=ENTRY.y;}
   else{e.mode='path';e.path=e.fly&&flyPath?flyPath:PATHS[(spawnSide++)%PATHS.length];e.d=0;e.pos=posAt(e.path,0);}
   enemies.push(e);return e;
@@ -477,7 +490,7 @@ function damage(e,dmg,kind){
   if(e.hp<=0){e.dead=true;kill(e);}
 }
 function kill(e){
-  const D=ED[e.type],col=e.boss?BOSS[e.boss.kind].c2:D.c2,g=Math.round(D.gold*(1+(wave-1)*.03));gold+=g;kills++;
+  const D=ED[e.type],col=e.boss?BOSS[e.boss.kind].c2:D.c2,g=Math.max(1,Math.round(D.gold*DIFF.gold*(1+(wave-1)*.03)));gold+=g;kills++;
   float(e.pos.x,e.pos.y-.3,'+'+g,'#ffd166',.38,.9);burst(e.pos.x,e.pos.y,col,e.boss?40:10,e.boss?5:3);
   if(D.split)for(let i=0;i<D.split;i++)spawnFrom('mini',e,-.25+i*.5);
   if(e.poison)for(const o of enemies){if(o.dead||o===e)continue;
@@ -576,9 +589,9 @@ function update(dt){
   for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t+=dt;f.y-=dt*.6;if(f.t>f.dur)floats.splice(i,1);}
   if(lives<=0){gameOver();return;}
   if(waveActive&&!spawnQ.length&&!enemies.length){
-    waveActive=false;cleared++;phase++;const b=15+wave*3;gold+=b;
+    waveActive=false;cleared++;phase++;const b=Math.round((15+wave*3)*DIFF.gold);gold+=b;
     float(COLS/2,ROWS/2,'Våg '+wave+' klar!  +'+b+' 💰','#9dff8a',.6,1.6);sfx('clear');
-    const p=prog(M.id);if(wave>p.best){p.best=wave;saveProg();}
+    const p=prog(pk(M));if(wave>p.best){p.best=wave;saveProg();}
     if(wave===VICTORY_WAVE&&!endless){victory();return;}
     nextIn=WAVE_GAP;
   }
@@ -859,7 +872,7 @@ function renderPanel(){
   if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;}
 }
 function updUI(){
-  setT($('lives'),'❤️ '+lives);setT($('gold'),'💰 '+gold);setT($('wave'),'Våg '+wave+(endless?'':'/'+VICTORY_WAVE));
+  setT($('lives'),'❤️ '+lives);setT($('gold'),'💰 '+gold);setT($('wave'),(DIFF.id==='easy'?'':DIFF.icon+' ')+'Våg '+wave+(endless?'':'/'+VICTORY_WAVE));
   const go=$('go');go.disabled=state!=='play'||spawnQ.length>0;
   go.classList.toggle('wait',nextIn!=null);
   setT(go,spawnQ.length?'Våg '+wave+' pågår…':nextIn!=null?`Nästa om ${Math.ceil(nextIn)}s ▶ +${bonusFor(nextIn)}💰`:
@@ -952,7 +965,8 @@ function showOv(h){ov.innerHTML=h;ov.classList.remove('hidden');}
 function hideOv(){ov.classList.add('hidden');}
 function showMaps(){
   state='maps';const ts=totalStars();
-  showOv(`<h2>Välj karta</h2><div class="sub">★ ${ts} stjärnor</div><div class="maps">`+MAPS.map(m=>{const p=prog(m.id),lock=ts<m.need;
+  showOv(`<h2>Välj karta</h2><div class="sub">★ ${ts} stjärnor</div><div class="diffs">`+DIFFS.map(d=>`<button class="diff ${d===DIFF?'on':''}" data-a="diff" data-id="${d.id}">${d.icon}<br>${d.name}</button>`).join('')+
+    `</div><div class="sub" style="margin:0 0 12px;font-size:13.5px">${DIFF.desc}${DIFF.crown>1?' · 👑 x'+DIFF.crown:''}</div><div class="maps">`+MAPS.map(m=>{const p=prog(pk(m)),lock=ts<m.need;
     return`<button class="map ${lock?'locked':''}" data-a="map" data-id="${m.id}" ${lock?'disabled':''}><div class="mi">${lock?'🔒':m.icon}</div>
       <div class="mt"><div class="mn">${m.name}</div><div class="md">${lock?'Kräver '+m.need+' ★':m.desc}</div></div>
       <div class="ms">${starStr(p.stars)}${p.best?'<br><small>bäst: våg '+p.best+'</small>':''}</div></button>`;}).join('')+
@@ -976,7 +990,7 @@ function showPerks(){
         <div class="ms">${max?'✔':'👑 '+c}</div></button>`;}).join('')+
     `</div><button class="ghost" data-a="menu">Tillbaka</button>`);
 }
-function award(bonus){const c=Math.max(0,cleared-awarded)+bonus;awarded=cleared;if(c){PERK.crowns+=c;savePerk();}return c;}
+function award(bonus){const c=Math.round((Math.max(0,cleared-awarded)+bonus)*DIFF.crown);awarded=cleared;if(c){PERK.crowns+=c;savePerk();}return c;}
 const crownTxt=c=>c?`<div class="crown">+${c} 👑 kronor</div>`:'';
 function unlockText(before,after){
   const u=[...MAPS.filter(m=>m.need>before&&m.need<=after).map(m=>m.icon+' '+m.name),
@@ -985,9 +999,9 @@ function unlockText(before,after){
 }
 function victory(){
   state='won';sfx('win');vib([60,40,60,40,120]);
-  const lost=startLives-lives,stars=lost<=2?3:lost<=10?2:1,cr=award(10),p=prog(M.id),before=totalStars();p.stars=Math.max(p.stars,stars);saveProg();
+  const lost=startLives-lives,stars=lost<=Math.round(startLives*.1)?3:lost<=startLives/2?2:1,cr=award(10),p=prog(pk(M)),before=totalStars();p.stars=Math.max(p.stars,stars);saveProg();
   burst(COLS/2,ROWS/2,'#ffd166',60,7);
-  setTimeout(()=>showOv(`<div class="sub">Borgen står kvar – seger på ${M.name}!</div><div class="stars">${starStr(stars)}</div>
+  setTimeout(()=>showOv(`<div class="sub">Borgen står kvar – seger på ${M.name} (${DIFF.name})!</div><div class="stars">${starStr(stars)}</div>
     <div class="sub">${lives} liv kvar · ${kills} fiender besegrade</div>${crownTxt(cr)}${unlockText(before,totalStars())}
     <button class="play" data-a="endless">Fortsätt – oändligt läge</button><button class="ghost" data-a="maps">Kartor</button>`),700);
 }
@@ -996,14 +1010,15 @@ function pause(){if(state!=='play')return;state='pause';
 function resume(){if(state!=='pause')return;state='play';hideOv();}
 function gameOver(){
   state='over';sfx('over');vib([100,60,200]);
-  const p=prog(M.id),cr=award(0);
-  setTimeout(()=>showOv(`<div class="sub">Borgen föll på ${M.name}!</div><div class="big">Våg ${wave}</div>
+  const p=prog(pk(M)),cr=award(0);
+  setTimeout(()=>showOv(`<div class="sub">Borgen föll på ${M.name} (${DIFF.name})!</div><div class="big">Våg ${wave}</div>
     <div class="sub">${endless?'Oändligt läge · ':''}Bäst: våg ${p.best} · ${kills} fiender besegrade</div>${crownTxt(cr)}
     <button class="play" data-a="retry">Försök igen</button><button class="ghost" data-a="maps">Kartor</button>`),900);
 }
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;initAudio();const a=b.dataset.a;
   if(a==='maps'){if(state==='pause')award(0);showMaps();}
   else if(a==='menu')showOv(MENU());
+  else if(a==='diff'){DIFF=DIFFS.find(d=>d.id===b.dataset.id);localStorage.setItem('borgenDiff',DIFF.id);showMaps();}
   else if(a==='shop')showShop();
   else if(a==='perks')showPerks();
   else if(a==='perk'){const k=b.dataset.k,c=perkCost(k);if(pl(k)<PERKS[k].max&&PERK.crowns>=c){PERK.crowns-=c;PERK.lv[k]=pl(k)+1;savePerk();sfx('up');vib(30);}showPerks();}
