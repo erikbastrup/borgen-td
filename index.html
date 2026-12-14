@@ -329,7 +329,7 @@ let PROG={};try{PROG=JSON.parse(localStorage.getItem('slemProg')||'{}');}catch(e
 const prog=id=>PROG[id]||(PROG[id]={stars:0,best:0});
 const saveProg=()=>localStorage.setItem('slemProg',JSON.stringify(PROG));
 const DIFFS=[
-  {id:'easy',name:'Lätt',icon:'🛡️',hp:1.15,spd:1,gold:1,start:200,lives:20,crown:1,desc:'Lagom start – lär dig spelet'},
+  {id:'easy',name:'Lätt',icon:'🛡️',hp:1.02,spd:1,gold:1.05,start:220,lives:20,crown:1,desc:'Lagom start – lär dig spelet'},
   {id:'normal',name:'Normal',icon:'⚔️',hp:1.45,spd:1.05,gold:0.95,start:190,lives:20,crown:1.5,desc:'Tåligare fiender, mindre guld'},
   {id:'hard',name:'Svår',icon:'💀',hp:1.7,spd:1.07,gold:0.9,start:180,lives:15,crown:2,desc:'Snabba, starka fiender · 15 liv'},
   {id:'night',name:'Mardröm',icon:'🔥',hp:2.1,spd:1.1,gold:0.85,start:170,lives:10,crown:3,desc:'För de modiga · 10 liv'},
