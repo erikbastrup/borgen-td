@@ -290,12 +290,9 @@ const T={
   tesla:{name:'Åsktorn',icon:'⚡',cost:120,up:[140,290],air:true,need:0,desc:'blixten hoppar mellan fiender',
     lv:[{dmg:14,rate:.9,range:2.3,chain:3},{dmg:24,rate:1.1,range:2.5,chain:4},{dmg:42,rate:1.3,range:2.8,chain:6}],
     spec:{a:{name:'Åskstorm',desc:'hoppar mellan 10 fiender',dmg:48,chain:10},b:{name:'Överladdning',desc:'massiv stöt, bedövar',dmg:105,chain:3,stun:.4}}},
-  glue:{name:'Tjärtorn',icon:'🛢️',cost:60,up:[70,150],air:true,shop:2,desc:'kokande tjära saktar ner + lägger pölar',
-    lv:[{dmg:3,rate:.8,range:2.5,slow:.5,dur:2,pool:.35},{dmg:6,rate:1,range:2.8,slow:.6,dur:2.5,pool:.45},{dmg:10,rate:1.2,range:3.1,slow:.7,dur:3,pool:.55}],
-    spec:{a:{name:'Tjärhav',desc:'stora pölar som ligger länge',pool:.72,poolR:.85,poolDur:7},b:{name:'Eldtjära',desc:'brinnande pölar',dmg:16,burn:24}}},
-  poison:{name:'Gifttorn',icon:'🧪',cost:110,up:[130,250],air:true,shop:3,desc:'gift som sprids när offret dör',
-    lv:[{dps:7,dur:4,rate:.8,range:2.6},{dps:14,dur:4.5,rate:.9,range:2.8},{dps:26,dur:5,rate:1,range:3}],
-    spec:{a:{name:'Pest',desc:'smittar vida omkring',dps:30,dur:6,spread:2.6},b:{name:'Nervgift',desc:'starkt gift som saktar ner',dps:48,slow:.3}}},
+  glue:{name:'Tjärtorn',icon:'🛢️',cost:90,up:[110,220],air:true,shop:2,desc:'giftig tjära saktar ner, lägger pölar och förgiftar',
+    lv:[{dmg:3,rate:.8,range:2.6,slow:.45,dur:2,pool:.35,dps:5,pdur:3},{dmg:6,rate:1,range:2.8,slow:.55,dur:2.5,pool:.45,dps:10,pdur:4},{dmg:10,rate:1.1,range:3,slow:.65,dur:3,pool:.55,dps:20,pdur:4.5}],
+    spec:{a:{name:'Tjärhav',desc:'stora pölar som ligger länge',slow:.7,pool:.72,poolR:.85,poolDur:7},b:{name:'Pest',desc:'starkt gift som smittar vida',dmg:14,dps:42,pdur:6,spread:2.5}}},
   ballista:{name:'Ballista',icon:'🎯',cost:130,up:[150,300],air:true,shop:4,desc:'enorm räckvidd och stor skada',
     lv:[{dmg:45,rate:.45,range:4},{dmg:80,rate:.5,range:4.5},{dmg:140,rate:.55,range:5}],
     spec:{a:{name:'Jättepil',desc:'dubbel skada mot bossar',dmg:220,rate:.5,range:5.5,bossx:2},b:{name:'Repeterare',desc:'snabb eldgivning',dmg:85,rate:1.3,range:4.6}}},
@@ -343,6 +340,7 @@ const totalStars=()=>MAPS.reduce((s,m)=>s+mapStars(m),0);
 
 let SHOP={owned:[],spent:0};try{Object.assign(SHOP,JSON.parse(localStorage.getItem('borgenShop')||'{}'));}catch(e){}
 const saveShop=()=>localStorage.setItem('borgenShop',JSON.stringify(SHOP));
+if(SHOP.owned.includes('poison')){SHOP.owned=SHOP.owned.filter(k=>k!=='poison');SHOP.spent=Math.max(0,SHOP.spent-3);saveShop();} // Gifttorn merged into Tjärtorn
 const freeStars=()=>Math.max(0,totalStars()-SHOP.spent);
 
 const PERKS={
@@ -365,7 +363,7 @@ function LV(t){ // a tower's current stats: level + specialisation + permanent u
   if(o.range)o.range=Math.round(o.range*(1+.08*CS.rng)*10)/10;return o;}
 // gold sinks during a run: castle upgrades (rest of the run) and a fourth "Mästare" tower level
 let CS={dmg:0,rng:0},selCastle=false,lifeBuys=0;
-const MASTER={arrow:260,cannon:420,frost:320,tesla:520,glue:300,poison:480,ballista:560,mine:450};
+const MASTER={arrow:260,cannon:420,frost:320,tesla:520,glue:340,ballista:560,mine:450};
 const CUP={dmg:{icon:'⚔️',name:'Smedja',max:5,txt:'+10% skada för alla torn',cost:n=>Math.round(300*Math.pow(1.5,n))},
   rng:{icon:'🎯',name:'Vakttorn',max:5,txt:'+8% räckvidd för alla torn',cost:n=>Math.round(250*Math.pow(1.5,n))},
   life:{icon:'❤️',name:'Murbruk',max:99,txt:'laga borgen: +1 liv',cost:n=>500+250*n}};
@@ -591,7 +589,6 @@ function pickTarget(t,L,d){
     if(e.dead||(!d.air&&e.fly)||!inRange(t,e,L.range))continue;
     let v=t.mode==='first'?-e.rem:t.mode==='last'?e.rem:t.mode==='strong'?e.hp+e.shield:-((e.pos.x-t.x-.5)**2+(e.pos.y-t.y-.5)**2);
     if(t.type==='glue'&&gtime<e.slowT)v-=1e6;
-    if(t.type==='poison'&&e.poison)v-=1e6;
     if(!best||v>bv){best=e;bv=v;}
   }
   return best;
@@ -634,7 +631,7 @@ function update(dt){
     const want=Math.atan2(e.pos.y-(t.y+.5),e.pos.x-(t.x+.5));
     const da=((want-t.ang+Math.PI)%TAU+TAU)%TAU-Math.PI;t.ang+=da*Math.min(1,dt*14);
     if(t.cd>0)continue;t.cd=1/L.rate;
-    if(t.type==='arrow'||t.type==='glue'||t.type==='poison'||t.type==='ballista'){
+    if(t.type==='arrow'||t.type==='glue'||t.type==='ballista'){
       const tg=[e];if(L.multi)for(const o of enemies.filter(o=>!o.dead&&o!==e&&inRange(t,o,L.range)).sort((a,b)=>a.rem-b.rem)){if(tg.length>=L.multi)break;tg.push(o);}
       sfx(t.type==='ballista'?'ballista':t.type==='arrow'?'bow':'bow');
       for(const g of tg)projs.push({k:t.type==='ballista'?'arrow':t.type,big:t.type==='ballista',x:t.x+.5,y:t.y+.45,tgt:g,tx:g.pos.x,ty:g.pos.y,L,lv:t.lv,spd:t.type==='glue'?8:t.type==='poison'?10:t.type==='ballista'?18:11,fly:g.fly});}
@@ -661,7 +658,8 @@ function update(dt){
     const e=p.tgt,L=p.L;
     if(p.k==='arrow'){if(!e.dead)damage(e,L.dmg*(e.boss&&L.bossx?L.bossx:1),'arrow');}
     else if(p.k==='glue'){
-      if(!e.dead){damage(e,L.dmg,'glue');e.slowA=Math.max(gtime<e.slowT?e.slowA:0,L.slow);e.slowT=gtime+L.dur;}
+      if(!e.dead){damage(e,L.dmg,'glue');if(!e.dead){e.slowA=Math.max(gtime<e.slowT?e.slowA:0,L.slow);e.slowT=gtime+L.dur;
+        if(L.dps&&(!e.poison||e.poison.dps<=L.dps))e.poison={dps:L.dps,until:gtime+L.pdur,spread:L.spread};}}
       if(!p.fly){puddles.push({x:p.tx,y:p.ty,r:L.poolR||.55,slow:L.pool,burn:L.burn||0,t:0,dur:L.poolDur||3+p.lv});if(puddles.length>40)puddles.shift();}
       burst(p.tx,p.ty,'#2a1d12',6,1.5);
     }else if(p.k==='poison'){if(!e.dead&&(!e.poison||e.poison.dps<=L.dps))e.poison={dps:L.dps,until:gtime+L.dur,spread:L.spread,slow:L.slow};burst(p.tx,p.ty,'#7cff4f',5,1.5);}
@@ -982,6 +980,7 @@ function drawTower(t){
     ctx.fillStyle='#7a5230';ctx.beginPath();ctx.ellipse(0,ty+s*.06,s*.26,s*.2,0,0,TAU);ctx.fill();
     ctx.fillStyle='#2a1d12';ctx.beginPath();ctx.ellipse(0,ty-s*.04,s*.22,s*.1,0,0,TAU);ctx.fill();
     const dr=(clock*.8+t.x*.3)%1;ctx.fillStyle='#2a1d12';circ(ctx,s*.2,ty+s*(.02+dr*.15),s*.04*(1-dr*.5));
+    ctx.fillStyle='rgba(140,255,90,.85)';for(let i=0;i<2;i++){const ph=(clock*.9+i/2+t.x*.2)%1;circ(ctx,(i-.5)*s*.12,ty-s*(.08+ph*.3),s*.035*(1-ph));}
     ctx.translate(0,ty-s*.04);ctx.rotate(t.ang);ctx.fillStyle='#5a3a20';rr(ctx,0,-s*.05,s*.32,s*.1,s*.04);ctx.fill();
     ctx.fillStyle='#2a1d12';circ(ctx,s*.32,0,s*.04);
   }else if(t.type==='tesla'){
@@ -991,12 +990,6 @@ function drawTower(t){
     const g=ctx.createRadialGradient(0,-s*.15,0,0,-s*.15,pr*2.2);g.addColorStop(0,'rgba(220,180,255,.7)');g.addColorStop(1,'rgba(160,90,255,0)');
     ctx.fillStyle=g;circ(ctx,0,-s*.15,pr*2.2);
     const og=ctx.createRadialGradient(-pr*.3,-s*.15-pr*.3,0,0,-s*.15,pr);og.addColorStop(0,'#fff');og.addColorStop(1,'#a66bff');ctx.fillStyle=og;circ(ctx,0,-s*.15,pr);
-  }else if(t.type==='poison'){
-    ctx.fillStyle='rgba(220,255,220,.25)';circ(ctx,0,ty+s*.06,s*.22);
-    ctx.fillStyle='#5be03a';ctx.beginPath();ctx.arc(0,ty+s*.06,s*.19,.1,Math.PI-.1);ctx.fill();
-    ctx.fillStyle='rgba(220,255,220,.35)';ctx.fillRect(-s*.07,ty-s*.28,s*.14,s*.16);ctx.fillStyle='#7a5230';ctx.fillRect(-s*.08,ty-s*.32,s*.16,s*.06);
-    ctx.fillStyle='rgba(200,255,170,.85)';for(let i=0;i<3;i++){const ph=(clock*.9+i/3)%1;circ(ctx,(i-1)*s*.07,ty+s*(.12-ph*.4),s*.03*(1-ph));}
-    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,ty+s*.06,s*.22,Math.PI*1.1,Math.PI*1.5);ctx.stroke();
   }else if(t.type==='mine'){
     ctx.fillStyle='#6b4226';ctx.fillRect(-s*.24,-s*.12,s*.48,s*.3);
     ctx.fillStyle='#3a2414';ctx.beginPath();ctx.moveTo(-s*.32,-s*.1);ctx.lineTo(0,-s*.34);ctx.lineTo(s*.32,-s*.1);ctx.fill();
@@ -1029,8 +1022,7 @@ function towerStats(t){const L=LV(t),r=v=>Math.round(v);
     case'mine':return`+${L.gold} 💰 var ${L.every}:e sekund`+(L.interest?` + ${L.interest*100}% ränta (max ${L.cap})`:'');
     case'wall':return'Blockerar – fienderna går runt';
     case'frost':return`Saktar ${Math.round(L.slow*100)}% · räckv. ${L.range}`;
-    case'glue':return`Saktar ${Math.round(L.slow*100)}% · pöl ${Math.round(L.pool*100)}%`+(L.burn?` · brinner ${L.burn}/s`:'')+` · räckv. ${L.range}`;
-    case'poison':return`Gift ${r(L.dps)}/s i ${L.dur}s · sprids`+(L.slow?` · saktar ${L.slow*100}%`:'')+` · räckv. ${L.range}`;
+    case'glue':return`Saktar ${Math.round(L.slow*100)}% · gift ${r(L.dps)}/s · pöl ${Math.round(L.pool*100)}% · räckv. ${L.range}`;
     default:return`Skada ${r(L.dmg)} · ${L.rate}/s · räckv. ${L.range}`+(t.type==='tesla'?` · ${L.chain} mål`:'')+(L.multi?` · ${L.multi} mål`:'')+(L.stun?' · bedövar':'')+(L.bossx?' · x2 mot boss':'')+(t.type==='cannon'?' · ej flygare':'');
   }
 }
@@ -1039,14 +1031,13 @@ function statList(t){const L=LV(t),r=v=>Math.round(v),o=[];
     case'mine':o.push(['💰',L.gold],['⏱',L.every+' s']);if(L.interest)o.push(['🏦',L.interest*100+'%']);break;
     case'wall':break;
     case'frost':o.push(['❄️',r(L.slow*100)+'%'],['⏳',L.dur+' s'],['🎯',L.range]);break;
-    case'glue':o.push(['🐌',r(L.slow*100)+'%'],['🛢️',r(L.pool*100)+'%'],['🎯',L.range]);if(L.burn)o.push(['🔥',L.burn+'/s']);break;
-    case'poison':o.push(['🧪',r(L.dps)+'/s'],['⏳',L.dur+' s'],['🎯',L.range]);break;
+    case'glue':o.push(['🐌',r(L.slow*100)+'%'],['🧪',r(L.dps)+'/s'],['🛢️',r(L.pool*100)+'%'],['🎯',L.range]);break;
     default:o.push(['⚔️',r(L.dmg)],['⏱',L.rate+'/s'],['🎯',L.range]);if(t.type==='tesla')o.push(['⚡',L.chain]);if(L.multi)o.push(['🏹',L.multi]);
   }return o;}
 function statChips(t,nt){const a=statList(t),b=nt?statList(nt):null;
   return a.map((s,i)=>`<span class="chip">${s[0]} ${s[1]}${b&&b[i]&&b[i][1]!==s[1]?` → <i>${b[i][1]}</i>`:''}</span>`).join('');}
 function towerFlags(t){const L=LV(t),f=[];if(t.type==='cannon')f.push('ej flygare');if(L.stun)f.push('bedövar');if(L.bossx)f.push('x2 mot boss');
-  if(t.type==='poison')f.push('sprids');if(L.slow&&t.type==='poison')f.push('saktar '+L.slow*100+'%');if(L.interest)f.push('ränta max '+L.cap);if(t.type==='wall')f.push('fienderna går runt');return f.join(' · ');}
+  if(t.type==='glue')f.push('giftet sprids');if(L.interest)f.push('ränta max '+L.cap);if(t.type==='wall')f.push('fienderna går runt');return f.join(' · ');}
 function renderPanel(){
   let sig,html;
   if(meteorMode){sig='m';html='<div class="hint">☄️ Tryck på kartan där meteoren ska slå ner</div>';}
