@@ -1194,12 +1194,13 @@ const CASTLE=`<svg viewBox="0 0 240 122"><defs><linearGradient id="st" x1="0" y1
 <path class="flag" fill="#c0392b" d="M58 14h22l-6 6 6 6H58z"/><path class="flag" fill="#d39a35" d="M120 0h26l-7 7 7 7h-26z"/><path class="flag" fill="#c0392b" d="M182 14h22l-6 6 6 6h-22z"/>
 <circle cx="96" cy="92" r="14" fill="url(#tg)" class="glow"/><circle cx="144" cy="92" r="14" fill="url(#tg)" class="glow"/>
 <path stroke="#3b2614" stroke-width="3" d="M96 104v-10M144 104v-10"/><path class="flame" fill="#ffb347" d="M96 94c-4-3-3-8 0-12 3 4 4 9 0 12z"/><path class="flame" fill="#ffb347" d="M144 94c-4-3-3-8 0-12 3 4 4 9 0 12z"/></svg>`;
+let installEvt=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const MENU=()=>`<div class="hero">${CASTLE}</div><div class="banner"><h1>Borgen</h1><div class="bsub">TOWER DEFENSE</div></div>
 <div class="tag">Goblinerna kommer. Håll borgen!</div>
 <button class="play" data-a="maps">⚔ Spela</button>
 <button class="ghost" data-a="mpmenu" style="margin-top:12px">🤝 Spela mot en vän</button>
 <div class="duo"><button class="sq" data-a="perks"><span>⚒️</span>Uppgraderingar<b>👑 ${PERK.crowns}</b></button><button class="sq" data-a="shop"><span>🛒</span>Tornbutik<b>★ ${freeStars()}</b></button></div>
-<div style="display:flex;gap:8px"><button class="ghost small" data-a="help">📜 Hur spelar man?</button><button class="ghost small" data-a="sound">🔊 Ljud</button></div><a class="back" href="https://erikbastrup.github.io/">← Alla spel</a>`;
+<div style="display:flex;gap:8px"><button class="ghost small" data-a="help">📜 Hur spelar man?</button><button class="ghost small" data-a="sound">🔊 Ljud</button></div>${installEvt&&!standalone()?'<button class="ghost small" data-a="install" style="margin-top:8px">📱 Installera som app</button>':''}<a class="back" href="https://erikbastrup.github.io/">← Alla spel</a>`;
 const HELP=()=>`<h2>Hur spelar man?</h2><div class="card rules" style="margin-top:14px"><ul>
 <li><b>Bygg:</b> tryck på gräset, välj torn och tryck igen för att bygga.</li>
 <li><b>Uppgradera:</b> tryck på ett torn. På ★★★ väljer du en av två <b>specialiseringar</b>.</li>
@@ -1289,6 +1290,7 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
   else if(a==='menu')showOv(MENU());
   else if(a==='quitmenu'){if(state==='pause')award(0);state='menu';showOv(MENU());}
   else if(a==='help')showOv(HELP());
+  else if(a==='install'){if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;if(state==='menu')showOv(MENU());});}}
   else if(a==='sound'){showOv(`<h2>Ljud</h2><div class="ov-snd">${sndHTML().replace('<div class="pn">🔊 Ljud</div>','')}</div><button class="ghost" data-a="menu">Tillbaka</button>`);bindSnd(ov.querySelector('.ov-snd'));}
   else if(a==='diff'){DIFF=DIFFS.find(d=>d.id===b.dataset.id);localStorage.setItem('borgenDiff',DIFF.id);showMaps();}
   else if(a==='shop')showShop();
@@ -1477,6 +1479,8 @@ newGame(MAPS[0]);showOv(MENU());requestAnimationFrame(frame);
   mpMenu();const ci=$('mpcode');if(ci)ci.value=c;
   const n=myName();if(n)mpConnect(()=>mpSend({t:'join',name:n,code:c}));
   else{const e=ov.querySelector('.mperr');if(e){e.style.color='#ffe08a';e.textContent='Skriv ditt namn och tryck "Gå med" för att gå med i spelet '+c;}const ni=$('mpname');if(ni)ni.focus();}})();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(state==='menu'&&ov.querySelector('.banner'))showOv(MENU());});
+addEventListener('appinstalled',()=>{installEvt=null;});
 if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
