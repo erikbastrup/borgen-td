@@ -42,6 +42,7 @@ button{font-family:inherit;cursor:pointer}
 .bdesc{font-size:12.5px;text-align:center;opacity:.85;height:18px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bdesc.bad{color:#ff8080;opacity:1}
 .brow{flex:1;display:flex;gap:5px;justify-content:center}
+.brow.many .ti{font-size:26px}.brow.many .tc{font-size:13px}.brow.many{gap:4px}
 .tw{flex:1;min-width:0;max-width:84px;border-radius:10px;border:1px solid #a07a45;background:linear-gradient(#6b4a2c,#422c19);color:#f3e3bf;box-shadow:inset 0 1px 0 rgba(255,220,160,.25),0 2px 0 rgba(0,0,0,.45);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 0}
 .tw.sel{background:linear-gradient(#ffe08a,#d39a35);color:#3b2108;border-color:#fff3c4;box-shadow:0 0 12px rgba(255,200,80,.6)}
@@ -1057,10 +1058,10 @@ function renderPanel(){
     const d=pending&&T[pending];
     const pv=ok&&previewRoute(),cur=pv&&routeOf(FLOW),dl=pv?pv.length-cur.length:0;
     const desc=!pending?'Välj ett torn – tryck igen för att bygga':!ok?'⛔ Får inte blockera fiendernas enda väg':
-      pv?`🟡 Vägen: ${cur.length-1} → ${pv.length-1} rutor${dl>0?' (+'+dl+')':''} · tryck igen för att bygga`:`${d.icon} ${d.name}: ${d.desc}`;
-    html=`<div class="bwrap"><div class="bdesc ${pending&&!ok?'bad':''}">${desc}</div><div class="brow">`+ts.map(k=>{const D=T[k],lock=!unlocked(k);
+      pv?`${d.icon} ${d.name} · 🟡 väg ${cur.length-1} → ${pv.length-1}${dl>0?' (+'+dl+')':''} · tryck igen`:`${d.icon} ${d.name}: ${d.desc}`;
+    html=`<div class="bwrap"><div class="bdesc ${pending&&!ok?'bad':''}">${desc}</div><div class="brow ${ts.length>5?'many':''}">`+ts.map(k=>{const D=T[k],lock=!unlocked(k);
       return`<button class="tw ${lock?'lock':''} ${k===pending?'sel':''} ${!lock&&gold<D.cost?'poor':''}" data-build="${k}" ${lock?'disabled':''}>
-        <span class="ti">${lock?'🔒':D.icon}</span><span class="tn">${D.name}</span><span class="tc">${lock?D.need+'★':k===pending?'Bygg':'💰'+D.cost}</span></button>`;}).join('')+'</div></div>';
+        <span class="ti">${lock?'🔒':D.icon}</span>${ts.length>5?'':`<span class="tn">${D.name}</span>`}<span class="tc">${lock?D.need+'★':k===pending?'Bygg':'💰'+D.cost}</span></button>`;}).join('')+'</div></div>';
   }else{const wt=waveText();sig='h'+M.maze+wt;html=`<div class="hint"><span style="font-size:16px">${wt}</span><br><span style="opacity:.7;font-size:13px">${M.maze?'Bygg murar 🧱 och torn · tryck på borgen 🏰 för förbättringar':'Tryck på gräset för att bygga · på borgen 🏰 för förbättringar'}</span></div>`;}
   if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;}
 }
