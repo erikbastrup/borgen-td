@@ -960,7 +960,7 @@ const MENU=()=>`<div class="crest">🏰</div><div class="swords">⚔ ━━━�
 <div class="card">Tryck på <b>gräset</b> för att välja plats, välj torn och tryck igen för att bygga. Tryck på ett <b>torn</b> för att uppgradera eller sälja.<br>
 Klara <b>${VICTORY_WAVE} vågor</b> för att vinna stjärnor ★. De låser upp nya kartor och kan spenderas i <b>tornbutiken</b>. Var 5:e våg kommer en <b>boss</b> – och de blir värre och värre.<br>
 Varje klarad våg ger en <b>krona 👑</b> – lägg dem på permanenta <b>uppgraderingar</b>. På ★★★ väljer varje torn en <b>specialisering</b>.</div>
-<button class="play" data-a="maps">Spela</button><button class="ghost" data-a="perks">⚒️ Uppgraderingar · 👑 ${PERK.crowns}</button><button class="ghost" data-a="shop" style="margin-top:8px">🛒 Tornbutik · ★ ${freeStars()}</button><a class="back" href="https://erikbastrup.github.io/Snakeish/">← Alla spel</a>`;
+<button class="play" data-a="maps">Spela</button><button class="ghost" data-a="perks">⚒️ Uppgraderingar · 👑 ${PERK.crowns}</button><button class="ghost" data-a="shop" style="margin-top:8px">🛒 Tornbutik · ★ ${freeStars()}</button><a class="back" href="https://erikbastrup.github.io/">← Alla spel</a>`;
 function showOv(h){ov.innerHTML=h;ov.classList.remove('hidden');}
 function hideOv(){ov.classList.add('hidden');}
 function showMaps(){
@@ -970,7 +970,7 @@ function showMaps(){
     return`<button class="map ${lock?'locked':''}" data-a="map" data-id="${m.id}" ${lock?'disabled':''}><div class="mi">${lock?'🔒':m.icon}</div>
       <div class="mt"><div class="mn">${m.name}</div><div class="md">${lock?'Kräver '+m.need+' ★':m.desc}</div></div>
       <div class="ms">${starStr(p.stars)}${p.best?'<br><small>bäst: våg '+p.best+'</small>':''}</div></button>`;}).join('')+
-    `</div><button class="ghost" data-a="menu">Huvudmeny</button><a class="back" href="https://erikbastrup.github.io/Snakeish/">← Alla spel</a>`);
+    `</div><button class="ghost" data-a="menu">Huvudmeny</button><a class="back" href="https://erikbastrup.github.io/">← Alla spel</a>`);
 }
 function showShop(){
   const fs=freeStars();
