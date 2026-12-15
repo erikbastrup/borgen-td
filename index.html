@@ -176,6 +176,14 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 #opp canvas{display:block;position:static;inset:auto}#oppt{position:absolute;left:0;right:0;bottom:0;font-size:10.5px;font-weight:800;color:#f3e3bf;background:rgba(26,17,10,.85);text-align:center;padding:1px 2px;white-space:nowrap;overflow:hidden}
 #toast{position:fixed;z-index:6;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);max-width:86%;display:none;padding:8px 14px;border-radius:14px;
   background:linear-gradient(#f5e8c8,#e4cd9a);border:2px solid #8a6331;color:#3b2a14;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.5);animation:pop .2s}
+#heroBtn{display:flex;align-items:center;gap:4px;padding:5px 10px 5px 7px}#heroBtn svg{width:18px;height:18px}#heroBtn.on{background:linear-gradient(#ffe08a,#d39a35);color:#3b2108;border-color:#fff3c4}
+#heroBtn.pts{animation:ptsg 1s ease-in-out infinite alternate}@keyframes ptsg{to{box-shadow:0 0 12px rgba(157,255,138,.9)}}
+.hcard2{display:flex;gap:6px;width:100%;align-items:stretch}.hinfo{flex:0 0 96px;display:flex;flex-direction:column;justify-content:center;min-width:0;text-align:left}
+.hinfo .iname{font-size:14px}.hinfo .istat{margin-top:1px;font-size:11.5px}.hinfo .xpb{margin-top:4px;height:5px;background:rgba(255,255,255,.15)}
+.habs2{flex:1;display:flex;gap:4px;min-width:0}.habs2 .hw{position:relative;flex:1;min-width:0;display:flex}.habs2 .hab{background:linear-gradient(#ffe08a,#d39a35);color:#3b2108;border:1px solid #6b3f10;position:relative;flex:1;min-width:0;width:100%;border-radius:10px;padding:2px 1px;font-size:10.5px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.habs2 .hab i{font-style:normal;font-size:19px}.habs2 .hab b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.habs2 .hab small{font-size:9.5px;font-weight:800;opacity:.75}
+.habs2 .hab.ult{background:linear-gradient(#ffd0a0,#e88a3a)}.habs2 .hab:disabled{background:rgba(255,255,255,.1);color:#f3e3bfaa}.habs2 .hab.on{background:linear-gradient(#e2c9ff,#9a6be0)}
+.habs2 .learn{position:absolute;top:-7px;right:-4px;width:24px;height:24px;border-radius:50%;padding:0;font-size:17px;border:2px solid #0b2a08}
 #chat{position:relative}#unread{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:8px;background:#ef476f;color:#fff;font-size:10px;font-style:normal;line-height:16px;display:none}
 .msgs{max-height:180px;overflow:auto;margin:6px 0;font-size:13.5px;line-height:1.35;touch-action:pan-y}.msgs div{margin:3px 0}.msgs b{color:#8a2c0f}.msgs .me b{color:#1f6a2e}
 .quick{display:flex;flex-wrap:wrap;gap:5px}.quick button{border:1px solid #8a6331;background:#fff6dd;border-radius:999px;padding:5px 9px;font-size:13px;font-weight:700;color:#3b2a14}
@@ -267,6 +275,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
   <div class="pill" id="gold">💰 0</div>
   <div class="pill" id="wave"><span id="wavet">Våg 0</span><div class="wbar" id="wbar"><i id="wfill"></i></div></div>
   <div class="sp"></div>
+  <button class="pill" id="heroBtn" style="display:none"></button>
   <button class="icon" id="chat" style="display:none">💬<i id="unread"></i></button>
   <button class="icon" id="mute">🔊</button>
   <button class="icon" id="pause">⏸</button>
@@ -1369,6 +1378,7 @@ function renderPanel(){
   let sig,html;
   if(meteorMode){sig='m';html='<div class="hint">☄️ Välj plats för meteoren</div>';}
   else if(heroTele){sig='t';html='<div class="hint">✨ Välj plats för riddaren</div>';}
+  else if(heroSel&&hero&&!hero.dead){[sig,html]=heroCard();}
   else if(selTile&&!selTower&&!selCastle){
     const ok=pending?canBuild(pending,selTile):true,ts=typesHere();
     sig='b'+pending+ok+selTile.x+','+selTile.y+towers.length+ts.map(k=>(gold>=T[k].cost?1:0)+(unlocked(k)?1:0)).join('');
@@ -1382,6 +1392,8 @@ function renderPanel(){
   }else{const wt=waveText();sig='h'+wt;html=`<div class="hint"><span style="font-size:16px">${wt}</span></div>`;}
   if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;}
 }
+const heroBtn=$('heroBtn');
+heroBtn.addEventListener('click',()=>{if(!hero||hero.dead||state!=='play')return;heroSel=!heroSel;selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroTele=false;updUI();});
 function updUI(){
   setT($('lives'),'❤️ '+lives);setT($('gold'),'💰 '+gold);setT($('wavet'),(DIFF.id==='easy'?'':DIFF.icon+' ')+'Våg '+wave+(endless?' ∞':'/'+VICTORY_WAVE));
   const wb=$('wbar');wb.style.display=endless?'none':'';$('wfill').style.width=Math.min(100,wave/VICTORY_WAVE*100)+'%';
@@ -1395,6 +1407,7 @@ function updUI(){
   const m=$('meteor');m.disabled=meteorCD>0&&!meteorMode;m.classList.toggle('on',meteorMode);
   setT(m,meteorMode?'Avbryt':meteorCD>0?'☄️ Använd':'☄️ Meteor');
   setT($('spd'),MP?'📤 Skicka':'⏩ x'+speed);if(MP)mpUI();
+  heroBtn.style.display=hero?'':'none';if(hero){setH(heroBtn,hero.dead?`${IC('shield')} ${Math.ceil(hero.dead-gtime)}s`:`${IC('shield')} ${hero.lv}`);heroBtn.classList.toggle('on',heroSel);heroBtn.classList.toggle('pts',!hero.dead&&heroPts(hero)>0);}
   renderPanel();renderPop();tipCheck();
 }
 const pop=$('pop');
@@ -1416,18 +1429,17 @@ function renderCastle(){
   placePop(4,ROWS-1);
 }
 const ruinCost=t=>Math.round((T[t.type].cost+T[t.type].up[0])*.45);
-function renderHeroPop(){const h=hero,S=heroStats(),r=Math.round,need=heroNeed(h.lv),pts=heroPts(h);
+function heroCard(){const h=hero,S=heroStats(),r=Math.round,need=heroNeed(h.lv),pts=heroPts(h);
   const ab=['shout','wall','whirl','cav','tele'].map(k=>[k,HAB[k],h.sk[k]||0,Math.ceil(habLeft(k)),canLearn(h,k)]);
-  const sig='h'+h.lv+r(h.hp/h.max*20)+r(h.xp)+r(S.dmg)+heroTele+pts+ab.map(a=>a[2]+'.'+a[3]+a[4]).join(',');if(sig===popSig)return;popSig=sig;
-  const pips=(n,m)=>m>1?`<span class="pips">${'●'.repeat(n)}${'○'.repeat(m-n)}</span>`:'';
-  pop.innerHTML=`<div class="pn">${IC('shield')} Riddaren <span class="lv">nivå ${h.lv}</span>${pts?` <span class="pts">+${pts}</span>`:''}</div><div class="ps"><span>⚔️ ${r(S.dmg)}</span> <span>❤️ ${r(h.hp)}/${r(h.max)}</span>${S.cleave?' <span>🌀 svep</span>':''}${S.hold>1?' <span>✋ 2</span>':''}</div>${h.lv<HERO_MAX?`<div class="xpb"><i style="width:${Math.min(100,h.xp/need*100)}%"></i></div>`:''}<div class="pb habs">`+
-    ab.map(([k,A,rk,left,learn])=>{const has=k==='tele'||rk>0;
-      return`<div class="hcol"><button class="act up hab ${A.ult?'ult':''} ${k==='tele'&&heroTele?'on':''}" data-hab="${k}" ${has&&!left?'':'disabled'}><i>${has?A.i:A.ult&&h.lv<HERO_MAX?IC('lock'):A.i}</i><b>${left?left+' s':A.n}</b>${pips(rk,A.max)}</button>${learn?`<button class="learn" data-learn="${k}">+</button>`:''}</div>`;}).join('')+'</div>';
-  pop.classList.add('wide');placePop(Math.floor(h.x),Math.floor(h.y));}
+  const sig='H'+h.lv+r(h.hp/h.max*20)+r(h.xp/need*20)+r(S.dmg)+heroTele+pts+ab.map(a=>a[2]+'.'+a[3]+a[4]).join(',');
+  const html=`<div class="hcard2"><div class="hinfo"><div class="iname">Riddaren <span class="lv">nv ${h.lv}</span></div><div class="istat">⚔️ ${r(S.dmg)} ❤️ ${r(h.hp)}</div>${h.lv<HERO_MAX?`<div class="xpb"><i style="width:${Math.min(100,h.xp/need*100)}%"></i></div>`:''}</div><div class="habs2">`+
+    ab.map(([k,A,rk,left,learn])=>{const has=k==='tele'||rk>0,lock=A.ult&&h.lv<HERO_MAX;
+      const sub=k==='tele'?'':A.ult?(lock?'nivå 10':''):`nv ${rk}/${A.max}`;
+      return`<div class="hw"><button class="act hab ${A.ult?'ult':''} ${k==='tele'&&heroTele?'on':''}" data-hab="${k}" ${has&&!left?'':'disabled'}><i>${lock?IC('lock'):A.i}</i><b>${left?left+' s':A.n}</b>${sub?`<small>${sub}</small>`:''}</button>${learn?`<button class="learn" data-learn="${k}" aria-label="Lär ${A.n}">+</button>`:''}</div>`;}).join('')+'</div></div>';
+  return[sig,html];}
 function renderPop(){
   const t=selTower;
-  if(heroSel&&hero&&!hero.dead&&state==='play')return renderHeroPop();
-  pop.classList.remove('wide');
+
   if(selCastle&&state==='play'&&!meteorMode)return renderCastle();
   if(!t||state!=='play'||meteorMode){if(pop.style.display!=='none')pop.style.display='none';popSig='';return;}
   if(t.ruin){const c=ruinCost(t),sig='r'+towers.indexOf(t)+(gold>=c);if(sig===popSig)return;popSig=sig;
@@ -1452,7 +1464,9 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const x=
   cv.style.cursor=hover&&(meteorMode||!NOBUILD.has(x+','+y)||towers.some(o=>o.x===x&&o.y===y)||isCastleTile(x,y))?'pointer':'';});
 cv.addEventListener('pointerleave',()=>{hover=null;});
 function cancelSel(){const had=selTile||selTower||selCastle||meteorMode||pending||heroSel;selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroSel=false;heroTele=false;updUI();return had;}
-cv.addEventListener('contextmenu',e=>{e.preventDefault();if(state==='play')cancelSel();});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(state!=='play')return;
+  if(heroSel&&hero&&!hero.dead){const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS){hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});return;}}
+  cancelSel();});
 document.addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('input,textarea'))return;
   const k=e.key.toLowerCase(),q=s=>[...document.querySelectorAll(s)].find(b=>!b.disabled&&b.offsetParent);
@@ -1462,7 +1476,7 @@ document.addEventListener('keydown',e=>{
     selTower=lastBuilt;selTile=null;selCastle=false;const b=document.createElement('button');b.dataset.act='sell';panelClick({target:b});lastBuilt=null;}return;}
   let b=null;
   if(k==='h'&&hero&&!hero.dead){heroSel=!heroSel;selTile=selTower=pending=null;selCastle=false;updUI();return;}
-  if(/^[1-9]$/.test(k))b=(heroSel?document.querySelectorAll('#pop [data-hab]'):document.querySelectorAll('#ctx [data-build]'))[+k-1];
+  if(/^[1-9]$/.test(k))b=(heroSel?document.querySelectorAll('#ctx [data-hab]'):document.querySelectorAll('#ctx [data-build]'))[+k-1];
   else if(k===' ')b=q('#go');else if(k==='f'&&!MP)b=q('#spd');else if(k==='m')b=q('#meteor');
   else if(k==='u')b=q('#pop [data-act=up],#ctx [data-act=up],#pop [data-act=master],#ctx [data-act=master]');
   else if(k==='s')b=q('#pop [data-act=sell],#ctx [data-act=sell]');
@@ -1477,9 +1491,12 @@ cv.addEventListener('pointerdown',e=>{
     updUI();return;
   }
   if(hero&&!hero.dead&&!heroTele&&(bx-hero.x)**2+(by-hero.y+.12)**2<.3){heroSel=!heroSel;selTile=selTower=pending=null;selCastle=false;vib(5);updUI();return;}
-  if(heroSel&&heroTele){heroSel=false;heroTele=false;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS)heroTeleport(Math.max(.35,Math.min(COLS-.35,bx)),Math.max(.35,Math.min(ROWS-.5,by)));updUI();return;}
-  if(heroSel){heroSel=false;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS){hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));
-    fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});vib(8);}updUI();return;}
+  if(heroSel&&heroTele){heroTele=false;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS)heroTeleport(Math.max(.35,Math.min(COLS-.35,bx)),Math.max(.35,Math.min(ROWS-.5,by)));updUI();return;}
+  if(heroSel&&(bx<0||by<0||bx>COLS||by>ROWS)){heroSel=false;updUI();return;}
+  if(heroSel&&!towers.some(o=>o.x===Math.floor(bx)&&o.y===Math.floor(by))&&!isCastleTile(Math.floor(bx),Math.floor(by))){ // the hero stays selected so he can be steered tap after tap
+    hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));
+    fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});vib(8);updUI();return;}
+  heroSel=false;
   const x=Math.floor(bx),y=Math.floor(by),wasCastle=selCastle;selCastle=false;
   if(y===ROWS-1&&x>=3&&x<=5&&!towers.some(o=>o.x===x&&o.y===y)){selTile=null;selTower=null;pending=null;selCastle=!wasCastle;vib(5);updUI();return;}
   if(x<0||y<0||x>=COLS||y>=ROWS){selTile=null;selTower=null;pending=null;updUI();return;}
@@ -1505,6 +1522,7 @@ function build(){
   burst(t.x+.5,t.y+.5,'#e8e0c8',14,2.5);sfx('build');vib(15);
 }
 const panelClick=e=>{
+  const lb=e.target.closest('[data-learn]');if(lb&&heroSel){initAudio();heroLearn(lb.dataset.learn);return;}
   const b=e.target.closest('button');if(!b)return;initAudio();
   if(b.dataset.build&&selTile){const k=b.dataset.build;
     pending=k;build();} // one tap builds; selling it right away refunds everything
@@ -1519,7 +1537,6 @@ const panelClick=e=>{
   else if(b.dataset.act==='master'&&selTower){const c=MASTER[selTower.type];
     if(selTower.master||gold<c){vib(30);sfx('nope');return;}
     gold-=c;selTower.spent+=c;addFresh(selTower,c);selTower.master=true;burst(selTower.x+.5,selTower.y+.5,'#ffe08a',30,4);sfx('up');vib([20,30,40]);}
-  else if(b.dataset.learn&&heroSel){heroLearn(b.dataset.learn);return;}
   else if(b.dataset.hab&&heroSel){heroAbility(b.dataset.hab);return;}
   else if(b.dataset.act==='hero'&&selCastle&&!hero){if(gold<HERO_COST){vib(30);sfx('nope');return;}
     gold-=HERO_COST;hero=heroNew();selCastle=false;burst(hero.x,hero.y,'#9fd0ff',24,3);sfx('up');vib(25);tip('hero');}
