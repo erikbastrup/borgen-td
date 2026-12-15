@@ -738,7 +738,7 @@ function update(dt){
   }
   for(const t of towers){
     const d=T[t.type];if(DECO(t.type)||t.ruin)continue;
-    if(t.type==='mine'){if(waveActive){const L=LV(t);t.cd-=dt;if(t.cd<=0){t.cd+=L.every;const g=L.gold+(L.interest?Math.min(L.cap,Math.floor(gold*L.interest)):0);gold+=g;sfx('coin');
+    if(t.type==='mine'){if(waveActive){const L=LV(t);t.cd-=dt;if(t.cd<=0){t.cd+=L.every;const g=L.gold+(L.interest?Math.min(L.cap,Math.floor(gold*L.interest)):0);gold+=g;
       float(t.x+.5,t.y+.1,'+'+g,'#ffd166',.42,.9);burst(t.x+.75,t.y+.65,'#ffd166',5,1.5);}}continue;}
     const L=LV(t);t.cd-=dt;t.recoil=Math.max(0,t.recoil-dt*4);t.flash=Math.max(0,t.flash-dt);
     if(gtime<t.frozen)continue;
