@@ -2202,7 +2202,10 @@ function mpConnect(then){
     else if(MP&&MP.token&&!MP.playing)mpReconnect(); // lobby: e.g. the phone switched to WhatsApp to share the code
     else if(ov.querySelector('.mplobby'))mpError('Anslutningen bröts. Försök igen');};
 }
-const LOBBY_KEY='borgenLobby',lobbySave=()=>{try{if(MP&&MP.token&&!MP.playing)sessionStorage.setItem(LOBBY_KEY,JSON.stringify({code:MP.code,token:MP.token,t:Date.now()}));else sessionStorage.removeItem(LOBBY_KEY);}catch(e){}};
+const LOBBY_KEY='borgenLobby',lobbySave=()=>{try{if(MP&&MP.token&&!MP.playing){sessionStorage.setItem(LOBBY_KEY,JSON.stringify({code:MP.code,token:MP.token,t:Date.now()}));
+    const S=JSON.parse(localStorage.getItem('borgenSeats')||'{}');for(const k in S)if(Date.now()-S[k].t>36e5)delete S[k];S[MP.code]={token:MP.token,t:Date.now()};localStorage.setItem('borgenSeats',JSON.stringify(S));} // remember our seat: the code or link takes us back in
+  else sessionStorage.removeItem(LOBBY_KEY);}catch(e){}};
+const seatToken=c=>{try{const S=JSON.parse(localStorage.getItem('borgenSeats')||'{}')[c];return S&&S.token||undefined;}catch(e){}};
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{ // back from another app: the old socket may be dead without knowing it, so take the seat again
   if(document.hidden){hiddenAt=Date.now();if(MP&&MP.token&&!MP.playing)lobbySave();return;}
@@ -2240,7 +2243,7 @@ function mpClick(a,b){
   if(a==='mpback'){mpLeave();return showOv(MENU());}
   if(a==='mpcreate'){const n=mpReadName();if(!n)return;mpConnect(()=>mpSend({t:'create',name:n}));return;}
   if(a==='mpjoin'){const n=mpReadName();if(!n)return;const c=($('mpcode').value||'').toUpperCase().trim();if(c.length!==4){ov.querySelector('.mperr').textContent='Koden har fyra tecken';return;}
-    mpConnect(()=>mpSend({t:'join',name:n,code:c}));return;}
+    mpConnect(()=>mpSend({t:'join',name:n,code:c,token:seatToken(c)}));return;}
   if(a==='mpshare'){mpShare();return;}
   if(a==='mpmap'){mpPick.map=b.dataset.id;return mpHostScreen();}
   if(a==='mpdiff'){mpPick.diff=b.dataset.id;return mpHostScreen();}
@@ -2429,7 +2432,7 @@ newGame(MAPS[0]);showOv(MENU());requestAnimationFrame(frame);
 (()=>{const q=new URLSearchParams(location.search),c=(q.get('join')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);if(c.length!==4)return;
   q.delete('join');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''));
   mpMenu();const ci=$('mpcode');if(ci)ci.value=c;
-  const n=myName();if(n)mpConnect(()=>mpSend({t:'join',name:n,code:c}));
+  const n=myName();if(n)mpConnect(()=>mpSend({t:'join',name:n,code:c,token:seatToken(c)}));
   else{const e=ov.querySelector('.mperr');if(e){e.style.color='#ffe08a';e.textContent='Skriv ditt namn och '+TAP().toLowerCase()+' "Gå med" för att gå med i spelet '+c;}const ni=$('mpname');if(ni)ni.focus();}})();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(state==='menu'&&ov.querySelector('.banner'))showOv(MENU());});
 addEventListener('appinstalled',()=>{installEvt=null;});
