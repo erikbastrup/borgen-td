@@ -1439,9 +1439,18 @@ function towerImg(type,lv=0){const k=type+lv;if(TIMG[k])return TIMG[k];
   ctx=c.getContext('2d');cell=S*.84;selTower=null;clock=.3;ctx.translate(S*.08,S*.2);
   try{drawTower({type,x:0,y:0,lv,ang:-Math.PI*.3,recoil:0,flash:0,frozen:0,cd:9,spent:0});}finally{ctx=oc;cell=ocl;selTower=os;clock=oc2;}
   return TIMG[k]=c.toDataURL();}
+const RUINC={};
+function ruinSprite(type){ // grey, darkened tower drawn once; ctx.filter every frame was far too slow on phones
+  const r=Math.max(1,dpr||1),k=type+'|'+Math.round(cell*r);if(RUINC[k])return RUINC[k];
+  const S=Math.ceil(cell*2*r),c=document.createElement('canvas');c.width=c.height=S;const oc=ctx,os=selTower;
+  ctx=c.getContext('2d');ctx.scale(r,r);ctx.translate(cell*.5,cell*.8);selTower=null;
+  try{drawTower({type,x:0,y:0,lv:0,ang:-Math.PI/2,recoil:0,flash:0,frozen:0,cd:9,spent:0});}finally{ctx=oc;selTower=os;}
+  const g=c.getContext('2d'),im=g.getImageData(0,0,S,S),d=im.data;
+  for(let i=0;i<d.length;i+=4){const l=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)*.75;d[i]=d[i+1]=d[i+2]=l;}g.putImageData(im,0,0);
+  return RUINC[k]=c;}
 function drawTower(t){
   const s=cell,cx=(t.x+.5)*s,cy=(t.y+.5)*s;
-  if(t.ruin){ctx.save();ctx.filter='grayscale(1) brightness(.75)';ctx.globalAlpha=.8;const r=t.ruin;t.ruin=false;drawTower(t);t.ruin=r;ctx.restore();
+  if(t.ruin){ctx.save();ctx.globalAlpha=.8;ctx.drawImage(ruinSprite(t.type),t.x*s-s*.5,t.y*s-s*.8,s*2,s*2);ctx.restore();
     ctx.save();ctx.translate(cx,cy);ctx.strokeStyle='rgba(20,14,8,.85)';ctx.lineWidth=Math.max(1.5,s*.04);ctx.beginPath();
     ctx.moveTo(-s*.25,-s*.3);ctx.lineTo(-s*.05,-s*.05);ctx.lineTo(-s*.15,s*.12);ctx.moveTo(s*.2,-s*.25);ctx.lineTo(s*.08,0);ctx.lineTo(s*.22,s*.18);ctx.stroke();
     ctx.fillStyle='#7d7466';for(const[a,b]of[[-.3,.3],[.28,.32],[.05,.36]])circ(ctx,a*s,b*s,s*.05);
