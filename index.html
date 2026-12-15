@@ -1962,7 +1962,7 @@ let installEvt=null;const standalone=()=>matchMedia('(display-mode: standalone)'
 const MENU=()=>`<button class="corner l" data-a="help" aria-label="Hur spelar man?">${IC('help')}</button><button class="corner r" data-a="sound" aria-label="Inställningar">${IC('gear')}</button>
 <div class="hero">${CASTLE}</div><div class="banner"><h1>Borgen</h1><div class="bsub">TOWER DEFENSE</div></div>
 <div class="tag">Trollen kommer. Håll borgen!</div><div class="knl">Riddarnamn</div><div class="kname">${IC('shield')}<input id="kn" maxlength="16" value="${esc(myName())}" aria-label="Ditt riddarnamn" autocomplete="nickname" enterkeyhint="done"><button class="dice" data-a="namegen" aria-label="Slumpa namn">🎲</button></div>
-${(()=>{const r=savedRun();if(!r)return'';const m=MAPS.find(x=>x.id===r.map);return`<button class="play resume" data-a="cont"><span>${IC('swords')} Fortsätt</span><small>${m.name} · våg ${r.wave+1}</small></button>`;})()}<button class="${savedRun()?'ghost':'play'}" data-a="maps">${savedRun()?'':IC('swords')+' '}${savedRun()?'Ny runda':'Spela'}</button>
+${rejoinBtn()}${(()=>{const r=savedRun();if(!r)return'';const m=MAPS.find(x=>x.id===r.map);return`<button class="play resume" data-a="cont"><span>${IC('swords')} Fortsätt</span><small>${m.name} · våg ${r.wave+1}</small></button>`;})()}<button class="${savedRun()?'ghost':'play'}" data-a="maps">${savedRun()?'':IC('swords')+' '}${savedRun()?'Ny runda':'Spela'}</button>
 <div class="tiles"><button class="tile" data-a="mpmenu">${IC('duel')}Mot en vän<b></b></button>
 <button class="tile" data-a="shop">${IC('armory')}Rustkammaren<b>${IC('star')} ${freeStars()} &nbsp;${IC('crown')} ${PERK.crowns}</b></button></div>
 ${installEvt&&!standalone()?'<button class="lnk" data-a="install">Installera som app</button>':''}`;
@@ -2205,6 +2205,9 @@ function mpConnect(then){
 const LOBBY_KEY='borgenLobby',lobbySave=()=>{try{if(MP&&MP.token&&!MP.playing){sessionStorage.setItem(LOBBY_KEY,JSON.stringify({code:MP.code,token:MP.token,t:Date.now()}));
     const S=JSON.parse(localStorage.getItem('borgenSeats')||'{}');for(const k in S)if(Date.now()-S[k].t>36e5)delete S[k];S[MP.code]={token:MP.token,t:Date.now()};localStorage.setItem('borgenSeats',JSON.stringify(S));} // remember our seat: the code or link takes us back in
   else sessionStorage.removeItem(LOBBY_KEY);}catch(e){}};
+const seatsGet=()=>{try{return JSON.parse(localStorage.getItem('borgenSeats')||'{}');}catch(e){return{};}},seatsPut=S=>{try{localStorage.setItem('borgenSeats',JSON.stringify(S));}catch(e){}};
+const openRoom=()=>{const S=seatsGet();for(const k in S)if(S[k].left&&Date.now()-S[k].left<170e3)return{code:k,token:S[k].token};return null;}; // a room we walked out of that still waits for us
+const rejoinBtn=()=>{const o=openRoom();return o?`<button class="ghost resume" data-a="mprejoin"><span>${IC('duel')} Tillbaka till rummet</span><small>Kod ${o.code}</small></button>`:'';};
 const seatToken=c=>{try{const S=JSON.parse(localStorage.getItem('borgenSeats')||'{}')[c];return S&&S.token||undefined;}catch(e){}};
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{ // back from another app: the old socket may be dead without knowing it, so take the seat again
@@ -2220,7 +2223,7 @@ function mpLobby(inner,back='mpback'){showOv(`<div class="mplobby" style="displa
 function mpError(msg){mpMenu(msg);}
 function mpMenu(err){
   state='menu';
-  mpLobby(`  <div class="sub">Du spelar som <b style="color:#ffd166">${esc(myName())}</b></div>
+  mpLobby(`  <div class="sub">Du spelar som <b style="color:#ffd166">${esc(myName())}</b></div>${rejoinBtn()?'<div style="margin-top:14px">'+rejoinBtn()+'</div>':''}
   <button class="play" data-a="mpcreate" style="margin-top:14px">Skapa spel</button>
   <div class="sub" style="margin:18px 0 4px">Har du fått en kod?</div>
   <div class="mprow"><input class="mpin code" id="mpcode" maxlength="4" placeholder="KOD" autocomplete="off"><button class="play" data-a="mpjoin">Gå med</button></div>
@@ -2240,6 +2243,7 @@ function mpHostScreen(){
 function mpGuestScreen(){mpLobby(`<div class="mpcode">${MP.code}</div><div class="sub" style="font-weight:800;color:#9be08a">Ansluten till ${esc(MP.other)}</div><div class="sub">Väntar på att ${esc(MP.other)} startar…</div>`,'mpleave');}
 function mpClick(a,b){
   if(a==='mpmenu')return mpMenu();
+  if(a==='mprejoin'){const o=openRoom();if(!o)return mpMenu();const S=seatsGet();if(S[o.code])delete S[o.code].left;seatsPut(S);MP={code:o.code,token:o.token,msgs:[],unread:0};mpConnect(()=>mpSend({t:'rejoin',code:o.code,token:o.token}));return;}
   if(a==='mpback'){mpLeave();return showOv(MENU());}
   if(a==='mpcreate'){const n=mpReadName();if(!n)return;mpConnect(()=>mpSend({t:'create',name:n}));return;}
   if(a==='mpjoin'){const n=mpReadName();if(!n)return;const c=($('mpcode').value||'').toUpperCase().trim();if(c.length!==4){ov.querySelector('.mperr').textContent='Koden har fyra tecken';return;}
@@ -2260,7 +2264,9 @@ async function mpShare(){if(!MP)return;const url=JOIN_BASE+MP.code,text='⚔️ 
   if(navigator.share){try{await navigator.share({title:'Borgen TD',text,url});note('✔ Inbjudan skickad');return;}catch(e){if(e&&e.name==='AbortError')return;}}
   try{await navigator.clipboard.writeText(text+' '+url);note('✔ Länken är kopierad');}catch(e){}
   window.open('https://wa.me/?text='+encodeURIComponent(text+' '+url),'_blank');}
-function mpLeave(){try{sessionStorage.removeItem(LOBBY_KEY);}catch(e){}mpSend({t:'leave'});if(mpConn){const c=mpConn;mpConn=null;try{c.close();}catch(e){}}MP=null;mpHide();}
+function mpLeave(){try{sessionStorage.removeItem(LOBBY_KEY);}catch(e){}
+  if(MP&&MP.host&&!MP.other&&!MP.playing&&MP.token){const S=seatsGet();S[MP.code]={token:MP.token,t:Date.now(),left:Date.now()};seatsPut(S);} /* the server keeps the room a while */
+  mpSend({t:'leave'});if(mpConn){const c=mpConn;mpConn=null;try{c.close();}catch(e){}}MP=null;mpHide();}
 function mpMsg(m){
   const keep=MP&&MP.code===m.code?MP.msgs:[]; // a rejoin keeps the chat
   if(m.t==='room'){MP={code:m.code,host:true,other:MP&&MP.code===m.code?MP.other:null,msgs:keep,unread:0,token:m.token};lobbySave();mpHostScreen();}
@@ -2280,7 +2286,7 @@ function mpMsg(m){
   else if(m.t==='chat'){mpChatAdd(m.from,m.text);if($('chatp').style.display!=='block'){MP.unread++;toast(`💬 <b>${esc(m.from)}:</b> ${esc(m.text)}`);}else renderChat();sfx('coin');}
   else if(m.t==='dead'){if(MP.playing&&state==='play')mpEnd(true,m.quit?MP.other+' gav upp':gen(MP.other)+' borg föll på våg '+m.w);}
 }
-function mpBegin(mapId,diffId,seed){try{sessionStorage.removeItem(LOBBY_KEY);}catch(e){}
+function mpBegin(mapId,diffId,seed){try{sessionStorage.removeItem(LOBBY_KEY);}catch(e){}if(MP){const S=seatsGet();delete S[MP.code];seatsPut(S);}
   const keepDiff=DIFF;MP.seed=seed;MP.playing=true;MP.inQ=[];MP.inT=0;MP.income=0;MP.opp=null;MP.oppAt=performance.now();MP.sendT=0;MP.waveAt=0;MP.towSig='';
   DIFF=DIFFS.find(d=>d.id===diffId)||DIFFS[0];newGame(MAPS.find(m=>m.id===mapId)||MAPS[0]);MP.keepDiff=keepDiff;
   endless=true;speed=1;state='play';hideOv();if(MP.host){nextIn=15;mpSend({t:'next',in:15});}mpShow();updUI();
