@@ -825,8 +825,6 @@ function drawHero(){
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-bw/2-1,by-1,bw+2,bh*2+3);
   ctx.fillStyle=h.hp/h.max>.35?'#5be03a':'#ff5a4a';ctx.fillRect(x-bw/2,by,bw*h.hp/h.max,bh);
   ctx.fillStyle='#4f9dff';ctx.fillRect(x-bw/2,by+bh+1,bw*h.mp/manaMax(h),bh);
-  if(heroPts(h)>0){ctx.fillStyle=`rgba(255,230,140,${.35+.3*Math.sin(gtime*6)})`;circ(ctx,x+s*.24,y-bob-s*.3,s*.16);}
-  ctx.fillStyle='#ffd166';circ(ctx,x+s*.24,y-bob-s*.3,s*.1);ctx.fillStyle='#3b2108';ctx.font=`900 ${s*.13|0}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(h.lv,x+s*.24,y-bob-s*.295);
 }
 
 /* ================= combat ================= */
@@ -1421,7 +1419,7 @@ function updUI(){
   const m=$('meteor');m.disabled=meteorCD>0&&!meteorMode;m.classList.toggle('on',meteorMode);
   setT(m,meteorMode?'Avbryt':meteorCD>0?'☄️ Använd':'☄️ Meteor');
   setT($('spd'),MP?'📤 Skicka':'⏩ x'+speed);if(MP)mpUI();
-  heroBtn.style.display=hero?'':'none';if(hero){setH(heroBtn,hero.dead?`${IC('shield')} ${Math.ceil(hero.dead-gtime)}s`:`${IC('shield')} ${hero.lv}`);heroBtn.classList.toggle('on',heroSel);heroBtn.classList.toggle('pts',!hero.dead&&heroPts(hero)>0);}
+  heroBtn.style.display=hero?'':'none';if(hero){setH(heroBtn,hero.dead?`${IC('shield')} ${Math.ceil(hero.dead-gtime)}s`:`${IC('shield')} Nv ${hero.lv}`);heroBtn.classList.toggle('on',heroSel);heroBtn.classList.toggle('pts',!hero.dead&&heroPts(hero)>0);}
   renderPanel();renderPop();tipCheck();
 }
 const pop=$('pop');
