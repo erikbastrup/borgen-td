@@ -1784,7 +1784,7 @@ function victory(){
 function pause(){if(state!=='play')return;
   if(MP){showOv('<h2>Spelet fortsätter</h2><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="mpresume">Tillbaka till spelet</button><button class="ghost" data-a="mpquit">Ge upp och lämna</button>');bindSnd(ov.querySelector('.ov-snd'));return;}
   state='pause';
-  showOv('<h2 style="margin:0 0 4px">Pausat</h2><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="resume">Fortsätt</button><button class="ghost" data-a="maps">Byt karta</button><button class="ghost" data-a="quitmenu">Huvudmeny</button>');bindSnd(ov.querySelector('.ov-snd'));snd.style.display='none';}
+  showOv('<h2 style="margin:0 0 4px">Pausat</h2><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="resume">Fortsätt</button><button class="ghost" data-a="restart">Starta om</button><button class="ghost" data-a="maps">Byt karta</button><button class="ghost" data-a="quitmenu">Huvudmeny</button>');bindSnd(ov.querySelector('.ov-snd'));snd.style.display='none';}
 function resume(){if(state!=='pause')return;mIcon();state='play';hideOv();}
 function gameOver(){
   if(MP)return mpEnd(false,'Din borg föll på våg '+wave);
@@ -1814,6 +1814,7 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
   else if(a==='perk'){const k=b.dataset.k,c=perkCost(k);if(pl(k)<PERKS[k].max&&PERK.crowns>=c){PERK.crowns-=c;PERK.lv[k]=pl(k)+1;savePerk();sfx('up');vib(30);}showStore('perks');}
   else if(a==='buy'){const k=b.dataset.k,d=T[k];if(!SHOP.owned.includes(k)&&freeStars()>=d.shop){SHOP.owned.push(k);SHOP.spent+=d.shop;saveShop();sfx('up');vib(30);}if(ov.querySelector('.tinfo'))showTower(k);else showStore('towers');}
   else if(a==='map'){clearRun();newGame(MAPS.find(m=>m.id===b.dataset.id));state='play';hideOv();updUI();tip('build');}
+  else if(a==='restart'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Säker? Tryck igen';return;}award(0);clearRun();newGame(M);state='play';hideOv();updUI();}
   else if(a==='retry'){clearRun();newGame(M);state='play';hideOv();updUI();}
   else if(a==='resume')resume();
   else if(a==='cont')resumeRun();
