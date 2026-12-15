@@ -185,9 +185,10 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 .hinfo .iname{font-size:14px;display:flex;gap:4px;align-items:baseline;min-width:0}.hinfo .kn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.hinfo .lv{flex:none}.hinfo .istat{margin-top:1px;font-size:11.5px}.hinfo .xpb{margin-top:4px;height:5px;background:rgba(255,255,255,.15)}
 .habs2{flex:1;display:flex;gap:4px;min-width:0}.habs2 .hw{position:relative;flex:1;min-width:0;display:flex}.habs2 .hab{background:linear-gradient(#ffe08a,#d39a35);color:#3b2108;border:1px solid #6b3f10;position:relative;flex:1;min-width:0;width:100%;border-radius:10px;padding:2px 1px;font-size:10.5px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .habs2 .hab i{font-style:normal;font-size:19px;line-height:0}.habs2 .hab i .ic{width:24px;height:24px}#pop .act .ic{width:20px;height:20px;vertical-align:-4px}#pop .act.hback{width:100%;min-height:34px;justify-content:center;background:rgba(59,42,20,.12);color:#3b2a14;border-color:rgba(59,42,20,.25);box-shadow:none;font-size:14px}.habs2 .hab b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.habs2 .hab small{font-size:9.5px;font-weight:800;opacity:.75}
-.habs2 .hab.ult{background:linear-gradient(#ffd0a0,#e88a3a)}.habs2 .hab:disabled{background:rgba(255,255,255,.1);color:#f3e3bfaa}.habs2 .hab.on{background:linear-gradient(#e2c9ff,#9a6be0)}
+#htip{position:fixed;z-index:60;max-width:210px;padding:7px 10px;border-radius:10px;background:#f6ecd2;color:#3b2a14;border:2px solid #8a6331;box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:12.5px;line-height:1.3;pointer-events:none}#htip b{display:block;font-size:13.5px;margin-bottom:2px}#htip.hidden{display:none}
+.habs2 .hab.ult{background:linear-gradient(#ffd0a0,#e88a3a)}.habs2 .hab.dis{background:rgba(255,255,255,.1);color:#f3e3bfaa}.habs2 .hab.on{background:linear-gradient(#e2c9ff,#9a6be0)}
 .hinfo .mpb{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:3px;overflow:hidden}.hinfo .mpb i{display:block;height:100%;background:linear-gradient(90deg,#2f6fd6,#7fb8ff)}
-.habs2 .hab .mpc{color:#1d4f9e;opacity:1}.habs2 .hab:disabled .mpc{color:#8fb8ff}.habs2 .hab.nomp{outline:2px solid #4f9dff}
+.habs2 .hab .mpc{color:#1d4f9e;opacity:1}.habs2 .hab.dis .mpc{color:#8fb8ff}.habs2 .hab.nomp{outline:2px solid #4f9dff}
 .habs2 .learn{position:absolute;top:-7px;right:-4px;width:24px;height:24px;border-radius:50%;padding:0;font-size:17px;border:2px solid #0b2a08}
 #chat{position:relative}#unread{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:8px;background:#ef476f;color:#fff;font-size:10px;font-style:normal;line-height:16px;display:none}
 .msgs{max-height:180px;overflow:auto;margin:6px 0;font-size:13.5px;line-height:1.35;touch-action:pan-y}.msgs div{margin:3px 0}.msgs b{color:#8a2c0f}.msgs .me b{color:#1f6a2e}
@@ -207,7 +208,7 @@ body.desk #panel{right:auto;width:380px;padding:12px 12px 12px;border-radius:14p
 body.desk #top{right:auto}
 body.desk .brow{counter-reset:tw}body.desk .tw[data-build]{position:relative;counter-increment:tw}
 body.desk .tw[data-build]::after{content:counter(tw);position:absolute;top:2px;left:5px;font-size:10px;font-weight:800;opacity:.55}
-.tw:hover,.ctl:hover,.act:hover:not(:disabled){filter:brightness(1.12)}
+.tw:hover,.ctl:hover,.act:hover:not(:disabled):not(.dis){filter:brightness(1.12)}
 body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 .hdr{position:relative;width:100%;max-width:400px;display:flex;align-items:center;justify-content:center;min-height:50px;margin-bottom:12px;flex:none}
 .hdr h2{font-size:25px;margin:0}
@@ -286,7 +287,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
   <button class="icon" id="pause">⏸</button>
 </div>
 <div id="panel">
-  <div id="ctx"></div>
+  <div id="ctx"></div><div id="htip" class="hidden"></div>
   <div id="ctrl">
     <button class="ctl" id="meteor">☄️ Meteor</button>
     <button class="ctl" id="spd">⏩ x1</button>
@@ -741,6 +742,19 @@ const HAB={ // hero abilities, WC3 style: a skill point per level; rank n needs 
   whirl:{i:'whirl',n:'Virvel',max:3,mp:35,cd:r=>r>=3?5:7},cav:{i:'shoe',n:'Kavalleri',max:1,ult:true,mp:150,cd:()=>60},tele:{i:'tele',n:'Teleport',max:0,mp:25,cd:()=>10},
   bless:{i:'bless',n:'Välsignelse',max:3,mp:45,cd:()=>15},smite:{i:'hfire',n:'Helig eld',max:3,mp:40,cd:()=>8},pray:{i:'pray',n:'Bön',max:3,mp:60,cd:()=>40},judge:{i:'sun',n:'Himlens dom',max:1,ult:true,mp:150,cd:()=>60},
   volley:{i:'volley',n:'Salva',max:3,mp:40,cd:()=>12},rain:{i:'rain',n:'Pilregn',max:3,mp:45,cd:()=>10},snare:{i:'net',n:'Snärja',max:3,mp:35,cd:()=>12},storm:{i:'storm',n:'Pilstorm',max:1,ult:true,mp:150,cd:()=>60}};
+const HDESC={'shout': 'Bedövar alla fiender runt riddaren i 1,5 / 2 / 2,5 s.',
+  'wall': 'Riddaren stoppar 3 / 5 / 8 fiender i 3 / 4 / 5 s. Nivå 3 skadar dem också.',
+  'whirl': 'Slår alla fiender runt riddaren med 2× / 3× / 4× skada.',
+  'cav': 'Ryttare stormar ut från borgen längs vägen, skadar och knuffar tillbaka fienderna.',
+  'tele': 'Flytta hjälten direkt till valfri plats.',
+  'bless': 'Torn nära prästen skjuter 30 / 45 / 60 % snabbare i 5 / 6 / 7 s.',
+  'smite': 'Helig eld vid fienderna: 3× / 4× / 5× skada och saktar ner dem.',
+  'pray': 'Ger borgen tillbaka 1 / 2 / 3 liv och läker prästen.',
+  'judge': 'Alla fiender på kartan tar 6× skada och bedövas en stund.',
+  'volley': 'Skjuter mot 2 / 3 / 4 mål samtidigt i 4 / 5 / 6 s.',
+  'rain': 'Pilregn över den tätaste fiendeklungan i 2 s.',
+  'snare': 'Saktar ner fiender runt bågskytten 35 / 45 / 55 % i 3 / 4 / 5 s.',
+  'storm': 'Pilar regnar över allt inom 4 rutor i 6 s.'};
 const near=(h,R,air)=>enemies.filter(e=>!e.dead&&(air||!e.fly)&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<R*R).sort((a,b)=>a.rem-b.rem);
 const manaMax=h=>100+15*(h.lv-1),manaRegen=h=>1.5+.25*h.lv; // mana grows with the level and refills over time
 const habLeft=k=>Math.max(0,(hero.ab[k]||0)-gtime);
@@ -1543,7 +1557,7 @@ function renderPanel(){
       return`<button class="tw ${lock?'lock':''} ${k===pending?'sel':''} ${!lock&&gold<D.cost?'poor':''}" data-build="${k}" ${lock?'disabled':''}>
         <span class="ti">${lock?IC('lock'):`<img src="${towerImg(k)}" alt="">`}</span>${ts.length>5?'':`<span class="tn">${D.name}</span>`}<span class="tc">${lock?D.need+'★':k===pending?'Bygg':'💰'+D.cost}</span></button>`;}).join('')+'</div></div>';
   }else{const wt=waveText();sig='h'+wt;html=`<div class="hint"><span style="font-size:16px">${wt}</span></div>`;}
-  if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;}
+  if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;if(sig[0]!=='H')$('htip').className='hidden';}
 }
 const heroBtn=$('heroBtn');
 heroBtn.addEventListener('click',()=>{if(!hero||hero.dead||state!=='play')return;heroSel=!heroSel;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroTele=false;updUI();});
@@ -1590,7 +1604,7 @@ function heroCard(){const h=hero,S=heroStats(),r=Math.round,need=heroNeed(h.lv),
   const html=`<div class="hcard2"><div class="hinfo"><div class="iname"><span class="kn">${esc(myName())}</span> <span class="lv">nv ${h.lv}</span></div><div class="istat">⚔️ ${r(S.dmg)} ❤️ ${r(h.hp)}</div><div class="mpb"><i style="width:${Math.min(100,h.mp/manaMax(h)*100)}%"></i></div>${h.lv<HERO_MAX?`<div class="xpb"><i style="width:${Math.min(100,h.xp/need*100)}%"></i></div>`:''}</div><div class="habs2">`+
     ab.map(([k,A,rk,left,learn])=>{const has=k==='tele'||rk>0,lock=A.ult&&h.lv<HERO_MAX;
       const sub=k==='tele'?'':A.ult?(lock?'nivå 10':''):`nv ${rk}/${A.max}`;
-      return`<div class="hw"><button class="act hab ${A.ult?'ult':''} ${k==='tele'&&heroTele?'on':''} ${has&&!left&&h.mp<A.mp?'nomp':''}" data-hab="${k}" ${has&&!left&&h.mp>=A.mp?'':'disabled'}><i>${IC(lock?'lock':A.i)}</i><b>${left?left+' s':A.n}</b>${sub?`<small>${sub}</small>`:''}${has?`<small class="mpc">💧${A.mp}</small>`:''}</button>${learn?`<button class="learn" data-learn="${k}" aria-label="Lär ${A.n}">+</button>`:''}</div>`;}).join('')+'</div></div>';
+      return`<div class="hw"><button class="act hab ${has&&!left&&h.mp>=A.mp?'':'dis'} ${A.ult?'ult':''} ${k==='tele'&&heroTele?'on':''} ${has&&!left&&h.mp<A.mp?'nomp':''}" data-hab="${k}"><i>${IC(lock?'lock':A.i)}</i><b>${left?left+' s':A.n}</b>${sub?`<small>${sub}</small>`:''}${has?`<small class="mpc">💧${A.mp}</small>`:''}</button>${learn?`<button class="learn" data-learn="${k}" aria-label="Lär ${A.n}">+</button>`:''}</div>`;}).join('')+'</div></div>';
   return[sig,html];}
 function renderPop(){
   const t=selTower;
@@ -1726,6 +1740,18 @@ const panelClick=e=>{
     towers.splice(towers.indexOf(selTower),1);selTower=null;if(M.maze)FLOW=flow();sfx('sell');}
   updUI();
 };
+const htip=$('htip');let htT=0,htLong=false;
+function habTip(b){const k=b&&b.dataset.hab||b&&b.dataset.learn;if(!k||!HAB[k]){htip.className='hidden';return;}
+  htip.innerHTML=`<b>${HAB[k].n}</b>${HDESC[k]}`;htip.className='';const r=b.getBoundingClientRect(),w=htip.offsetWidth,hh=htip.offsetHeight;
+  htip.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';htip.style.top=Math.max(6,r.top-hh-8)+'px';}
+ctxRow.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')habTip(e.target.closest('[data-hab]'));});
+ctxRow.addEventListener('pointerleave',()=>{if(!htLong)htip.className='hidden';});
+ctxRow.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const b=e.target.closest('[data-hab]');clearTimeout(htT);htLong=false;if(!b)return;
+  htT=setTimeout(()=>{htLong=true;habTip(b);vib(10);},420);}); // touch: hold a skill to read what it does
+const htEnd=()=>{clearTimeout(htT);if(htLong)setTimeout(()=>{htip.className='hidden';},60);};
+ctxRow.addEventListener('pointerup',htEnd);ctxRow.addEventListener('pointercancel',htEnd);
+ctxRow.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hab]'))e.preventDefault();});
+ctxRow.addEventListener('click',e=>{if(htLong){htLong=false;e.stopImmediatePropagation();return;}},true);
 ctxRow.addEventListener('click',panelClick);pop.addEventListener('click',panelClick);
 $('go').addEventListener('click',()=>{initAudio();startWave(true);});
 $('spd').addEventListener('click',()=>{if(MP){toggleSend();return;}speed=speed===1?2:speed===2?3:1;updUI();});
