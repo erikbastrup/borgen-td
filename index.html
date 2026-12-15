@@ -34,6 +34,8 @@ button{font-family:inherit;cursor:pointer}
 @keyframes hurt{50%{background:rgba(255,60,60,.5);transform:scale(1.1)}}
 .sp{flex:1}
 .icon{width:38px;height:38px;border-radius:50%;border:1px solid #8a6331;background:linear-gradient(#4a3320,#2c1d12);color:#fff;font-size:16px}
+.icon{flex:none}@media (max-width:440px){#top{gap:4px;padding-left:6px;padding-right:6px}.pill{padding:5px 8px;font-size:14px}.icon{width:34px;height:34px;font-size:14px}#heroBtn{padding:4px 8px 4px 6px}#heroBtn svg{width:16px;height:16px}}
+@media (max-width:360px){#top{gap:3px;padding-left:4px;padding-right:4px}.pill{padding:4px 6px;font-size:12.5px}.icon{width:30px;height:30px;font-size:13px}#heroBtn.buy{font-size:0;gap:0}#heroBtn.buy svg{width:18px;height:18px}#wave .wbar{display:none}}
 #panel{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:6px 8px calc(env(safe-area-inset-bottom) + 8px);
   background:linear-gradient(rgba(26,17,10,0),rgba(26,17,10,.94) 16%),repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,rgba(0,0,0,0) 2px 30px)}
 #ctx{height:82px;display:flex;gap:6px;align-items:stretch;justify-content:center;margin-bottom:6px}
@@ -180,6 +182,7 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 #toast{position:fixed;z-index:6;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);max-width:86%;display:none;padding:8px 14px;border-radius:14px;
   background:linear-gradient(#f5e8c8,#e4cd9a);border:2px solid #8a6331;color:#3b2a14;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.5);animation:pop .2s}
 #heroBtn{display:flex;align-items:center;gap:4px;padding:5px 10px 5px 7px}#heroBtn svg{width:18px;height:18px}#heroBtn.on{background:linear-gradient(#ffe08a,#d39a35);color:#3b2108;border-color:#fff3c4}
+#heroBtn.buy small{font-size:11px;opacity:.85;margin-left:2px}#heroBtn.buy.poor{opacity:.55}#heroBtn.buy:not(.poor){animation:buyg 1.2s ease-in-out infinite alternate}@keyframes buyg{to{box-shadow:0 0 12px rgba(255,209,102,.85)}}
 #heroBtn.pts{animation:ptsg 1s ease-in-out infinite alternate}@keyframes ptsg{to{box-shadow:0 0 12px rgba(157,255,138,.9)}}
 .hcard2{display:flex;gap:6px;width:100%;align-items:stretch}.hinfo{flex:0 0 96px;display:flex;flex-direction:column;justify-content:center;min-width:0;text-align:left}
 .hinfo .iname{font-size:14px;display:flex;gap:4px;align-items:baseline;min-width:0}.hinfo .kn{overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0}.hinfo .hkind{font-size:10.5px;font-weight:700;opacity:.85;margin-top:1px;white-space:nowrap}.hinfo .hkind .lv{font-size:10.5px}.hinfo .lv{flex:none}.hinfo .istat{margin-top:1px;font-size:11.5px}.hinfo .xpb{margin-top:4px;height:5px;background:rgba(255,255,255,.15)}
@@ -1575,7 +1578,7 @@ function renderPanel(){
   if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;if(sig[0]!=='H'){$('htip').className='hidden';habPrev=null;}}
 }
 const heroBtn=$('heroBtn');
-heroBtn.addEventListener('click',()=>{if(!hero||hero.dead||state!=='play')return;heroSel=!heroSel;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroTele=false;heroAim=null;updUI();});
+heroBtn.addEventListener('click',()=>{if(state!=='play')return;if(!hero){initAudio();multi=[];selTile=selTower=pending=null;meteorMode=false;heroSel=false;const open=!(selCastle&&heroPick);selCastle=open;heroPick=open;popSig='';updUI();return;}if(hero.dead)return;heroSel=!heroSel;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroTele=false;heroAim=null;updUI();});
 function updUI(){
   setT($('lives'),'❤️ '+lives);setT($('gold'),'💰 '+gold);setT($('wavet'),(DIFF.id==='easy'?'':DIFF.icon+' ')+'Våg '+wave+(endless?' ∞':'/'+VICTORY_WAVE));
   const wb=$('wbar');wb.style.display=endless?'none':'';$('wfill').style.width=Math.min(100,wave/VICTORY_WAVE*100)+'%';
@@ -1590,7 +1593,9 @@ function updUI(){
   const m=$('meteor');m.disabled=meteorCD>0&&!meteorMode;m.classList.toggle('on',meteorMode);
   setT(m,meteorMode?'Avbryt':meteorCD>0?'☄️ Använd':'☄️ Meteor');
   setT($('spd'),MP?'📤 Skicka':'⏩ x'+speed);if(MP)mpUI();
-  heroBtn.style.display=hero?'':'none';if(hero){setH(heroBtn,hero.dead?`${heroIc()} ${Math.ceil(hero.dead-gtime)}s`:`${heroIc()} Nv ${hero.lv}`);heroBtn.classList.toggle('on',heroSel);heroBtn.classList.toggle('pts',!hero.dead&&heroPts(hero)>0);}
+  heroBtn.style.display=hero||!demo?'':'none';heroBtn.classList.toggle('buy',!hero);heroBtn.classList.toggle('poor',!hero&&gold<HERO_COST);
+  if(!hero){setH(heroBtn,`${IC("swords")} Hjälte`);heroBtn.classList.remove('on','pts');}
+  else{setH(heroBtn,hero.dead?`${heroIc()} ${Math.ceil(hero.dead-gtime)}s`:`${heroIc()} Nv ${hero.lv}`);heroBtn.classList.toggle('on',heroSel);heroBtn.classList.toggle('pts',!hero.dead&&heroPts(hero)>0);}
   renderPanel();renderPop();tipCheck();
 }
 const pop=$('pop');
