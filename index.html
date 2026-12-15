@@ -211,7 +211,7 @@ body.desk .tw[data-build]::after{content:counter(tw);position:absolute;top:2px;l
 .tw:hover,.ctl:hover,.act:hover:not(:disabled):not(.dis){filter:brightness(1.12)}
 body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 .hdr{position:relative;width:100%;max-width:400px;display:flex;align-items:center;justify-content:center;min-height:50px;margin-bottom:12px;flex:none}
-.hdr h2{font-size:25px;margin:0}
+.hdr h2{font-size:25px;margin:0}.hdr:has(.cnt:not(:empty)) h2{font-size:20px}
 .rb,.corner{width:44px;height:44px;border-radius:50%;border:1px solid #a07a45;background:linear-gradient(#6b4a2c,#422c19);box-shadow:0 2px 0 rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:0}
 .rb .ic,.corner .ic{width:24px;height:24px}.rb:active,.corner:active{transform:scale(.93)}
 .hdr .rb{position:absolute;left:0;top:3px}
@@ -399,22 +399,22 @@ function mazeOK(x,y){
 const T={
   arrow:{name:'Piltorn',icon:'🏹',cost:50,up:[70,150],air:true,need:0,desc:'snabb, en fiende i taget',
     lv:[{dmg:9,rate:1.6,range:2.6},{dmg:16,rate:2,range:2.9},{dmg:28,rate:2.6,range:3.2}],
-    spec:{a:{name:'Prickskytt',desc:'lång räckvidd, hård träff',dmg:70,rate:1.3,range:3.9},b:{name:'Salva',desc:'skjuter på 3 mål samtidigt',dmg:21,rate:2.6,range:3.2,multi:3}}},
+    spec:{a:{name:'Prickskytt',desc:'lång räckvidd, hård träff',dmg:95,rate:1.3,range:3.9},b:{name:'Salva',desc:'skjuter på 3 mål samtidigt',dmg:18,rate:2.6,range:3.2,multi:3}}},
   cannon:{name:'Kanontorn',icon:'💣',cost:90,up:[110,230],air:false,need:0,desc:'områdesskada, ej flygare',
     lv:[{dmg:24,rate:.6,range:2.4,splash:1},{dmg:44,rate:.7,range:2.6,splash:1.2},{dmg:80,rate:.8,range:2.8,splash:1.4}],
-    spec:{a:{name:'Mörsare',desc:'jättestor sprängradie',dmg:75,rate:.7,range:3.4,splash:2.1},b:{name:'Belägring',desc:'enorm skada, bedövar',dmg:140,rate:.7,range:2.8,splash:1.2,stun:.6}}},
+    spec:{a:{name:'Mörsare',desc:'jättestor sprängradie',dmg:100,rate:.7,range:3.4,splash:2.1},b:{name:'Belägring',desc:'enorm skada, bedövar',dmg:140,rate:.7,range:2.8,splash:1.2,stun:.6}}},
   frost:{name:'Frosttorn',icon:'❄️',cost:70,up:[80,170],air:true,need:0,desc:'saktar ner alla runt omkring',
     lv:[{dmg:2,rate:1,range:1.9,slow:.4,dur:1.3},{dmg:4,rate:1.1,range:2.1,slow:.5,dur:1.5},{dmg:8,rate:1.2,range:2.4,slow:.62,dur:1.8}],
     spec:{a:{name:'Permafrost',desc:'fienderna nästan står still',slow:.78,dur:2.4,range:2.4},b:{name:'Isstorm',desc:'större räckvidd och skada',dmg:10,rate:1.5,range:2.8,slow:.55}}},
   tesla:{name:'Åsktorn',icon:'⚡',cost:120,up:[140,290],air:true,need:0,desc:'blixten hoppar mellan fiender',
     lv:[{dmg:14,rate:.9,range:2.3,chain:3},{dmg:24,rate:1.1,range:2.5,chain:4},{dmg:42,rate:1.3,range:2.8,chain:6}],
-    spec:{a:{name:'Åskstorm',desc:'hoppar mellan 10 fiender',dmg:48,chain:10},b:{name:'Överladdning',desc:'massiv stöt, bedövar',dmg:105,chain:3,stun:.4}}},
+    spec:{a:{name:'Åskstorm',desc:'hoppar mellan 10 fiender',dmg:44,chain:10},b:{name:'Överladdning',desc:'massiv stöt, bedövar',dmg:96,chain:3,stun:.4}}},
   glue:{name:'Medusa',icon:'🐍',cost:130,up:[150,300],air:true,shop:2,desc:'ormgift saktar ner, lägger giftpölar och sprids',
     lv:[{dmg:3,rate:.8,range:2.6,slow:.45,dur:2,pool:.35,dps:5,pdur:3},{dmg:6,rate:1,range:2.8,slow:.55,dur:2.5,pool:.45,dps:10,pdur:4},{dmg:10,rate:1.1,range:3,slow:.65,dur:3,pool:.55,dps:20,pdur:4.5}],
     spec:{a:{name:'Ormgrop',desc:'stora giftpölar som ligger länge',slow:.7,pool:.72,poolR:.85,poolDur:7},b:{name:'Pest',desc:'starkt gift som smittar vida',dmg:14,dps:42,pdur:6,spread:2.5}}},
   ballista:{name:'Ballista',icon:'🎯',cost:130,up:[150,300],air:true,shop:4,desc:'enorm räckvidd och stor skada',
     lv:[{dmg:45,rate:.45,range:4},{dmg:80,rate:.5,range:4.5},{dmg:140,rate:.55,range:5}],
-    spec:{a:{name:'Jättepil',desc:'dubbel skada mot bossar',dmg:220,rate:.5,range:5.5,bossx:2},b:{name:'Repeterare',desc:'snabb eldgivning',dmg:85,rate:1.3,range:4.6}}},
+    spec:{a:{name:'Jättepil',desc:'dubbel skada mot bossar',dmg:220,rate:.5,range:5.5,bossx:2},b:{name:'Repeterare',desc:'snabb eldgivning',dmg:100,rate:1.3,range:4.6}}},
   mine:{name:'Gruva',icon:'⛏️',cost:100,up:[120,250],need:0,desc:'ger guld under vågorna',
     lv:[{gold:5,every:8},{gold:9,every:7},{gold:15,every:6}],
     spec:{a:{name:'Guldåder',desc:'mer guld, oftare',gold:19,every:6},b:{name:'Bank',desc:'ränta: 4% av ditt guld',gold:8,every:8,interest:.04,cap:25}}},
@@ -464,9 +464,9 @@ if(SHOP.owned.includes('poison')){SHOP.owned=SHOP.owned.filter(k=>k!=='poison');
 const freeStars=()=>Math.max(0,totalStars()-SHOP.spent);
 
 const PERKS={
-  gold:{name:'Skattkistan',icon:'💰',max:4,desc:l=>`+${l*25} startguld`},
-  dmg:{name:'Smedjan',icon:'⚒️',max:5,desc:l=>`+${l*5}% skada för alla torn`},
-  meteor:{name:'Stjärnfall',icon:'☄️',max:3,desc:l=>`+${l*40}% meteorskada`},
+  gold:{name:'Skattkistan',icon:'💰',max:4,desc:l=>`+${l*40} startguld`},
+  dmg:{name:'Härdat stål',icon:'⚒️',max:5,desc:l=>`+${l*5}% skada för alla torn`},
+  meteor:{name:'Stjärnfall',icon:'☄️',max:3,desc:l=>`+${l*50}% meteorskada, +${l*10}% radie`},
 };
 let PERK={crowns:0,lv:{}};try{Object.assign(PERK,JSON.parse(localStorage.getItem('borgenPerks')||'{}'));}catch(e){}
 const savePerk=()=>localStorage.setItem('borgenPerks',JSON.stringify(PERK));
@@ -484,7 +484,7 @@ const lit=(x,y)=>(x-4)**2+(y-13)**2<=6.5||towers.some(o=>o.type==='torch'&&(o.x-
 // gold sinks during a run: castle upgrades (rest of the run) and a fourth "Mästare" tower level
 let CS={dmg:0,rng:0},selCastle=false,lifeBuys=0;
 const MASTER={arrow:260,cannon:420,frost:320,tesla:520,glue:460,ballista:560,mine:450};
-const CUP={dmg:{icon:'⚔️',name:'Smedja',max:5,txt:'+10% skada för alla torn',cost:n=>Math.round(300*Math.pow(1.5,n))},
+const CUP={dmg:{icon:'⚔️',name:'Smedja',max:5,txt:'+10% skada för alla torn',cost:n=>Math.round(200*Math.pow(1.5,n))},
   rng:{icon:'🎯',name:'Vakttorn',max:5,txt:'+8% räckvidd för alla torn',cost:n=>Math.round(250*Math.pow(1.5,n))},
   life:{icon:'❤️',name:'Murbruk',max:99,txt:'laga borgen: +1 liv',cost:n=>500+250*n}};
 
@@ -499,7 +499,7 @@ let bestAtStart=0,lastBoss=null,VOL=(()=>{try{const v=JSON.parse(localStorage.ge
 function newGame(m,isDemo){
   if(!isDemo){demo=false;document.body.classList.remove('demo');}
   towers=[];enemies=[];setupMap(m);
-  CS={dmg:0,rng:0};selCastle=false;lifeBuys=0;gold=DIFF.start+25*pl('gold');lives=startLives=DIFF.lives+3*pl('lives');wave=0;phase=0;cleared=0;awarded=0;upcoming=null;projs=[];fx=[];parts=[];floats=[];puddles=[];
+  CS={dmg:0,rng:0};selCastle=false;lifeBuys=0;gold=DIFF.start+40*pl('gold');lives=startLives=DIFF.lives+3*pl('lives');wave=0;phase=0;cleared=0;awarded=0;upcoming=null;projs=[];fx=[];parts=[];floats=[];puddles=[];
   spawnQ=[];spawnT=0;waveActive=false;nextIn=null;endless=false;selTile=null;selTower=null;pending=null;
   meteorCD=0;meteorMode=false;gtime=0;shake=0;kills=0;spawnSide=0;panelSig='';
   for(const[type,x,y]of M.ruins||[])towers.push({type,x,y,lv:0,ruin:true,cd:0,ang:-Math.PI/2,recoil:0,flash:0,frozen:0,spent:0,mode:'first'});
@@ -740,7 +740,7 @@ function heroStats(h=hero){const lv=h.lv,w=heroScale();
 const HAB={ // hero abilities, WC3 style: a skill point per level; rank n needs hero level 2n-1, the ultimate level 10
   shout:{i:'horn',n:'Stridsrop',max:3,mp:40,cd:()=>10},wall:{i:'tshield',n:'Sköldmur',max:3,mp:50,cd:()=>14},
   whirl:{i:'whirl',n:'Virvel',max:3,mp:35,cd:r=>r>=3?5:7},cav:{i:'shoe',n:'Kavalleri',max:1,ult:true,mp:150,cd:()=>60},tele:{i:'tele',n:'Teleport',max:0,mp:25,cd:()=>10},
-  bless:{i:'bless',n:'Välsignelse',max:3,mp:45,cd:()=>15},smite:{i:'hfire',aim:true,n:'Helig eld',max:3,mp:40,cd:()=>8},pray:{i:'pray',n:'Bön',max:3,mp:60,cd:()=>40},judge:{i:'sun',n:'Himlens dom',max:1,ult:true,mp:150,cd:()=>60},
+  bless:{i:'bless',n:'Välsignelse',max:3,mp:45,cd:()=>15},smite:{i:'hfire',aim:true,n:'Helig eld',max:3,mp:40,cd:()=>8},pray:{i:'pray',n:'Bön',max:3,mp:60,cd:()=>60},judge:{i:'sun',n:'Himlens dom',max:1,ult:true,mp:150,cd:()=>60},
   volley:{i:'volley',n:'Salva',max:3,mp:40,cd:()=>12},rain:{i:'rain',aim:true,n:'Pilregn',max:3,mp:45,cd:()=>10},snare:{i:'net',n:'Snärja',max:3,mp:35,cd:()=>12},storm:{i:'storm',n:'Pilstorm',max:1,ult:true,mp:150,cd:()=>60}};
 const HDESC={'shout': 'Bedövar alla fiender runt riddaren i 1,5 / 2 / 2,5 s.',
   'wall': 'Riddaren stoppar 3 / 5 / 8 fiender i 3 / 4 / 5 s. Nivå 3 skadar dem också.',
@@ -749,7 +749,7 @@ const HDESC={'shout': 'Bedövar alla fiender runt riddaren i 1,5 / 2 / 2,5 s.',
   'tele': 'Flytta hjälten direkt till valfri plats.',
   'bless': 'Torn nära prästen skjuter 30 / 45 / 60 % snabbare i 5 / 6 / 7 s.',
   'smite': 'Välj en plats. Helig eld där: 3× / 4× / 5× skada och saktar ner dem.',
-  'pray': 'Ger borgen tillbaka 1 / 2 / 3 liv och läker prästen.',
+  'pray': 'Ger borgen tillbaka 1 / 1 / 2 liv och läker prästen.',
   'judge': 'Alla fiender på kartan tar 6× skada och bedövas en stund.',
   'volley': 'Skjuter mot 2 / 3 / 4 mål samtidigt i 4 / 5 / 6 s.',
   'rain': 'Välj en plats. Pilar regnar där i 2 s.',
@@ -784,7 +784,7 @@ function heroAbility(k,ax,ay){const h=hero,A=HAB[k],r=h&&h.sk[k]||0;if(!h||h.dea
   if(k==='smite'){const cx=ax,cy=ay,R=1.4;
     for(const e of enemies)if(!e.dead&&!e.fly&&(e.pos.x-cx)**2+(e.pos.y-cy)**2<R*R){damage(e,S.dmg*(r+2),'hero');if(!e.dead){e.slowA=Math.max(gtime<e.slowT?e.slowA:0,.4);e.slowT=gtime+2;}}
     fx.push({k:'ring',x:cx,y:cy,r:R,t:0,dur:.5,c:'255,170,60'});burst(cx,cy,'#ffb347',22,3.5);burst(cx,cy,'#fff1b8',10,2);shake=Math.max(shake,4);sfx('boom');}
-  if(k==='pray'){const n=Math.min(r,Math.max(0,startLives-lives));lives+=n;h.hp=h.max;
+  if(k==='pray'){const n=Math.min([1,1,2][r-1],Math.max(0,startLives-lives));lives+=n;h.hp=h.max;
     float(h.x,h.y-.8,n?'Bön! +'+n+' ❤️':'Bön!','#ff9ac1',.45,1.3);fx.push({k:'ring',x:h.x,y:h.y,r:1,t:0,dur:.6,c:'255,154,193'});if(n)burst(4.5,ROWS-.8,'#ff6b8a',20,3);sfx('up');}
   if(k==='judge'){for(const e of enemies){if(e.dead)continue;damage(e,S.dmg*6,'hero');if(!e.dead)e.stun=Math.max(e.stun,gtime+(e.boss?.5:1));
       fx.push({k:'ring',x:e.pos.x,y:e.pos.y,r:.7,t:0,dur:.5,c:'255,240,180'});burst(e.pos.x,e.pos.y,'#fff1b8',6,2.5);}
@@ -1033,7 +1033,7 @@ function update(dt){
   }
   for(let i=puddles.length-1;i>=0;i--){puddles[i].t+=dt;if(puddles[i].t>puddles[i].dur)puddles.splice(i,1);}
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;
-    if(f.k==='meteor'&&!f.hit&&f.t>=f.dur){f.hit=true;explode(f.x,f.y,2.1,f.dmg,true);shake=14;vib([40,30,80]);}
+    if(f.k==='meteor'&&!f.hit&&f.t>=f.dur){f.hit=true;explode(f.x,f.y,2.1*(1+.1*pl('meteor')),f.dmg,true);shake=14;vib([40,30,80]);}
     if(f.k==='warn'&&!f.hit&&f.t>=f.dur){f.hit=true;if(!f.boss.dead)freezeNear(f.boss);}
     if(f.t>=f.dur)fx.splice(i,1);}
   enemies=enemies.filter(e=>!e.dead);
@@ -1681,7 +1681,7 @@ function tapAt(e){
   const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;
   if(meteorMode){
     if(bx<0||by<0||bx>COLS||by>ROWS)return;
-    meteorMode=false;meteorCD=1e9;/* one meteor per round */fx.push({k:'meteor',x:bx,y:by,t:0,dur:.55,dmg:500*(1+.4*pl('meteor'))*Math.pow(hpMul(Math.max(1,wave)),.85)});
+    meteorMode=false;meteorCD=1e9;/* one meteor per round */fx.push({k:'meteor',x:bx,y:by,t:0,dur:.55,dmg:500*(1+.5*pl('meteor'))*Math.pow(hpMul(Math.max(1,wave)),.85)});
     updUI();return;
   }
   if(hero&&!hero.dead&&!heroTele&&(bx-hero.x)**2+(by-hero.y+.12)**2<.3){heroSel=!heroSel;selTile=selTower=pending=null;selCastle=false;vib(5);updUI();return;}
