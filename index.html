@@ -703,7 +703,7 @@ function shieldBreak(e){
 }
 
 /* ================= hero: a knight the player places; he guards a spot, holds enemies and levels up ================= */
-const HERO_COST=175,HERO_MAX=10,heroNeed=lv=>25+20*lv,HERO_HOME={x:4.5,y:12.15};
+const HERO_COST=300,HERO_MAX=10,heroNeed=lv=>25+20*lv,HERO_HOME={x:4.5,y:12.15};
 function heroNew(){return{x:HERO_HOME.x,y:HERO_HOME.y,px:HERO_HOME.x,py:HERO_HOME.y,hp:140,max:140,lv:1,xp:0,cd:0,dead:0,ang:0,swing:0,face:1,held:[],calm:0,moving:false};}
 const heroScale=()=>Math.pow(hpMul(Math.max(1,wave))*diffHp()*(M.hp||1),.55);
 function heroStats(h=hero){const lv=h.lv,w=heroScale();
