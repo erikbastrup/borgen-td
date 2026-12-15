@@ -730,8 +730,8 @@ function waveText(){const u=peekWave(),c={};let boss=0;
     return`<b>Nästa:</b> `+parts.join(' · ');}
   // short version: only what you need to prepare for. Tap for the whole list
   const n=u.q.length,parts=[`${n} fiender`],nw=Object.keys(c).filter(k=>!seenTypes.has(k)&&k!=='mini'&&k!=='slime'&&(wave===0||seenTypes.size));
-  if(c.bat)parts.push(`${EI.bat} ${c.bat} flygare`);
-  if(nw.length)parts.push('Ny: '+nw.map(k=>`${EI[k]} ${EN[k][0]}`).join(', '));
+  if(c.bat)parts.push(`${EI.bat} ${c.bat}`);
+  if(nw.length)parts.push('Ny: '+(nw.length>1?nw.map(k=>EI[k]).join(' '):`${EI[nw[0]]} ${EN[nw[0]][0]}`)); // several new types: icons only, keeps the line short
   if(B)parts.push(B);
   if(MP&&MP.playing&&MP.other)parts.push(`<span style="color:#f3e3bf">${esc(String(MP.other).split(' ')[0])} ❤️ ${MP.opp&&MP.opp.l!=null?MP.opp.l:'?'}</span>`);
   return`<b>Nästa:</b> `+parts.join(' · ');}
@@ -2000,7 +2000,7 @@ const HELP=()=>hdr('Så spelar du')+`<div class="hcards">
 <div class="hcard">${IC('star')}<b>Uppgradera</b>${TAP()} på ett torn. På tre stjärnor väljer du inriktning.</div>
 <div class="hcard">${IC('shield')}<b>Borgen</b>${TAP()} på borgen. Där stärker du alla torn och lagar muren.</div>
 <div class="hcard">${IC('swords')}<b>Vågor</b>Klara ${VICTORY_WAVE} vågor. Var femte våg kommer en boss. ${TAP()} på vågtexten för att se alla fiender.</div>
-<div class="hcard">${IC('bow')}<b>Hjälte</b>${TAP()} på hjälten och sedan dit den ska gå. ${DBL()} på en ruta för att bygga där.</div>
+<div class="hcard">${IC('bow')}<b>Hjälte</b>Köp en vid skölden på borgen. ${TAP()} på hjälten och sedan dit den ska gå. ${DBL()} på en ruta för att bygga där.</div>
 <div class="hcard">${IC('coin')}<b>Starta tidigt</b>Ju tidigare du startar vågen, desto mer bonusguld.</div>
 <div class="hcard">${IC('undo')}<b>Ångra</b>Sälj det du nyss byggt och få tillbaka allt.</div>
 <div class="hcard">${IC('wall')}<b>Labyrinter</b>Bygg murar. Den gula linjen visar fiendernas väg.</div>
