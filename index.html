@@ -2201,6 +2201,11 @@ function mpConnect(then){
     else if(MP&&MP.token&&!MP.playing)mpReconnect(); // lobby: e.g. the phone switched to WhatsApp to share the code
     else if(ov.querySelector('.mplobby'))mpError('Anslutningen bröts. Försök igen');};
 }
+const LOBBY_KEY='borgenLobby',lobbySave=()=>{try{if(MP&&MP.token&&!MP.playing)sessionStorage.setItem(LOBBY_KEY,JSON.stringify({code:MP.code,token:MP.token,t:Date.now()}));else sessionStorage.removeItem(LOBBY_KEY);}catch(e){}};
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{ // back from another app: the old socket may be dead without knowing it, so take the seat again
+  if(document.hidden){hiddenAt=Date.now();if(MP&&MP.token&&!MP.playing)lobbySave();return;}
+  if(MP&&MP.token&&!MP.playing&&Date.now()-hiddenAt>2000){const c=mpConn;mpConn=null;if(c)try{c.close();}catch(e){}MP.retry=0;mpReconnect();}});
 function mpReconnect(){ // take the same seat again once the page is visible
   const go=()=>{if(!MP||mpConn)return;MP.retry=(MP.retry||0)+1;if(MP.retry>8){MP=null;return mpMenu('Anslutningen bröts. Försök igen');}
     const{code,token}=MP;mpConnect(()=>mpSend({t:'rejoin',code,token}));};
@@ -2251,13 +2256,13 @@ async function mpShare(){if(!MP)return;const url=JOIN_BASE+MP.code,text=`⚔️ 
   if(navigator.share){try{await navigator.share({title:'Borgen TD',text,url});note('✔ Inbjudan skickad – väntar på din vän');return;}catch(e){if(e&&e.name==='AbortError')return;}}
   try{await navigator.clipboard.writeText(text+' '+url);note('✔ Länken är kopierad – klistra in den i WhatsApp');}catch(e){}
   window.open('https://wa.me/?text='+encodeURIComponent(text+' '+url),'_blank');}
-function mpLeave(){mpSend({t:'leave'});if(mpConn){const c=mpConn;mpConn=null;try{c.close();}catch(e){}}MP=null;mpHide();}
+function mpLeave(){try{sessionStorage.removeItem(LOBBY_KEY);}catch(e){}mpSend({t:'leave'});if(mpConn){const c=mpConn;mpConn=null;try{c.close();}catch(e){}}MP=null;mpHide();}
 function mpMsg(m){
   const keep=MP&&MP.code===m.code?MP.msgs:[]; // a rejoin keeps the chat
-  if(m.t==='room'){MP={code:m.code,host:true,other:MP&&MP.code===m.code?MP.other:null,msgs:keep,unread:0,token:m.token};mpHostScreen();}
+  if(m.t==='room'){MP={code:m.code,host:true,other:MP&&MP.code===m.code?MP.other:null,msgs:keep,unread:0,token:m.token};lobbySave();mpHostScreen();}
   else if(m.t==='guest'){if(!MP)return;const again=MP.other===m.name;MP.other=m.name;if(!again){mpChatAdd('','🤝 '+m.name+' anslöt');sfx('build');}if(!MP.playing)mpHostScreen();}
-  else if(m.t==='joined'){MP={code:m.code,host:false,other:m.other,msgs:keep,unread:0,token:m.token};mpGuestScreen();}
-  else if(m.t==='error'){MP=null;mpMenu(m.msg);}
+  else if(m.t==='joined'){MP={code:m.code,host:false,other:m.other,msgs:keep,unread:0,token:m.token};lobbySave();mpGuestScreen();}
+  else if(m.t==='error'){MP=null;lobbySave();mpMenu(m.msg);}
   else if(m.t==='left'){if(!MP)return;const o=MP.other;MP.other=null;
     if(MP.playing&&state==='play')mpEnd(true,o+' lämnade spelet');else if(MP.host)mpHostScreen();else{mpLeave();mpMenu(o+' lämnade spelet');}}
   else if(!MP)return;
@@ -2271,7 +2276,7 @@ function mpMsg(m){
   else if(m.t==='chat'){mpChatAdd(m.from,m.text);if($('chatp').style.display!=='block'){MP.unread++;toast(`💬 <b>${esc(m.from)}:</b> ${esc(m.text)}`);}else renderChat();sfx('coin');}
   else if(m.t==='dead'){if(MP.playing&&state==='play')mpEnd(true,m.quit?MP.other+' gav upp':gen(MP.other)+' borg föll på våg '+m.w);}
 }
-function mpBegin(mapId,diffId,seed){
+function mpBegin(mapId,diffId,seed){try{sessionStorage.removeItem(LOBBY_KEY);}catch(e){}
   const keepDiff=DIFF;MP.seed=seed;MP.playing=true;MP.inQ=[];MP.inT=0;MP.income=0;MP.opp=null;MP.oppAt=performance.now();MP.sendT=0;MP.waveAt=0;MP.towSig='';
   DIFF=DIFFS.find(d=>d.id===diffId)||DIFFS[0];newGame(MAPS.find(m=>m.id===mapId)||MAPS[0]);MP.keepDiff=keepDiff;
   endless=true;speed=1;state='play';hideOv();if(MP.host){nextIn=15;mpSend({t:'next',in:15});}mpShow();updUI();
@@ -2418,6 +2423,8 @@ function frame(now){
   draw();if(MP&&MP.playing)mpDrawOpp();
 }
 newGame(MAPS[0]);showOv(MENU());requestAnimationFrame(frame);
+(()=>{try{const L=JSON.parse(sessionStorage.getItem(LOBBY_KEY)||'null'); // the phone reloaded the page while we waited in a lobby: go back in
+  if(L&&Date.now()-L.t<170e3){MP={code:L.code,token:L.token,msgs:[],unread:0};mpReconnect();}else sessionStorage.removeItem(LOBBY_KEY);}catch(e){}})();
 (()=>{const q=new URLSearchParams(location.search),c=(q.get('join')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);if(c.length!==4)return;
   q.delete('join');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''));
   mpMenu();const ci=$('mpcode');if(ci)ci.value=c;
