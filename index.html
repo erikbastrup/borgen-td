@@ -119,14 +119,15 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 .chip{display:inline-block;white-space:nowrap;margin:3px 8px 0 0}.chip i{font-style:normal;color:#1f7a2e;font-weight:900}.pflag{font-size:11.5px;opacity:.75;margin-top:2px}
 #wave{position:relative;padding-bottom:9px}.wbar{position:absolute;left:10px;right:10px;bottom:3px;height:4px;border-radius:2px;background:rgba(0,0,0,.45)}
 .wbar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:linear-gradient(90deg,#d39a35,#ffe08a)}.wbar b{position:absolute;top:-2px;width:3px;height:8px;margin-left:-1px;background:#ef476f;border-radius:1px}
-.hero{width:240px;height:122px;margin-bottom:-14px;position:relative}.hero svg{width:100%;height:100%;overflow:visible}
+.hero{width:240px;height:122px;margin-bottom:-4px;position:relative}.hero svg{width:100%;height:100%;overflow:visible}
 .flag{transform-box:fill-box;transform-origin:left center;animation:flap 1.6s ease-in-out infinite}@keyframes flap{50%{transform:skewY(7deg) scaleX(.9)}}
 .flame{transform-box:fill-box;transform-origin:center bottom;animation:flick .25s ease-in-out infinite alternate}@keyframes flick{to{transform:scale(.8,1.15);opacity:.8}}
 .glow{animation:glow .4s ease-in-out infinite alternate}@keyframes glow{to{opacity:.55}}
-.banner{position:relative;padding:10px 34px 24px;background:linear-gradient(#9a2a22,#5e120e);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);
-  box-shadow:inset 0 0 0 3px #d39a35;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
-.banner::before{content:'';position:absolute;inset:5px 5px 14px;border:1.5px solid rgba(255,214,120,.55);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
-.banner h1{font-size:42px;margin:0}.bsub{font-family:Cinzel,Georgia,serif;color:#ffd98a;letter-spacing:4px;font-size:12px;font-weight:700;margin-top:2px}
+.banner{position:relative;padding:0 0 4px;z-index:1}
+.banner h1{font-size:56px;margin:0;letter-spacing:3px;background:linear-gradient(#fff6d0,#ffd166 48%,#c07a22);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 #4a2a0c) drop-shadow(0 5px 10px rgba(0,0,0,.85))}
+.bsub{display:flex;align-items:center;justify-content:center;gap:10px;font-family:Cinzel,Georgia,serif;color:#ffd98a;letter-spacing:4px;font-size:12px;font-weight:700;margin-top:-2px;text-shadow:0 2px 4px #000}
+.bsub::before,.bsub::after{content:'';width:34px;height:1.5px;background:linear-gradient(90deg,rgba(255,209,102,0),#ffd166)}.bsub::after{transform:scaleX(-1)}
 .tag{font-family:Cinzel,Georgia,serif;color:#f6d77a;font-size:16px;font-weight:700;margin:16px 0 18px;text-shadow:0 2px 4px #000}
 .duo{display:flex;gap:10px;margin-top:16px;width:100%;max-width:330px}
 .sq{flex:1;padding:12px 6px;border-radius:12px;border:2px solid #8a6331;background:linear-gradient(rgba(90,60,30,.85),rgba(50,32,18,.9));color:#f3e3bf;font-weight:700;font-size:13.5px;line-height:1.3;box-shadow:0 4px 0 rgba(0,0,0,.4)}
@@ -173,6 +174,12 @@ a.back{color:#f3e3bf;opacity:.65;font-size:14px;text-decoration:none;margin-top:
 .play .ic{width:26px;height:26px}
 .overlay.live{background:radial-gradient(ellipse at 50% 35%,rgba(21,16,11,.25),rgba(21,16,11,.82) 75%),linear-gradient(rgba(21,16,11,.45),rgba(21,16,11,.78))}
 .overlay.scr{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 10px)}
+body.desk #panel{right:auto;width:380px;padding:12px 12px 12px;border-radius:14px;border:1px solid #8a6331;
+  background:linear-gradient(rgba(48,32,19,.96),rgba(26,17,10,.96));box-shadow:0 10px 30px rgba(0,0,0,.6)}
+body.desk #top{right:auto}
+body.desk .brow{counter-reset:tw}body.desk .tw[data-build]{position:relative;counter-increment:tw}
+body.desk .tw[data-build]::after{content:counter(tw);position:absolute;top:2px;left:5px;font-size:10px;font-weight:800;opacity:.55}
+.tw:hover,.ctl:hover,.act:hover:not(:disabled){filter:brightness(1.12)}
 body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 .hdr{position:relative;width:100%;max-width:400px;display:flex;align-items:center;justify-content:center;min-height:50px;margin-bottom:12px;flex:none}
 .hdr h2{font-size:25px;margin:0}
@@ -472,12 +479,28 @@ function newGame(m,isDemo){
 /* ================= layout & static map ================= */
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 function circ(c,x,y,r){c.beginPath();c.arc(x,y,r,0,TAU);c.fill();}
+const deskQ=matchMedia('(hover:hover) and (pointer:fine) and (min-width:900px) and (min-height:560px)');
+const isDesk=()=>document.body.classList.contains('desk');
+const TAP=()=>isDesk()?'Klicka':'Tryck';
 function layout(){
   dpr=Math.min(window.devicePixelRatio||1,3);W=innerWidth;H=innerHeight;
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
-  const top=$('top').getBoundingClientRect().bottom+6,bot=$('panel').getBoundingClientRect().top+4;
-  cell=Math.max(16,Math.floor(Math.min((W-10)/COLS,(bot-top)/ROWS)));
-  popSig='';ox=Math.round((W-COLS*cell)/2);oy=Math.round(top+Math.max(0,(bot-top-ROWS*cell)/2));
+  document.body.classList.toggle('desk',deskQ.matches);
+  const tp=$('top').style,pn=$('panel').style;
+  if(isDesk()){ // computer: board as tall as the screen allows, controls in a column to the right
+    const PW=380,G=20,side=demo?0:PW+G,top=$('top').getBoundingClientRect().height+10,bot=H-14;
+    cell=Math.max(16,Math.floor(Math.min((W-side-40)/COLS,(bot-top)/ROWS)));
+    const bw=COLS*cell,bh=ROWS*cell,gw=bw+side;
+    ox=Math.round((W-gw)/2);oy=Math.round(top+Math.max(0,(bot-top-bh)/2));
+    tp.left=(ox-10)+'px';tp.width=(gw+20)+'px';
+    pn.left=(ox+bw+G)+'px';pn.bottom=Math.max(14,H-oy-bh)+'px';
+  }else{
+    tp.left=tp.width=pn.left=pn.bottom='';
+    const top=$('top').getBoundingClientRect().bottom+6,bot=$('panel').getBoundingClientRect().top+4;
+    cell=Math.max(16,Math.floor(Math.min((W-10)/COLS,(bot-top)/ROWS)));
+    ox=Math.round((W-COLS*cell)/2);oy=Math.round(top+Math.max(0,(bot-top-ROWS*cell)/2));
+  }
+  popSig='';
   buildMap();
 }
 const TH={
@@ -493,6 +516,12 @@ function buildMap(){
   const g=m.createRadialGradient(W/2,H*.4,0,W/2,H*.4,Math.max(W,H)*.8);g.addColorStop(0,th.bg[0]);g.addColorStop(1,th.bg[1]);
   m.fillStyle=g;m.fillRect(0,0,W,H);
   const bw=COLS*cell,bh=ROWS*cell,R=seeded(42);
+  if(isDesk()){ // big screens: the land continues dimly around the board instead of empty black
+    const R2=seeded(7),x0=ox-Math.ceil(ox/cell)*cell,y0=oy-Math.ceil(oy/cell)*cell;
+    for(let y=y0;y<H;y+=cell)for(let x=x0;x<W;x+=cell){const v=(Math.round((x-ox)/cell)+Math.round((y-oy)/cell))%2?0:6,n=R2()*8;
+      m.fillStyle=`rgb(${(th.t[0]+v+n)*.42|0},${(th.t[1]+v+n)*.42|0},${(th.t[2]+v+n)*.42|0})`;m.fillRect(x,y,cell+1,cell+1);}
+    const vg=m.createRadialGradient(ox+bw/2,oy+bh/2,Math.min(bw,bh)*.5,ox+bw/2,oy+bh/2,Math.max(W,H)*.75);
+    vg.addColorStop(0,'rgba(0,0,0,.15)');vg.addColorStop(1,'rgba(0,0,0,.85)');m.fillStyle=vg;m.fillRect(0,0,W,H);}
   m.save();m.translate(ox,oy);
   m.shadowColor='rgba(0,0,0,.6)';m.shadowBlur=24;rr(m,0,0,bw,bh,12);m.fillStyle='#000';m.fill();m.shadowBlur=0;
   rr(m,0,0,bw,bh,12);m.clip();
@@ -919,6 +948,11 @@ function draw(){
     ctx.setLineDash([]);ctx.lineDashOffset=0;}
   if(selTile){const x=selTile.x*cell,y=selTile.y*cell;ctx.fillStyle='rgba(255,255,255,.15)';rr(ctx,x+2,y+2,cell-4,cell-4,8);ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
+  if(hover&&state==='play'&&!meteorMode&&!selTile){const tw=towers.find(o=>o.x===hover.x&&o.y===hover.y);
+    if(tw&&tw!==selTower&&!DECO(tw.type)&&tw.type!=='mine'&&!tw.ruin){const L=LV(tw);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.2;ctx.setLineDash([4,5]);
+      ctx.beginPath();ctx.arc((tw.x+.5)*cell,(tw.y+.5)*cell,L.range*cell,0,TAU);ctx.stroke();ctx.setLineDash([]);}
+    else if(!tw&&!NOBUILD.has(hover.x+','+hover.y)){ctx.fillStyle='rgba(255,255,255,.08)';rr(ctx,hover.x*cell+2,hover.y*cell+2,cell-4,cell-4,8);ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1.5;ctx.stroke();}}
   const rangeT=selTower||(selTile&&pending?{type:pending,x:selTile.x,y:selTile.y,lv:0}:null);
   if(rangeT&&rangeT.type!=='mine'&&!DECO(rangeT.type)&&!rangeT.ruin){const L=LV(rangeT);
     ctx.fillStyle='rgba(255,255,255,.08)';ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);
@@ -1269,8 +1303,30 @@ function renderPop(){
   placePop(t.x,t.y);
 }
 
+let hover=null,lastBuilt=null;
+const isCastleTile=(x,y)=>y===ROWS-1&&x>=3&&x<=5;
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const x=Math.floor((e.clientX-ox)/cell),y=Math.floor((e.clientY-oy)/cell);
+  hover=state==='play'&&x>=0&&y>=0&&x<COLS&&y<ROWS?{x,y}:null;
+  cv.style.cursor=hover&&(meteorMode||!NOBUILD.has(x+','+y)||towers.some(o=>o.x===x&&o.y===y)||isCastleTile(x,y))?'pointer':'';});
+cv.addEventListener('pointerleave',()=>{hover=null;});
+function cancelSel(){const had=selTile||selTower||selCastle||meteorMode||pending;selTile=selTower=pending=null;selCastle=false;meteorMode=false;updUI();return had;}
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(state==='play')cancelSel();});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  const k=e.key.toLowerCase(),q=s=>[...document.querySelectorAll(s)].find(b=>!b.disabled&&b.offsetParent);
+  if(k==='escape'){if(state==='play'){if(!cancelSel())pause();}else if(state==='pause')resume();return;}
+  if(state!=='play'||e.altKey||e.metaKey)return;
+  if(e.ctrlKey){if(k==='z'&&lastBuilt&&towers.includes(lastBuilt)&&refund(lastBuilt)>=lastBuilt.spent){e.preventDefault();
+    selTower=lastBuilt;selTile=null;selCastle=false;const b=document.createElement('button');b.dataset.act='sell';panelClick({target:b});lastBuilt=null;}return;}
+  let b=null;
+  if(/^[1-9]$/.test(k))b=document.querySelectorAll('#ctx [data-build]')[+k-1];
+  else if(k===' ')b=q('#go');else if(k==='f'&&!MP)b=q('#spd');else if(k==='m')b=q('#meteor');
+  else if(k==='u')b=q('#pop [data-act=up],#ctx [data-act=up],#pop [data-act=master],#ctx [data-act=master]');
+  else if(k==='s')b=q('#pop [data-act=sell],#ctx [data-act=sell]');
+  if(b){e.preventDefault();b.click();}
+});
 cv.addEventListener('pointerdown',e=>{
-  if(state!=='play')return;initAudio();
+  if(state!=='play'||e.button===2)return;initAudio();
   const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;
   if(meteorMode){
     if(bx<0||by<0||bx>COLS||by>ROWS)return;
@@ -1296,7 +1352,7 @@ function build(){
   const k=pending,d=T[k];if(!selTile||!k)return;
   if(gold<d.cost||!canBuild(k,selTile)){vib(30);sfx('nope');return;}
   gold-=d.cost;const t={type:k,x:selTile.x,y:selTile.y,lv:0,cd:k==='mine'?T.mine.lv[0].every:0,ang:-Math.PI/2,recoil:0,flash:0,frozen:0,spent:d.cost,mode:'first'};addFresh(t,d.cost);
-  towers.push(t);if(M.maze)FLOW=flow();
+  towers.push(t);lastBuilt=t;if(M.maze)FLOW=flow();
   if(k==='wall'){selTower=null;/* keep wall mode active for fast maze building */selTile=null;}
   else{selTile=null;selTower=t;pending=null;}
   burst(t.x+.5,t.y+.5,'#e8e0c8',14,2.5);sfx('build');vib(15);
@@ -1365,14 +1421,14 @@ const MENU=()=>`<button class="corner l" data-a="help" aria-label="Hur spelar ma
 ${installEvt&&!standalone()?'<button class="lnk" data-a="install">Installera som app</button>':''}<a class="back" href="https://erikbastrup.github.io/">← Alla spel</a>`;
 const hdr=(title,back='menu',right='')=>`<div class="hdr"><button class="rb" data-a="${back}" aria-label="Tillbaka">${IC('back')}</button><h2>${title}</h2><div class="cnt">${right}</div></div>`;
 const HELP=()=>hdr('Så spelar du')+`<div class="hcards">
-<div class="hcard">${IC('tower')}<b>Bygg</b>Tryck på gräset och välj ett torn.</div>
-<div class="hcard">${IC('star')}<b>Uppgradera</b>Tryck på ett torn. På tre stjärnor väljer du inriktning.</div>
-<div class="hcard">${IC('shield')}<b>Borgen</b>Tryck på borgen. Där stärker du alla torn och lagar muren.</div>
+<div class="hcard">${IC('tower')}<b>Bygg</b>${TAP()} på gräset och välj ett torn.</div>
+<div class="hcard">${IC('star')}<b>Uppgradera</b>${TAP()} på ett torn. På tre stjärnor väljer du inriktning.</div>
+<div class="hcard">${IC('shield')}<b>Borgen</b>${TAP()} på borgen. Där stärker du alla torn och lagar muren.</div>
 <div class="hcard">${IC('swords')}<b>Vågor</b>Klara ${VICTORY_WAVE} vågor. Var femte våg kommer en boss.</div>
 <div class="hcard">${IC('coin')}<b>Starta tidigt</b>Ju tidigare du startar vågen, desto mer bonusguld.</div>
 <div class="hcard">${IC('undo')}<b>Ångra</b>Sälj det du nyss byggt och få tillbaka allt.</div>
 <div class="hcard">${IC('wall')}<b>Labyrinter</b>Bygg murar. Den gula linjen visar fiendernas väg.</div>
-<div class="hcard">${IC('crown')}<b>Belöningar</b>Stjärnor låser upp kartor och torn. Kronor köper uppgraderingar.</div></div>`;
+<div class="hcard">${IC('crown')}<b>Belöningar</b>Stjärnor låser upp kartor och torn. Kronor köper uppgraderingar.</div>${isDesk()?`<div class="hcard" style="grid-column:1/-1">${IC('gear')}<b>Tangenter</b>1–9 torn · mellanslag våg · F fart · M meteor · U uppgradera · S sälj · Esc avbryt · Ctrl+Z ångra</div>`:''}</div>`;
 function showOv(h,top){const live=state==='menu'||state==='maps';if(live)startDemo();
   $('toast').style.display='none';ov.className='overlay'+(live?' live':'')+(top?' scr':'');ov.innerHTML=h;ov.scrollTop=0;}
 function hideOv(){ov.classList.add('hidden');}
@@ -1679,7 +1735,7 @@ addEventListener('resize',()=>{layout();if(MP&&MP.playing)mpLayout();});
 
 // behind the menus: a calm demo of Ängen with a few towers holding off goblins
 function startDemo(){if(demo)return;
-  const kd=DIFF;DIFF=DIFFS[0];newGame(MAPS[0],true);DIFF=kd;demo=true;document.body.classList.add('demo');endless=true;lives=startLives=1e6;
+  const kd=DIFF;DIFF=DIFFS[0];newGame(MAPS[0],true);DIFF=kd;demo=true;document.body.classList.add('demo');layout();endless=true;lives=startLives=1e6;
   const plan=[['arrow',2],['cannon',1],['frost',1],['tesla',2],['arrow',1],['glue',1],['ballista',1],['cannon',2],['arrow',2],['frost',0]];let i=0;
   for(let y=2;y<ROWS-1&&i<plan.length;y+=1)for(let x=(y*5)%COLS,c=0;c<COLS&&i<plan.length;c++,x=(x+1)%COLS){const t={x,y};
     if(!canBuild(plan[i][0],t))continue;let near=false;for(const k of ON_PATH){const[a,b]=k.split(',').map(Number);if(Math.abs(a-x)+Math.abs(b-y)===1){near=true;break;}}
@@ -1688,7 +1744,7 @@ function startDemo(){if(demo)return;
 function demoTick(dt){for(const e of enemies)if(!e.dm){e.dm=1;e.hp*=7;e.max*=7;}const mp=MP;MP=null; // the lobby may hold an MP room: keep its logic out of the demo
   try{let sim=dt;while(sim>1e-6){const s=Math.min(sim,1/60);update(s);sim-=s;}}finally{MP=mp;}
   if(!spawnQ.length&&enemies.length<4){if(wave>=3)wave=0;const st=state;state='play';startWave(false);state=st;}floats.length=0;gold=0;}
-const TIPS={build:'Tryck på gräset för att bygga.',castle:'Tryck på borgen för förbättringar.'};
+const TIPS={get build(){return TAP()+' på gräset för att bygga.';},get castle(){return TAP()+' på borgen för förbättringar.';}};
 let tipsSeen=(()=>{try{return JSON.parse(localStorage.getItem('borgenTips')||'[]');}catch(e){return[];}})();
 function tip(k){if(MP||demo||tipsSeen.includes(k))return;tipsSeen.push(k);localStorage.setItem('borgenTips',JSON.stringify(tipsSeen));toast(TIPS[k],6500);}
 function tipCheck(){if(MP||state!=='play')return;
@@ -1707,7 +1763,7 @@ newGame(MAPS[0]);showOv(MENU());requestAnimationFrame(frame);
   q.delete('join');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''));
   mpMenu();const ci=$('mpcode');if(ci)ci.value=c;
   const n=myName();if(n)mpConnect(()=>mpSend({t:'join',name:n,code:c}));
-  else{const e=ov.querySelector('.mperr');if(e){e.style.color='#ffe08a';e.textContent='Skriv ditt namn och tryck "Gå med" för att gå med i spelet '+c;}const ni=$('mpname');if(ni)ni.focus();}})();
+  else{const e=ov.querySelector('.mperr');if(e){e.style.color='#ffe08a';e.textContent='Skriv ditt namn och '+TAP().toLowerCase()+' "Gå med" för att gå med i spelet '+c;}const ni=$('mpname');if(ni)ni.focus();}})();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(state==='menu'&&ov.querySelector('.banner'))showOv(MENU());});
 addEventListener('appinstalled',()=>{installEvt=null;});
 if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
