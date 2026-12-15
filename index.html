@@ -2028,7 +2028,7 @@ const API=()=>MP_URL.replace(/^ws/,'http').replace(/\/?$/,'/');
 const playerId=(()=>{let i=localStorage.getItem('borgenId');if(!i){i=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,16);localStorage.setItem('borgenId',i);}return i;})();
 function myBests(cur){const L=[];for(const m of MAPS)for(const d of DIFFS){const p=PROG[pk(m,d)];if(p&&p.best>0)L.push({map:m.id,diff:d.id,wave:p.best,cur:cur&&cur.map===m.id&&cur.diff===d.id?1:undefined});}
   if(cur&&!L.some(x=>x.cur))L.push({map:cur.map,diff:cur.diff,wave:1,cur:1});return L;}
-async function syncScores(cur){if(!myName())return null; // only players who picked a name show up on the list
+async function syncScores(cur){if(!myName()||location.protocol==='file:')return null; // only players who picked a name show up on the list
   try{const r=await fetch(API()+'scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:playerId,name:myName(),list:myBests(cur)}),keepalive:true});return r.ok?await r.json():null;}catch(e){return null;}}
 async function fetchTop(map,diff){try{const r=await fetch(API()+`top?map=${map}&diff=${diff}&id=${playerId}`);return r.ok?await r.json():null;}catch(e){return null;}}
 function boardHTML(d){if(!d)return'<div class="empty">Kunde inte nå topplistan</div>';if(!d.top.length)return'<div class="empty">Ingen har satt ett rekord här än</div>';
