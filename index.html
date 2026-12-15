@@ -177,6 +177,9 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 .mpin.code{text-transform:uppercase;letter-spacing:8px;font-family:Cinzel,Georgia,serif;font-size:26px}
 .mprow{display:flex;gap:8px;justify-content:center;width:100%;max-width:330px;margin-top:10px}.mprow .play{padding:12px 20px;font-size:18px;white-space:nowrap;flex:none}
 .mperr{color:#ff9a8a;font-weight:800;min-height:20px;margin-top:8px}
+.mpsel{display:flex;align-items:center;gap:12px;margin:6px 0 10px}.mpsel .icon{width:44px;height:44px;font-size:26px;line-height:1;padding:0 0 3px}
+.mpm{display:flex;flex-direction:column;align-items:center;gap:6px;width:150px}.mpm .thumb{width:84px;height:84px;border-radius:50%;background-size:cover;background-position:center;border:3px solid #d39a35;box-shadow:0 0 0 2px #5a4026}
+.mpm b{font-family:Cinzel,Georgia,serif;font-size:17px;color:#ffd166}
 .mpmaps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:360px;margin:8px 0}.mpmaps .diff{flex:0 0 auto;padding:8px 10px}
 #opp{position:fixed;z-index:2;display:none;border:2px solid #8a6331;border-radius:8px;background:#1a120b;box-shadow:0 4px 12px rgba(0,0,0,.6);overflow:hidden}
 #opp canvas{display:block;position:static;inset:auto}#oppt{position:absolute;left:0;right:0;bottom:0;font-size:10.5px;font-weight:800;color:#f3e3bf;background:rgba(26,17,10,.85);text-align:center;padding:1px 2px;white-space:nowrap;overflow:hidden}
@@ -707,6 +710,7 @@ function waveText(){const u=peekWave(),c={};let boss=0;
   if(c.bat)parts.push(`${EI.bat} ${c.bat} flygare`);
   if(nw.length)parts.push('Ny: '+nw.map(k=>`${EI[k]} ${EN[k][0]}`).join(', '));
   if(B)parts.push(B);
+  if(MP&&MP.playing&&MP.other)parts.push(`<span style="color:#f3e3bf">${esc(String(MP.other).split(' ')[0])} ❤️ ${MP.opp&&MP.opp.l!=null?MP.opp.l:'?'}</span>`);
   return`<b>Våg ${u.w}</b> · `+parts.join(' · ');}
 const bonusFor=secs=>Math.round(secs*(1+wave*.06));
 function startWave(manual){
@@ -2235,8 +2239,9 @@ function mpHostScreen(){
   const ready=MP&&MP.other;
   mpLobby(`<div class="mpcode">${MP.code}</div><button class="play" data-a="mpshare" style="margin:4px 0 8px;font-size:18px;padding:12px 30px">${IC('share')} Bjud in en vän</button>
   <div class="mperr" id="mpshared"></div>
-  <div class="mpmaps">${MAPS.map(m=>`<button class="diff ${mpPick.map===m.id?'on':''}" data-a="mpmap" data-id="${m.id}">${m.name}</button>`).join('')}</div>
-  <div class="mpmaps">${DIFFS.map(d=>`<button class="diff ${mpPick.diff===d.id?'on':''}" data-a="mpdiff" data-id="${d.id}">${d.name}</button>`).join('')}</div>
+  ${(()=>{const m=MAPS.find(x=>x.id===mpPick.map)||MAPS[0];return`<div class="mpsel"><button class="icon" data-a="mpmap" data-d="-1" aria-label="Förra banan">‹</button>
+    <div class="mpm"><span class="thumb" style="background-image:url(${mapThumb(m)})"></span><b>${m.name}</b></div><button class="icon" data-a="mpmap" data-d="1" aria-label="Nästa bana">›</button></div>`;})()}
+  <div class="diffs" style="margin:4px 0 12px">${DIFFS.map(d=>`<button class="diff ${mpPick.diff===d.id?'on':''}" data-a="mpdiff" data-id="${d.id}">${IC(DICO[d.id])}${d.name}</button>`).join('')}</div>
   <div class="sub" style="font-weight:800;color:${ready?'#9be08a':'#f3e3bf'}">${ready?esc(MP.other)+' är med!':'Väntar på motståndare…'}</div>
   <button class="play" data-a="mpstart" ${ready?'':'disabled style="opacity:.5"'}>Starta</button>`,'mpleave');
 }
@@ -2249,7 +2254,7 @@ function mpClick(a,b){
   if(a==='mpjoin'){const n=mpReadName();if(!n)return;const c=($('mpcode').value||'').toUpperCase().trim();if(c.length!==4){ov.querySelector('.mperr').textContent='Koden har fyra tecken';return;}
     mpConnect(()=>mpSend({t:'join',name:n,code:c,token:seatToken(c)}));return;}
   if(a==='mpshare'){mpShare();return;}
-  if(a==='mpmap'){mpPick.map=b.dataset.id;return mpHostScreen();}
+  if(a==='mpmap'){const i=MAPS.findIndex(m=>m.id===mpPick.map);mpPick.map=MAPS[(i+ +b.dataset.d+MAPS.length)%MAPS.length].id;return mpHostScreen();}
   if(a==='mpdiff'){mpPick.diff=b.dataset.id;return mpHostScreen();}
   if(a==='mpstart'){if(!MP||!MP.other)return;const seed=1+Math.floor(Math.random()*2e9);mpSend({t:'start',map:mpPick.map,diff:mpPick.diff,seed});mpBegin(mpPick.map,mpPick.diff,seed);return;}
   if(a==='mpleave'){mpLeave();return mpMenu();}
@@ -2312,7 +2317,7 @@ function mpEnd(won,why){
   if(!MP||!MP.playing)return;MP.playing=false;state=won?'won':'over';const cr=award(won&&wave>=3?5:0);
   if(won===false)mpSend({t:'dead',w:wave});
   sfx(won?'win':'over');vib(won?[60,40,120]:[100,60,200]);mpHide();
-  setTimeout(()=>showOv(`<div class="ribbon ${won?'':'lose'}">${won?'SEGER!':won===false?'FÖRLUST':'AVBRUTET'}</div><div class="sub" style="margin:6px 0 8px">${esc(why)}</div>
+  setTimeout(()=>showOv(`<div class="ribbon ${won?'':'lose'}">${won?'SEGER!':won===false?'FÖRLUST':'AVBRUTET'}</div><div class="sub" style="margin:6px 0 8px;color:#f3e3bf;opacity:1;font-weight:700">${esc(why)}</div>
     <div class="statbox"><div>Våg <b>${wave}</b></div><div>Liv <b>${lives}</b></div><div>Fiender <b>${kills}</b></div><div>Kronor <b>+${cr} ${IC('crown')}</b></div></div>
     ${MP&&MP.other&&mpConn?'<button class="play" data-a="mpagain">Spela igen</button>':''}<button class="ghost" data-a="mphome">Huvudmeny</button>`),700);
   if(MP&&MP.keepDiff)DIFF=MP.keepDiff;
@@ -2320,12 +2325,12 @@ function mpEnd(won,why){
 function toast(h,ms=3500){const t=$('toast');t.innerHTML=h;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms);}
 // opponent mini map
 const oppc=$('oppc'),octx=oppc.getContext('2d');let oppBig=false;
-function mpShow(){$('opp').style.display='block';$('chat').style.display='';mpLayout();}
+function mpShow(){$('chat').style.display='';mpLayout();} // no mini board of the opponent: it covered our own board; name and lives sit in the wave line
 function mpHide(){$('opp').style.display='none';$('chat').style.display='none';$('sendp').style.display='none';$('chatp').style.display='none';}
 function mpLayout(){const w=Math.round(oppBig?COLS*cell*.62:Math.max(64,cell*2.3)),h=Math.round(w*ROWS/COLS);
   const o=$('opp');o.style.left=(ox+COLS*cell-w-4)+'px';o.style.top=(oy+4)+'px';oppc.width=w*dpr;oppc.height=h*dpr;oppc.style.width=w+'px';oppc.style.height=h+'px';}
 $('opp').addEventListener('click',()=>{oppBig=!oppBig;mpLayout();});
-function mpDrawOpp(){
+function mpDrawOpp(){if($('opp').style.display!=='block')return;
   if(!MP||!MP.playing)return;const w=oppc.width,h=oppc.height,s=w/COLS,o=MP.opp;
   const img=mpDrawOpp.img||(mpDrawOpp.img=new Image());if(mpDrawOpp.src!==M.id){mpDrawOpp.src=M.id;img.src=mapThumb(M);}
   octx.imageSmoothingEnabled=false;if(img.complete)octx.drawImage(img,0,0,w,h);else{octx.fillStyle='#234';octx.fillRect(0,0,w,h);}
