@@ -738,7 +738,7 @@ function heroAbility(k){const h=hero,A=HAB[k],r=h&&h.sk[k]||0;if(!h||h.dead||(k!
   if(k==='shout'){const R=[1.5,1.8,2.1][r-1],T=[1.5,2,2.5][r-1];
     for(const e of enemies)if(!e.dead&&!e.fly&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<R*R)e.stun=Math.max(e.stun,gtime+(e.boss?T/2:T));
     fx.push({k:'ring',x:h.x,y:h.y,r:R,t:0,dur:.5,c:'255,209,102'});float(h.x,h.y-.8,'Stridsrop!','#ffe08a',.45);shake=Math.max(shake,5);sfx('boom');}
-  if(k==='wall'){h.wallT=gtime+[3,4,5][r-1];h.wallR=r;fx.push({k:'ring',x:h.x,y:h.y,r:.7,t:0,dur:.5,c:'160,210,255'});float(h.x,h.y-.8,'Sköldmur!','#bfe4ff',.45);sfx('up');}
+  if(k==='wall'){h.wallT=gtime+[3,4,5][r-1];h.wallB=gtime+[1,1.5,2][r-1];h.wallR=r;fx.push({k:'ring',x:h.x,y:h.y,r:.7,t:0,dur:.5,c:'160,210,255'});float(h.x,h.y-.8,'Sköldmur!','#bfe4ff',.45);sfx('up');}
   if(k==='whirl'){h.swing=.28;for(const e of enemies)if(!e.dead&&!e.fly&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<1.4*1.4)damage(e,S.dmg*(r+1),'hero');
     fx.push({k:'ring',x:h.x,y:h.y,r:1.4,t:0,dur:.35,c:'230,240,255'});burst(h.x,h.y,'#e8edf2',18,4);sfx('boom');}
   if(k==='cav'){ // riders storm out of the castle and up every road to the enemies' entry
@@ -751,7 +751,7 @@ function ridersUpdate(dt){
     const q=posAt(r.P,r.P.len-r.d);r.x=q.x+r.lane*(q.dy?1:0);r.y=q.y+r.lane*(q.dx?1:0);r.fx=-q.dx;
     for(const e of enemies){if(e.dead||e.fly||r.hit.has(e.id))continue;if((e.pos.x-r.x)**2+(e.pos.y-r.y)**2>.36)continue;r.hit.add(e.id);
       damage(e,r.dmg,'hero');if(e.dead)continue;
-      if(!e.boss){if(e.mode==='path'){e.d=Math.max(0,e.d-1.2);e.pos=posAt(e.path,e.d);}e.stun=Math.max(e.stun,gtime+.6);}
+      const kb=e.boss?.5:1.2;if(e.mode==='path'){e.d=Math.max(0,e.d-kb);e.pos=posAt(e.path,e.d);}e.stun=Math.max(e.stun,gtime+(e.boss?.3:.6));
       burst(e.pos.x,e.pos.y,'#e6d3bd',6,2);}}}
 function drawRiders(){for(const r of riders){if(r.d<0||r.x==null)continue;const s=cell,x=r.x*s,y=r.y*s,g=Math.sin(gtime*24+r.d)*s*.04;
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+s*.22,s*.34,s*.09,0,0,TAU);ctx.fill();
@@ -788,7 +788,7 @@ function heroUpdate(dt){
       for(const e of hit)damage(e,S.dmg,'hero');sfx('shot');}
   }else h.cd=Math.min(h.cd,.15);
   if(gtime<h.wallT){ // Sköldmur: he blocks the road, enemies pile up against his shield
-    const n=[3,5,8][h.wallR-1];for(const e of enemies.filter(o=>!o.dead&&!o.fly&&!o.boss&&(o.pos.x-h.x)**2+(o.pos.y-h.y)**2<S.reach*S.reach).sort((a,b)=>a.rem-b.rem)){if(h.held.length>=n)break;e.held=true;h.held.push(e);}
+    const n=[3,5,8][h.wallR-1];for(const e of enemies.filter(o=>!o.dead&&!o.fly&&(!o.boss||gtime<h.wallB)&&(o.pos.x-h.x)**2+(o.pos.y-h.y)**2<S.reach*S.reach).sort((a,b)=>a.rem-b.rem)){if(h.held.length>=n)break;e.held=true;h.held.push(e);}
     if(h.wallR>=3)for(const e of h.held)damage(e,S.dmg*.8*dt,'hero');}
   h.mp=Math.min(manaMax(h),h.mp+manaRegen(h)*dt);
   const w=heroScale();let hurt=0; // enemies only scratch him as they pass; bosses hit hard
@@ -832,6 +832,7 @@ function damage(e,dmg,kind){
   if(e.dead)return;
   if(kind!=='poison'&&e.shield>0){const mult=kind==='boom'?2:1,a=Math.min(e.shield,dmg*mult);e.shield-=a;dmg-=a/mult;
     if(e.shield<=0&&e.boss)shieldBreak(e);}
+  if(kind==='hero'&&e.boss)dmg*=1.3; // the knight is a boss slayer
   e.hp-=dmg;if(kind!=='poison'&&kind!=='burn')e.hit=.1;if(kind==='hero')e.byHero=true;
   if(e.hp<=0){e.dead=true;kill(e);}
 }
@@ -1613,7 +1614,7 @@ const CASTLE=`<svg viewBox="0 0 240 122"><defs><linearGradient id="st" x1="0" y1
 let installEvt=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const MENU=()=>`<button class="corner l" data-a="help" aria-label="Hur spelar man?">${IC('help')}</button><button class="corner r" data-a="sound" aria-label="Ljud">${IC('gear')}</button>
 <div class="hero">${CASTLE}</div><div class="banner"><h1>Borgen</h1><div class="bsub">TOWER DEFENSE</div></div>
-<div class="tag">Goblinerna kommer. Håll borgen!</div>
+<div class="tag">Trollen kommer. Håll borgen!</div>
 ${(()=>{const r=savedRun();if(!r)return'';const m=MAPS.find(x=>x.id===r.map);return`<button class="play resume" data-a="cont"><span>${IC('swords')} Fortsätt</span><small>${m.name} · våg ${r.wave+1}</small></button>`;})()}<button class="${savedRun()?'ghost':'play'}" data-a="maps">${savedRun()?'':IC('swords')+' '}${savedRun()?'Ny runda':'Spela'}</button>
 <div class="tiles"><button class="tile" data-a="mpmenu">${IC('duel')}Mot en vän<b></b></button>
 <button class="tile" data-a="perks">${IC('hammer')}Uppgradera<b>${IC('crown')} ${PERK.crowns}</b></button>
