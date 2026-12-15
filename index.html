@@ -2189,8 +2189,8 @@ async function syncScores(cur){if(!myName()||location.protocol==='file:')return 
   try{const r=await fetch(API()+'scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:playerId,name:myName(),list:myBests(cur)}),keepalive:true});return r.ok?await r.json():null;}catch(e){return null;}}
 async function fetchTop(map,diff){try{const r=await fetch(API()+`top?map=${map}&diff=${diff}&id=${playerId}`);return r.ok?await r.json():null;}catch(e){return null;}}
 function boardHTML(d){if(!d)return'<div class="empty">Kunde inte nå topplistan</div>';if(!d.top.length)return'<div class="empty">Ingen har satt ett rekord här än</div>';
-  let h=d.top.map(x=>`<div class="row ${x.me?'me':''}"><b>${x.r}</b><span>${esc(x.n)}</span><i>våg ${x.w}</i></div>`).join('');
-  if(d.me&&d.me.r>d.top.length)h+=`<div class="gap">⋯</div><div class="row me"><b>${d.me.r}</b><span>${esc(d.me.n)}</span><i>våg ${d.me.w}</i></div>`;return h;}
+  let h=d.top.map(x=>`<div class="row ${x.me?'me':''}"><b>${x.r|0}</b><span>${esc(x.n)}</span><i>våg ${x.w|0}</i></div>`).join('');
+  if(d.me&&d.me.r>d.top.length)h+=`<div class="gap">⋯</div><div class="row me"><b>${d.me.r|0}</b><span>${esc(d.me.n)}</span><i>våg ${d.me.w|0}</i></div>`;return h;}
 async function showBoard(map,diff,sync){const m=MAPS.find(x=>x.id===map);state='maps';
   const tabs=`<div class="diffs">${DIFFS.map(d=>`<button class="diff ${d.id===diff?'on':''}" data-a="lb" data-id="${map}" data-d="${d.id}">${IC(DICO[d.id])}<span>${d.name}</span></button>`).join('')}</div>`;
   const nm=myName()?'':`<div class="lbname"><input id="lbn" class="mpin" maxlength="16" placeholder="Ditt namn" autocomplete="nickname"><button class="act up" data-a="lbname" data-id="${map}" data-d="${diff}">Spara</button></div>`;
@@ -2200,7 +2200,7 @@ async function showBoard(map,diff,sync){const m=MAPS.find(x=>x.id===map);state='
 const recSync=()=>{if(!MP&&!demo&&myName())syncScores();};
 
 /* ================= multiplayer ================= */
-const MP_URL=new URLSearchParams(location.search).get('mp')||'wss://spel.bastrup.se/';
+const MP_URL=(/^(file:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href)&&new URLSearchParams(location.search).get('mp'))||'wss://spel.bastrup.se/'; // ?mp= only for local tests, a link must not point players to another server
 let MP=null,mpConn=null;
 const gen=n=>/[sxz]$/i.test(n)?n:n+'s';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2298,6 +2298,7 @@ function mpLeave(){try{sessionStorage.removeItem(LOBBY_KEY);}catch(e){}
   mpSend({t:'leave'});if(mpConn){const c=mpConn;mpConn=null;try{c.close();}catch(e){}}MP=null;mpHide();}
 function mpMsg(m){
   const keep=MP&&MP.code===m.code?MP.msgs:[]; // a rejoin keeps the chat
+  if(m.code!=null)m.code=String(m.code).replace(/[^A-Z0-9]/gi,'').slice(0,6);
   if(m.t==='room'){MP={code:m.code,host:true,other:MP&&MP.code===m.code?MP.other:null,msgs:keep,unread:0,token:m.token};lobbySave();mpHostScreen();}
   else if(m.t==='guest'){if(!MP)return;const again=MP.other===m.name;MP.other=m.name;if(!again){mpChatAdd('','🤝 '+m.name+' anslöt');sfx('build');}if(!MP.playing)mpHostScreen();}
   else if(m.t==='joined'){MP={code:m.code,host:false,other:m.other,msgs:keep,unread:0,token:m.token};lobbySave();mpGuestScreen();}
@@ -2305,15 +2306,16 @@ function mpMsg(m){
   else if(m.t==='left'){if(!MP)return;const o=MP.other;MP.other=null;
     if(MP.playing&&state==='play')mpEnd(true,o+' lämnade spelet');else if(MP.host)mpHostScreen();else{mpLeave();mpMenu(o+' lämnade spelet');}}
   else if(!MP)return;
-  else if(m.t==='start'){mpBegin(m.map,m.diff,m.seed);}
-  else if(m.t==='next'){if(MP.playing&&!MP.host)nextIn=m.in;}
-  else if(m.t==='wave'){if(MP.playing&&!MP.host)mpStartWave(m.n);}
-  else if(m.t==='s'){MP.opp=Object.assign(MP.opp||{},m);MP.oppAt=performance.now();}
+  // messages below come from the other player: never trust them, numbers are forced to numbers
+  else if(m.t==='start'){mpBegin(String(m.map),String(m.diff),Math.abs(+m.seed|0)||1);}
+  else if(m.t==='next'){if(MP.playing&&!MP.host)nextIn=Math.max(0,Math.min(60,+m.in||0));}
+  else if(m.t==='wave'){if(MP.playing&&!MP.host)mpStartWave(Math.max(1,m.n|0));}
+  else if(m.t==='s'){MP.opp={l:m.l|0,g:m.g|0,w:m.w|0,wa:!!m.wa,inc:m.inc|0,e:Array.isArray(m.e)?m.e.slice(0,70).map(a=>Array.isArray(a)?[a[0]|0,a[1]|0,a[2]|0]:[0,0,0]):[]};MP.oppAt=performance.now();}
   else if(m.t==='send'){if(!MP.playing||state!=='play')return;const S=SENDS[m.k];if(!S)return;
-    for(let i=0;i<S.n;i++)MP.inQ.push({type:S.type,gap:S.type==='boss'?1:.45,w:m.w});if(MP.inQ.length>80)MP.inQ.length=80;
+    for(let i=0;i<S.n;i++)MP.inQ.push({type:S.type,gap:S.type==='boss'?1:.45,w:m.w|0});if(MP.inQ.length>80)MP.inQ.length=80;
     toast(`📨 ${esc(m.from)} skickade ${S.icon} ${S.name}!`);sfx('nope');vib(40);}
   else if(m.t==='chat'){mpChatAdd(m.from,m.text);if($('chatp').style.display!=='block'){MP.unread++;toast(`💬 <b>${esc(m.from)}:</b> ${esc(m.text)}`);}else renderChat();sfx('coin');}
-  else if(m.t==='dead'){if(MP.playing&&state==='play')mpEnd(true,m.quit?MP.other+' gav upp':gen(MP.other)+' borg föll på våg '+m.w);}
+  else if(m.t==='dead'){if(MP.playing&&state==='play')mpEnd(true,m.quit?MP.other+' gav upp':gen(MP.other)+' borg föll på våg '+(m.w|0));}
 }
 function mpBegin(mapId,diffId,seed){try{sessionStorage.removeItem(LOBBY_KEY);}catch(e){}if(MP){const S=seatsGet();delete S[MP.code];seatsPut(S);}
   const keepDiff=DIFF;MP.seed=seed;MP.playing=true;MP.inQ=[];MP.inT=0;MP.income=0;MP.opp=null;MP.oppAt=performance.now();MP.sendT=0;MP.waveAt=0;MP.towSig='';
