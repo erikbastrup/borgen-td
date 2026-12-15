@@ -145,7 +145,8 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
   filter:drop-shadow(0 2px 0 #4a2a0c) drop-shadow(0 5px 10px rgba(0,0,0,.85))}
 .bsub{display:flex;align-items:center;justify-content:center;gap:10px;font-family:Cinzel,Georgia,serif;color:#ffd98a;letter-spacing:4px;font-size:12px;font-weight:700;margin-top:-2px;text-shadow:0 2px 4px #000}
 .bsub::before,.bsub::after{content:'';width:34px;height:1.5px;background:linear-gradient(90deg,rgba(255,209,102,0),#ffd166)}.bsub::after{transform:scaleX(-1)}
-.kname{margin:-8px 0 14px;padding:3px 4px 3px 12px;border-radius:999px;border:1px solid rgba(255,209,102,.45);background:rgba(20,14,8,.6);display:inline-flex;align-items:center;gap:6px}.kname svg{width:16px;height:16px;flex:none}
+.knl{margin:2px 0 5px;font-family:Cinzel,Georgia,serif;font-size:11px;font-weight:700;letter-spacing:2px;color:#ffd98a;opacity:.75;text-transform:uppercase}
+.kname{margin:0 0 14px;padding:3px 4px 3px 12px;border-radius:999px;border:1px solid rgba(255,209,102,.45);background:rgba(20,14,8,.6);display:inline-flex;align-items:center;gap:6px}.kname svg{width:16px;height:16px;flex:none}
 .kname input{width:150px;background:none;border:0;border-bottom:1px dashed rgba(255,209,102,.35);color:#f3e3bf;font:800 14px system-ui,sans-serif;text-align:center;padding:4px 0;touch-action:auto;user-select:text;-webkit-user-select:text;outline:none}.kname input:focus{border-bottom-color:#ffd166}
 .kname .dice{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #8a6331;background:linear-gradient(#6b4a2c,#422c19);font-size:17px;padding:0;line-height:1}
 .tag{font-family:Cinzel,Georgia,serif;color:#f6d77a;font-size:16px;font-weight:700;margin:16px 0 18px;text-shadow:0 2px 4px #000}
@@ -1960,7 +1961,7 @@ const CASTLE=`<svg viewBox="0 0 240 122"><defs><linearGradient id="st" x1="0" y1
 let installEvt=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const MENU=()=>`<button class="corner l" data-a="help" aria-label="Hur spelar man?">${IC('help')}</button><button class="corner r" data-a="sound" aria-label="Inställningar">${IC('gear')}</button>
 <div class="hero">${CASTLE}</div><div class="banner"><h1>Borgen</h1><div class="bsub">TOWER DEFENSE</div></div>
-<div class="tag">Trollen kommer. Håll borgen!</div><div class="kname">${IC('shield')}<input id="kn" maxlength="16" value="${esc(myName())}" aria-label="Ditt riddarnamn" autocomplete="nickname" enterkeyhint="done"><button class="dice" data-a="namegen" aria-label="Slumpa namn">🎲</button></div>
+<div class="tag">Trollen kommer. Håll borgen!</div><div class="knl">Ditt riddarnamn</div><div class="kname">${IC('shield')}<input id="kn" maxlength="16" value="${esc(myName())}" aria-label="Ditt riddarnamn" autocomplete="nickname" enterkeyhint="done"><button class="dice" data-a="namegen" aria-label="Slumpa namn">🎲</button></div>
 ${(()=>{const r=savedRun();if(!r)return'';const m=MAPS.find(x=>x.id===r.map);return`<button class="play resume" data-a="cont"><span>${IC('swords')} Fortsätt</span><small>${m.name} · våg ${r.wave+1}</small></button>`;})()}<button class="${savedRun()?'ghost':'play'}" data-a="maps">${savedRun()?'':IC('swords')+' '}${savedRun()?'Ny runda':'Spela'}</button>
 <div class="tiles"><button class="tile" data-a="mpmenu">${IC('duel')}Mot en vän<b></b></button>
 <button class="tile" data-a="shop">${IC('armory')}Rustkammaren<b>${IC('star')} ${freeStars()} &nbsp;${IC('crown')} ${PERK.crowns}</b></button></div>
@@ -2216,13 +2217,13 @@ function mpLobby(inner,back='mpback'){showOv(`<div class="mplobby" style="displa
 function mpError(msg){mpMenu(msg);}
 function mpMenu(err){
   state='menu';
-  mpLobby(`  <input class="mpin" id="mpname" maxlength="16" placeholder="Ditt namn" value="${esc(myName())}">
+  mpLobby(`  <div class="sub">Du spelar som <b style="color:#ffd166">${esc(myName())}</b></div>
   <button class="play" data-a="mpcreate" style="margin-top:14px">Skapa spel</button>
   <div class="sub" style="margin:18px 0 4px">Har du fått en kod?</div>
   <div class="mprow"><input class="mpin code" id="mpcode" maxlength="4" placeholder="KOD" autocomplete="off"><button class="play" data-a="mpjoin">Gå med</button></div>
   <div class="mperr">${err?esc(err):''}</div>`);
 }
-function mpReadName(){const i=$('mpname');const n=(i&&i.value.trim()||'').slice(0,16);if(!n){const e=ov.querySelector('.mperr');if(e)e.textContent='Skriv ditt namn först';return null;}localStorage.setItem('borgenName',n);return n;}
+function mpReadName(){if(!myName())localStorage.setItem('borgenName',knightName());return myName();} // the knight name from the front page
 let mpPick={map:'meadow',diff:'easy'};
 function mpHostScreen(){
   const ready=MP&&MP.other;
