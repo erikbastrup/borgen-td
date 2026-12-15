@@ -665,7 +665,8 @@ function spawnEnemy(type,extra){
   const D=ED[type],m=hpMul(Math.max(1,wave));
   const X=diffHp()*(M.hp||1),e={type,hp:D.hp*m*X,max:D.hp*m*X,shield:(D.shield||0)*m*X,shieldMax:(D.shield||0)*m*X,spd:D.spd*DIFF.spd,fly:!!D.fly,
     slowA:0,slowT:0,hit:0,stun:0,id:eid++,dead:false,rem:99,heal:2,poison:null,boss:null};
-  if(extra&&extra.kind){e.boss={kind:extra.kind,tier:extra.tier};e.hp=e.max=D.hp*m*X*(1+.25*(extra.idx-1));e.bcd=3;e.summons=3+extra.tier;e.shieldUses=0;e.shieldReadyAt=gtime+3;e.thr=0;}
+  if(extra&&extra.kind){e.boss={kind:extra.kind,tier:extra.tier};const BX=(1+(diffHp()-1)*.5)*(M.hp||1); // bosses get half the difficulty bonus: their abilities already make them harder
+    e.hp=e.max=D.hp*m*BX*(1+.25*(extra.idx-1));e.bcd=3;e.summons=3+extra.tier;e.shieldUses=0;e.shieldReadyAt=gtime+3;e.thr=0;}
   if(M.maze&&!e.fly){e.mode='grid';e.pos={x:ENTRY.x+.5,y:-.6,dx:0,dy:1};e.nx=ENTRY.x;e.ny=ENTRY.y;}
   else{e.mode='path';e.path=e.fly&&flyPath?flyPath:PATHS[(spawnSide++)%PATHS.length];e.d=0;e.pos=posAt(e.path,0);}
   enemies.push(e);return e;
@@ -690,9 +691,10 @@ function gridMove(e,s){
   }
   e.rem=Math.max(0,FLOW[e.nx+e.ny*COLS])+Math.hypot(e.nx+.5-e.pos.x,e.ny+.5-e.pos.y);
 }
+const bossLeak=()=>Math.min(5,Math.ceil(DIFF.lives/4)); // a boss costs a quarter of the lives, at most 5
 function leak(e){
   if(e.boss)lastBoss=e;
-  e.dead=true;lives=Math.max(0,lives-(e.boss?5:1));shake=Math.max(shake,6);sfx('leak');vib(60);
+  e.dead=true;lives=Math.max(0,lives-(e.boss?bossLeak():1));shake=Math.max(shake,6);sfx('leak');vib(60);
   const l=$('lives');l.classList.remove('hurt');void l.offsetWidth;l.classList.add('hurt');
 }
 function bossAct(e,dt){
