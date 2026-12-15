@@ -659,6 +659,23 @@ function buildMap(){
   m.restore();
 }
 function drawDark(){}
+// the hero lives in a small shield next to the castle: tap it to buy a hero, or to select him
+const BADGE={x:3.4,y:13.52},MP_NOHERO=()=>false,icImgs={};
+function icImg(k){if(!icImgs[k]){const im=new Image();im.src='data:image/svg+xml,'+encodeURIComponent(IC(k).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" '));icImgs[k]=im;}return icImgs[k];}
+function drawHeroBadge(){
+  const x=BADGE.x*cell,y=BADGE.y*cell,r=cell*.34,dead=hero&&hero.dead,afford=!hero&&gold>=HERO_COST,pts=hero&&!dead&&heroPts(hero)>0;
+  const glow=afford||pts||tutStep===5,p=.5+.5*Math.sin(clock*5);
+  ctx.save();
+  if(glow){ctx.shadowColor=pts?'rgba(157,255,138,.95)':'rgba(255,209,102,.95)';ctx.shadowBlur=6+10*p;}
+  const g=ctx.createLinearGradient(0,y-r,0,y+r);g.addColorStop(0,'#6b4a2c');g.addColorStop(1,'#3a2614');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.shadowBlur=0;
+  ctx.lineWidth=Math.max(1.5,cell*.05);ctx.strokeStyle=heroSel?'#fff3c4':'#d39a35';ctx.stroke();
+  const im=icImg(hero?HEROES[hero.kind].i:'swords'),s=r*1.25;
+  ctx.globalAlpha=dead||(!hero&&!afford)?.45:1;if(im.complete)ctx.drawImage(im,x-s/2,y-s/2,s,s);ctx.globalAlpha=1;
+  const tag=dead?Math.ceil(hero.dead-gtime)+'s':hero?String(hero.lv):'';
+  if(tag){ctx.font=`900 ${cell*.22}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const tw=Math.max(cell*.26,ctx.measureText(tag).width+cell*.1),tx=x+r*.75,ty=y+r*.75;
+    ctx.fillStyle=dead?'#5b5b5b':'#ffd166';rr(ctx,tx-tw/2,ty-cell*.13,tw,cell*.26,cell*.13);ctx.fill();ctx.fillStyle='#2a1a0c';ctx.fillText(tag,tx,ty+1);}
+  ctx.restore();}
 function drawCastle(tx=4,ty=13){
   const cx=(tx+.5)*cell,cy=(ty+.45)*cell,s=cell;
   if(selCastle&&ty===13){ctx.save();ctx.shadowColor='#ffd166';ctx.shadowBlur=16;ctx.strokeStyle='rgba(255,209,102,.9)';ctx.lineWidth=2;rr(ctx,cx-s*1.45,cy-s*1.45,s*2.9,s*2,s*.2);ctx.stroke();ctx.restore();}
@@ -1297,7 +1314,7 @@ function draw(){
   if(state==='play'||state==='pause'||state==='over'||state==='won'){drawHero();drawRiders();}
   if(selTile&&pending){ctx.save();ctx.globalAlpha=.6;drawTower({type:pending,x:selTile.x,y:selTile.y,lv:0,ang:-Math.PI/2,recoil:0,flash:0,frozen:0});ctx.restore();
     if(!canBuild(pending,selTile)){ctx.fillStyle='rgba(255,40,40,.35)';ctx.fillRect(selTile.x*cell,selTile.y*cell,cell,cell);}}
-  drawCastle();if(M.castle2)drawCastle(M.castle2.x,M.castle2.y);
+  drawCastle();if(M.castle2)drawCastle(M.castle2.x,M.castle2.y);if(!demo&&!MP_NOHERO())drawHeroBadge();
   enemies.filter(e=>e.fly).forEach(drawEnemy);
   for(const p of projs){
     if(p.k==='ball'){const f=p.t/p.dur,x=p.sx+(p.tx-p.sx)*f,y=p.sy+(p.ty-p.sy)*f,h=Math.sin(f*Math.PI)*.9;
@@ -1730,7 +1747,7 @@ function updUI(){
   const m=$('meteor');m.disabled=meteorCD>0&&!meteorMode;m.classList.toggle('on',meteorMode);
   setT(m,meteorMode?'Avbryt':meteorCD>0?'☄️ Använd':'☄️ Meteor');
   setT($('spd'),MP?'📤 Skicka':'⏩ x'+speed);if(MP)mpUI();
-  heroBtn.style.display=hero||!demo?'':'none';heroBtn.classList.toggle('buy',!hero);heroBtn.classList.toggle('poor',!hero&&gold<HERO_COST);
+  heroBtn.style.display='none'; /* replaced by the shield next to the castle */heroBtn.classList.toggle('buy',!hero);heroBtn.classList.toggle('poor',!hero&&gold<HERO_COST);
   if(!hero){setH(heroBtn,`${IC("swords")} Hjälte`);heroBtn.classList.remove('on','pts');}
   else{setH(heroBtn,hero.dead?`${heroIc()} ${Math.ceil(hero.dead-gtime)}s`:`${heroIc()} Nv ${hero.lv}`);heroBtn.classList.toggle('on',heroSel);heroBtn.classList.toggle('pts',!hero.dead&&heroPts(hero)>0);}
   renderPanel();renderPop();tipCheck();
@@ -1833,6 +1850,7 @@ function tapAt(e){
     meteorMode=false;meteorCD=1e9;/* one meteor per round */fx.push({k:'meteor',x:bx,y:by,t:0,dur:.55,dmg:500*(1+.5*pl('meteor'))*Math.pow(hpMul(Math.max(1,wave)),.85)});
     updUI();return;
   }
+  if(!heroAim&&!heroTele&&(bx-BADGE.x)**2+(by-BADGE.y)**2<.25){heroBtn.click();vib(5);return;} // the hero shield by the castle
   if(hero&&!hero.dead&&!heroTele&&(bx-hero.x)**2+(by-hero.y+.12)**2<.3){heroSel=!heroSel;selTile=selTower=pending=null;selCastle=false;vib(5);updUI();return;}
   if(heroSel&&heroTap&&performance.now()-heroTap.t<400&&Math.floor(bx)===heroTap.x&&Math.floor(by)===heroTap.y){ // double tap: let go of the hero, build here instead
     hero.px=heroTap.px;hero.py=heroTap.py;heroTap=null;heroSel=false;heroTele=false;heroAim=null;}
@@ -2413,9 +2431,9 @@ function tutStart(){tutStep=0;tutTile=null;if(MP||demo||localStorage.getItem(TUT
 function tutEnd(done){tutStep=0;localStorage.setItem(TUT_KEY,'1');tutShow();if(done)toast('Lycka till! En boss kommer på våg 5.',4500);}
 function tutShow(){const el=$('tut');document.querySelectorAll('.tutglow').forEach(e=>e.classList.remove('tutglow'));
   const T={1:`${TAP()} på rutan som lyser och välj ett torn.`,2:`Bra! Bygg gärna ett par torn till längs vägen, och ${TAP().toLowerCase()} sedan på <b>Starta våg</b>.`,3:'Tornen skjuter själva. Varje fiende du fäller ger guld.',
-    4:`${TAP()} på ett torn för att uppgradera det, eller bygg fler.`,5:`Nu har du råd med en hjälte! ${TAP()} på <b>Hjälte</b> uppe i hörnet.`}[tutStep];
+    4:`${TAP()} på ett torn för att uppgradera det, eller bygg fler.`,5:`Nu har du råd med en hjälte! ${TAP()} på skölden vid borgen.`}[tutStep];
   if(!T||state!=='play'){el.className='off';return;}$('tutt').innerHTML=T;el.className='';
-  const g=tutStep===2?$('go'):tutStep===5?$('heroBtn'):null;if(g)g.classList.add('tutglow');}
+  const g=tutStep===2?$('go'):null;if(g)g.classList.add('tutglow');}
 function tutCheck(){if(!tutStep)return;if(state!=='play'){$('tut').className='off';return;}const s0=tutStep,own=towers.filter(t=>!t.ruin&&!DECO(t.type));
   if(tutStep===1&&own.length)tutStep=2;
   if(tutStep===2&&wave>=1)tutStep=3;
