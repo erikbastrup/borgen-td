@@ -185,7 +185,7 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 .hinfo .iname{font-size:14px;display:flex;gap:4px;align-items:baseline;min-width:0}.hinfo .kn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.hinfo .lv{flex:none}.hinfo .istat{margin-top:1px;font-size:11.5px}.hinfo .xpb{margin-top:4px;height:5px;background:rgba(255,255,255,.15)}
 .habs2{flex:1;display:flex;gap:4px;min-width:0}.habs2 .hw{position:relative;flex:1;min-width:0;display:flex}.habs2 .hab{background:linear-gradient(#ffe08a,#d39a35);color:#3b2108;border:1px solid #6b3f10;position:relative;flex:1;min-width:0;width:100%;border-radius:10px;padding:2px 1px;font-size:10.5px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .habs2 .hab i{font-style:normal;font-size:19px;line-height:0}.habs2 .hab i .ic{width:24px;height:24px}#pop .act .ic{width:20px;height:20px;vertical-align:-4px}#pop .act.hback{width:100%;min-height:34px;justify-content:center;background:rgba(59,42,20,.12);color:#3b2a14;border-color:rgba(59,42,20,.25);box-shadow:none;font-size:14px}.habs2 .hab b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.habs2 .hab small{font-size:9.5px;font-weight:800;opacity:.75}
-#htip{position:fixed;z-index:60;max-width:210px;padding:7px 10px;border-radius:10px;background:#f6ecd2;color:#3b2a14;border:2px solid #8a6331;box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:12.5px;line-height:1.3;pointer-events:none}#htip b{display:block;font-size:13.5px;margin-bottom:2px}#htip.hidden{display:none}
+#htip{position:fixed;z-index:60;max-width:210px;padding:7px 10px;border-radius:10px;background:#f6ecd2;color:#3b2a14;border:2px solid #8a6331;box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:12.5px;line-height:1.3;pointer-events:none}#htip b{display:block;font-size:13.5px;margin-bottom:2px}#htip.hidden{display:none}.ov-snd.off{display:none}
 .habs2 .hab.ult{background:linear-gradient(#ffd0a0,#e88a3a)}.habs2 .hab.dis{background:rgba(255,255,255,.1);color:#f3e3bfaa}.habs2 .hab.on{background:linear-gradient(#e2c9ff,#9a6be0)}
 .hinfo .mpb{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:3px;overflow:hidden}.hinfo .mpb i{display:block;height:100%;background:linear-gradient(90deg,#2f6fd6,#7fb8ff)}
 .habs2 .hab .mpc{color:#1d4f9e;opacity:1}.habs2 .hab.dis .mpc{color:#8fb8ff}.habs2 .hab.nomp{outline:2px solid #4f9dff}
@@ -1292,8 +1292,7 @@ function drawEnemy(e){ // bouncing blobs like the old slimes, but each kind has 
     ctx.fillStyle=dark;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(s*.2,-.7);ctx.lineTo(s*.5,-1.25);ctx.lineTo(s*.65,-.55);ctx.fill();}
     ctx.beginPath();ctx.arc(0,0,1,0,TAU);fillo(grad());eyes(.3,-.15,.2,'#ffb0a0','#7a0d0d',.55);
     ctx.fillStyle='#fff';for(const x of[.05,.4]){ctx.beginPath();ctx.moveTo(x,.3);ctx.lineTo(x+.07,.5);ctx.lineTo(x+.14,.3);ctx.fill();}}
-  else if(kind==='runner'){ // wolf: round furry lump, ears, short snout with fangs, bushy tail, speed lines
-    if(!still){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=.08;for(const y of[-.4,0,.35]){ctx.beginPath();ctx.moveTo(-1.35,y);ctx.lineTo(-1.95-Math.random()*.2,y);ctx.stroke();}}
+  else if(kind==='runner'){ // wolf: round furry lump, ears, short snout with fangs, bushy tail
     const wag=Math.sin(gtime*18+e.id)*.25;ctx.beginPath();ctx.moveTo(-.8,.05);ctx.quadraticCurveTo(-1.5,-.1+wag,-1.45,-.75+wag);ctx.quadraticCurveTo(-1.1,-.45,-.75,-.3);ctx.closePath();fillo(skin);
     ctx.fillStyle=light;ctx.beginPath();ctx.ellipse(-1.38,-.68+wag,.12,.09,0,0,TAU);ctx.fill();
     ctx.fillStyle=dark;ctx.strokeStyle=OL;ctx.lineWidth=lw;for(const x of[-.45,.25]){ctx.beginPath();ctx.moveTo(x-.2,-.8);ctx.lineTo(x,-1.45);ctx.lineTo(x+.22,-.82);ctx.closePath();ctx.fill();ctx.stroke();}
@@ -1782,7 +1781,7 @@ const CASTLE=`<svg viewBox="0 0 240 122"><defs><linearGradient id="st" x1="0" y1
 <circle cx="96" cy="92" r="14" fill="url(#tg)" class="glow"/><circle cx="144" cy="92" r="14" fill="url(#tg)" class="glow"/>
 <path stroke="#3b2614" stroke-width="3" d="M96 104v-10M144 104v-10"/><path class="flame" fill="#ffb347" d="M96 94c-4-3-3-8 0-12 3 4 4 9 0 12z"/><path class="flame" fill="#ffb347" d="M144 94c-4-3-3-8 0-12 3 4 4 9 0 12z"/></svg>`;
 let installEvt=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-const MENU=()=>`<button class="corner l" data-a="help" aria-label="Hur spelar man?">${IC('help')}</button><button class="corner r" data-a="sound" aria-label="Ljud">${IC('gear')}</button>
+const MENU=()=>`<button class="corner l" data-a="help" aria-label="Hur spelar man?">${IC('help')}</button><button class="corner r" data-a="sound" aria-label="Inställningar">${IC('gear')}</button>
 <div class="hero">${CASTLE}</div><div class="banner"><h1>Borgen</h1><div class="bsub">TOWER DEFENSE</div></div>
 <div class="tag">Trollen kommer. Håll borgen!</div><div class="kname">${IC('shield')}<input id="kn" maxlength="16" value="${esc(myName())}" aria-label="Ditt riddarnamn" autocomplete="nickname" enterkeyhint="done"><button class="dice" data-a="namegen" aria-label="Slumpa namn">🎲</button></div>
 ${(()=>{const r=savedRun();if(!r)return'';const m=MAPS.find(x=>x.id===r.map);return`<button class="play resume" data-a="cont"><span>${IC('swords')} Fortsätt</span><small>${m.name} · våg ${r.wave+1}</small></button>`;})()}<button class="${savedRun()?'ghost':'play'}" data-a="maps">${savedRun()?'':IC('swords')+' '}${savedRun()?'Ny runda':'Spela'}</button>
@@ -1907,9 +1906,9 @@ function victory(){
     ${unlockText(before,totalStars())}<button class="play" data-a="endless">Oändligt läge ▶</button><button class="ghost" data-a="maps">Kartor</button>`),700);
 }
 function pause(){if(state!=='play')return;
-  if(MP){showOv('<h2>Spelet fortsätter</h2><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="mpresume">Tillbaka till spelet</button><button class="ghost" data-a="mpquit">Ge upp och lämna</button>');bindSnd(ov.querySelector('.ov-snd'));return;}
+  if(MP){showOv('<h2>Spelet fortsätter</h2><button class="play" data-a="mpresume">Tillbaka till spelet</button><button class="ghost" data-a="settings">Inställningar</button><div class="ov-snd off">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="ghost" data-a="mpquit">Ge upp och lämna</button>');bindSnd(ov.querySelector('.ov-snd'));return;}
   state='pause';
-  showOv('<h2 style="margin:0 0 4px">Pausat</h2><div class="ov-snd">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="play" data-a="resume">Fortsätt</button><button class="ghost" data-a="restart">Starta om</button><button class="ghost" data-a="maps">Byt karta</button><button class="ghost" data-a="quitmenu">Huvudmeny</button>');bindSnd(ov.querySelector('.ov-snd'));snd.style.display='none';}
+  showOv('<h2 style="margin:0 0 4px">Pausat</h2><button class="play" data-a="resume">Fortsätt</button><button class="ghost" data-a="settings">Inställningar</button><div class="ov-snd off">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="ghost" data-a="restart">Starta om</button><button class="ghost" data-a="maps">Byt karta</button><button class="ghost" data-a="quitmenu">Huvudmeny</button>');bindSnd(ov.querySelector('.ov-snd'));snd.style.display='none';}
 function resume(){if(state!=='pause')return;mIcon();state='play';hideOv();}
 function gameOver(){
   if(MP)return mpEnd(false,'Din borg föll på våg '+wave);
@@ -1929,7 +1928,8 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
   else if(a==='help')showOv(HELP(),true);
   else if(a==='namegen'){const i=$('kn');if(i){i.value=knightName();saveName(i.value);}sfx('coin');}
   else if(a==='install'){if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;if(state==='menu')showOv(MENU());});}}
-  else if(a==='sound'){showOv(hdr('Ljud')+`<div class="ov-snd" style="margin-top:0">${sndHTML().replace('<div class="pn">🔊 Ljud</div>','')}</div>`,true);bindSnd(ov.querySelector('.ov-snd'));}
+  else if(a==='settings'){ov.querySelector('.ov-snd').classList.toggle('off');return;}
+  else if(a==='sound'){showOv(hdr('Inställningar')+`<div class="ov-snd" style="margin-top:0">${sndHTML().replace('<div class="pn">🔊 Ljud</div>','')}</div>`,true);bindSnd(ov.querySelector('.ov-snd'));}
   else if(a==='diff'){DIFF=DIFFS.find(d=>d.id===b.dataset.id);localStorage.setItem('borgenDiff',DIFF.id);showMaps(true);}
   else if(a==='pin')showPin(b.dataset.id);
   else if(a==='pinx'){const sh=$('sheet');if(sh)sh.className='';}
