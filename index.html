@@ -344,7 +344,7 @@ const MAPS=[
   {id:'cave',name:'Grottan',icon:'🦇',theme:'cave',need:5,hp:1.15,desc:'Två ingångar. Fiender från båda håll.',
     paths:[[[-1,2],[2,2],[2,6],[4,6],[4,8],[1,8],[1,11],[7,11],[7,12],[4,12],[4,14.6]],
            [[9,4],[6,4],[6,6],[4,6],[4,8],[1,8],[1,11],[7,11],[7,12],[4,12],[4,14.6]]]},
-  {id:'twin',name:'Två borgar',icon:'🏰',theme:'grass',need:7,hp:.72,desc:'Vägen delar sig mot två borgar.',castle2:{x:6,y:1},block:[[5,0],[6,0],[7,0],[5,1],[7,1]],
+  {id:'twin',name:'Två borgar',icon:'🏰',theme:'grass',need:7,hp:.6,desc:'Vägen delar sig mot två borgar.',castle2:{x:6,y:1},block:[[5,0],[6,0],[7,0],[5,1],[7,1]],
     paths:[[[-1,7],[2,7],[2,10],[6,10],[6,12],[4,12],[4,14.6]],[[-1,7],[2,7],[2,4],[6,4],[6,1.6]]]},
   {id:'ruins',name:'Ruinerna',icon:'🏚️',theme:'grass',need:9,hp:.95,desc:'Gamla torn går att laga billigt.',
     ruins:[['cannon',7,4],['tesla',0,7],['arrow',4,7],['frost',8,10],['ballista',0,12]],
@@ -484,7 +484,7 @@ let PROG={};try{PROG=JSON.parse(localStorage.getItem('slemProg')||'{}');}catch(e
 const prog=id=>PROG[id]||(PROG[id]={stars:0,best:0});
 const saveProg=()=>localStorage.setItem('slemProg',JSON.stringify(PROG));
 const DIFFS=[
-  {id:'easy',name:'Lätt',icon:'🛡️',hp:1.02,spd:1,gold:1.05,start:220,lives:20,crown:1,desc:'Bra för att lära sig spelet'},
+  {id:'easy',name:'Lätt',icon:'🛡️',hp:1.02,bossHp:.85,bossLeak:3,spd:1,gold:1.05,start:220,lives:20,crown:1,desc:'Bra för att lära sig spelet'},
   {id:'normal',name:'Normal',icon:'⚔️',hp:1.45,spd:1.05,gold:0.95,start:190,lives:20,crown:1.5,desc:'Tåligare fiender, mindre guld'},
   {id:'hard',name:'Svår',icon:'💀',hp:1.7,spd:1.07,gold:0.9,start:180,lives:15,crown:2,desc:'Snabba och starka fiender. 15 liv'},
   {id:'night',name:'Mardröm',icon:'🔥',hp:2.1,spd:1.1,gold:0.85,start:170,lives:10,crown:3,desc:'Bara för de modiga. 10 liv'},
@@ -751,7 +751,7 @@ function spawnEnemy(type,extra){
   const D=ED[type],m=hpMul(Math.max(1,wave));
   const X=diffHp()*(M.hp||1),e={type,hp:D.hp*m*X,max:D.hp*m*X,shield:(D.shield||0)*m*X,shieldMax:(D.shield||0)*m*X,spd:D.spd*DIFF.spd,fly:!!D.fly,
     slowA:0,slowT:0,hit:0,stun:0,id:eid++,dead:false,rem:99,heal:2,poison:null,boss:null,under:0,bt:1.5+Math.random()*2};
-  if(extra&&extra.kind){e.boss={kind:extra.kind,tier:extra.tier};const BX=(1+(diffHp()-1)*.5)*(M.hp||1); // bosses get half the difficulty bonus: their abilities already make them harder
+  if(extra&&extra.kind){e.boss={kind:extra.kind,tier:extra.tier};const BX=(1+(diffHp()-1)*.5)*(M.hp||1)*(DIFF.bossHp||1); // bosses get half the difficulty bonus: their abilities already make them harder
     e.hp=e.max=D.hp*m*BX*(1+.25*(extra.idx-1));e.bcd=3;e.summons=3+extra.tier;e.shieldUses=0;e.shieldReadyAt=gtime+3;e.thr=0;}
   if(M.maze&&!e.fly){const E=ENTS(),en=E[(spawnSide++)%E.length],dx=en.dx||0,dy=en.dy??1;e.mode='grid';e.pos={x:en.x+.5-dx*1.1,y:en.y+.5-dy*1.1,dx,dy};e.nx=en.x;e.ny=en.y;}
   else{e.mode='path';e.path=e.fly&&flyPath?flyPath:PATHS[(spawnSide++)%PATHS.length];e.d=0;e.pos=posAt(e.path,0);}
@@ -777,7 +777,7 @@ function gridMove(e,s){
   }
   e.rem=Math.max(0,FLOW[e.nx+e.ny*COLS])+Math.hypot(e.nx+.5-e.pos.x,e.ny+.5-e.pos.y);
 }
-const bossLeak=()=>Math.min(5,Math.ceil(DIFF.lives/4)); // a boss costs a quarter of the lives, at most 5
+const bossLeak=()=>DIFF.bossLeak||Math.min(5,Math.ceil(DIFF.lives/4)); // a boss costs a quarter of the lives, at most 5
 function leak(e){
   if(e.boss)lastBoss=e;
   e.dead=true;lives=Math.max(0,lives-(e.boss?bossLeak():1));shake=Math.max(shake,6);sfx('leak');vib(60);
