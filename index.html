@@ -1963,7 +1963,7 @@ const MENU=()=>`<button class="corner l" data-a="help" aria-label="Hur spelar ma
 <div class="hero">${CASTLE}</div><div class="banner"><h1>Borgen</h1><div class="bsub">TOWER DEFENSE</div></div>
 <div class="tag">Trollen kommer. Håll borgen!</div><div class="knl">Riddarnamn</div><div class="kname">${IC('shield')}<input id="kn" maxlength="16" value="${esc(myName())}" aria-label="Ditt riddarnamn" autocomplete="nickname" enterkeyhint="done"><button class="dice" data-a="namegen" aria-label="Slumpa namn">🎲</button></div>
 ${rejoinBtn()}${(()=>{const r=savedRun();if(!r)return'';const m=MAPS.find(x=>x.id===r.map);return`<button class="play resume" data-a="cont"><span>${IC('swords')} Fortsätt</span><small>${m.name} · våg ${r.wave+1}</small></button>`;})()}<button class="${savedRun()?'ghost':'play'}" data-a="maps">${savedRun()?'':IC('swords')+' '}${savedRun()?'Ny runda':'Spela'}</button>
-<div class="tiles"><button class="tile" data-a="mpmenu">${IC('duel')}Mot en vän<b></b></button>
+<div class="tiles"><button class="tile" data-a="mpmenu">${IC('duel')}Utmana en vän<b></b></button>
 <button class="tile" data-a="shop">${IC('armory')}Rustkammaren<b>${IC('star')} ${freeStars()} &nbsp;${IC('crown')} ${PERK.crowns}</b></button></div>
 ${installEvt&&!standalone()?'<button class="lnk" data-a="install">Installera som app</button>':''}`;
 const hdr=(title,back='menu',right='')=>`<div class="hdr"><button class="rb" data-a="${back}" aria-label="Tillbaka">${IC('back')}</button><h2>${title}</h2><div class="cnt">${right}</div></div>`;
@@ -2219,7 +2219,7 @@ function mpReconnect(){ // take the same seat again once the page is visible
   mpLobby('<div class="sub">Återansluter…</div>','mpleave');
   if(document.hidden)document.addEventListener('visibilitychange',function f(){if(!document.hidden){document.removeEventListener('visibilitychange',f);go();}});
   else setTimeout(go,MP.retry?1500:200);}
-function mpLobby(inner,back='mpback'){showOv(`<div class="mplobby" style="display:flex;flex-direction:column;align-items:center;width:100%">${hdr('Mot en vän',back)}${inner}</div>`,true);}
+function mpLobby(inner,back='mpback'){showOv(`<div class="mplobby" style="display:flex;flex-direction:column;align-items:center;width:100%">${hdr('Utmana en vän',back)}${inner}</div>`,true);}
 function mpError(msg){mpMenu(msg);}
 function mpMenu(err){
   state='menu';
