@@ -727,13 +727,13 @@ const HERO_COST=125,HERO_MAX=10,heroNeed=lv=>25+20*lv,HERO_HOME={x:4.5,y:12.15};
 const HEROES={ // selectable heroes, all bought from the castle during the round
   knight:{n:'Riddaren',i:'🛡️',d:'håller fienden',sk:['shout','wall','whirl','cav']},
   priest:{n:'Prästen',i:'☀️',d:'välsignar tornen',sk:['bless','smite','pray','judge']},
-  archer:{n:'Bågskytten',i:'🏹',d:'skjuter även flygare',sk:['volley','rain','snare','storm']}};
+  archer:{n:'Bågskytten',i:'🏹',d:'skjuter långt och snabbt',sk:['volley','rain','snare','storm']}};
 function heroNew(kind='knight'){if(!HEROES[kind])kind='knight';return{kind,x:HERO_HOME.x,y:HERO_HOME.y,px:HERO_HOME.x,py:HERO_HOME.y,hp:140,max:140,lv:1,xp:0,cd:0,dead:0,ang:0,swing:0,face:1,held:[],calm:0,moving:false,mp:100,ab:{},
   sk:Object.fromEntries(HEROES[kind].sk.map(k=>[k,0])),wallT:0,wallR:0,rains:[],volleyT:0,volleyN:1,stormT:0,stormC:0};}
 const heroIc=()=>hero.kind==='knight'?IC('shield'):HEROES[hero.kind].i,heroName=()=>HEROES[hero.kind].n;
 const heroScale=()=>Math.pow(hpMul(Math.max(1,wave))*diffHp()*(M.hp||1),.55);
 function heroStats(h=hero){const lv=h.lv,w=heroScale();
-  if(h.kind==='priest')return{dmg:15*(1+.25*(lv-1))*w,rate:1+.05*lv,reach:2.2,max:150*(1+.18*(lv-1))*w,guard:2.2,spd:2.4,ranged:true};
+  if(h.kind==='priest')return{dmg:15*(1+.25*(lv-1))*w,rate:1+.05*lv,reach:2.2,max:150*(1+.18*(lv-1))*w,guard:2.2,spd:2.4,ranged:true,air:true};
   if(h.kind==='archer')return{dmg:10*(1+.26*(lv-1))*w,rate:1.6+.08*lv,reach:2.6,max:120*(1+.18*(lv-1))*w,guard:2.6,spd:3,ranged:true,air:true};
   return{dmg:19*(1+.26*(lv-1))*w,rate:1.3+.05*lv,reach:1.05,max:200*(1+.18*(lv-1))*w,cleave:lv>=6,guard:1.45,spd:2.6};}
 const HAB={ // hero abilities, WC3 style: a skill point per level; rank n needs hero level 2n-1, the ultimate level 10
