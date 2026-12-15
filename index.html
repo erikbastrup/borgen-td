@@ -457,6 +457,7 @@ const diffHp=()=>1+(DIFF.hp-1)*Math.min(1,wave/10); // harder difficulties ramp 
 const pk=(m,d=DIFF)=>d.id==='easy'?m.id:m.id+':'+d.id;
 const mapStars=m=>DIFFS.reduce((s,d)=>s+((PROG[pk(m,d)]&&PROG[pk(m,d)].stars)||0),0);
 const totalStars=()=>MAPS.reduce((s,m)=>s+mapStars(m),0);
+const diffStars=(d=DIFF)=>MAPS.reduce((s,m)=>s+((PROG[pk(m,d)]&&PROG[pk(m,d)].stars)||0),0); // maps unlock per difficulty
 
 let SHOP={owned:[],spent:0};try{Object.assign(SHOP,JSON.parse(localStorage.getItem('borgenShop')||'{}'));}catch(e){}
 const saveShop=()=>localStorage.setItem('borgenShop',JSON.stringify(SHOP));
@@ -1870,7 +1871,7 @@ function kingdomRoute(){const pts=MAPS.map(m=>PINS[m.id]).filter(Boolean).revers
   let d=`M${pts[0][0]} ${pts[0][1]}`;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],my=(a[1]+b[1])/2;d+=`C${a[0]} ${my} ${b[0]} ${my} ${b[0]} ${b[1]}`;}
   return`<svg viewBox="0 0 400 1300" preserveAspectRatio="none" class="kmap"><path d="M200 1255C200 1215 200 1205 ${PINS.meadow[0]} ${PINS.meadow[1]}" stroke="#6b4a2c" stroke-width="3" fill="none" stroke-dasharray="7 7"/><path d="${d}" stroke="#6b4a2c" stroke-width="3" fill="none" stroke-dasharray="7 7" stroke-linecap="round"/></svg>`;}
 function showMaps(keep){
-  state='maps';const ts=totalStars(),y0=keep?ov.scrollTop:null;
+  state='maps';const ts=diffStars(),y0=keep?ov.scrollTop:null;
   const next=MAPS.find(m=>ts>=m.need&&!prog(pk(m)).stars);
   const pins=MAPS.filter(m=>PINS[m.id]).map(m=>{const[x,y]=PINS[m.id],lock=ts<m.need,p=prog(pk(m));
     return`<button class="pin ${lock?'lock':''} ${m===next?'next':''}" data-a="pin" data-id="${m.id}" style="left:${x/4}%;top:${y/13}%">
@@ -1879,9 +1880,9 @@ function showMaps(keep){
     `</div></div><div class="kingdom">${kingdomSVG()}${kingdomRoute()}${pins}</div><div id="sheet"></div>`,true);
   if(y0!=null)ov.scrollTop=y0;else{const el=ov.querySelector('.pin.next')||ov.querySelector('.pin');if(el)ov.scrollTop=Math.max(0,el.offsetTop+ov.querySelector('.kingdom').offsetTop-ov.clientHeight*.55);}
 }
-function showPin(id){const m=MAPS.find(x=>x.id===id),ts=totalStars(),lock=ts<m.need,p=prog(pk(m)),sh=$('sheet');if(!sh)return;
+function showPin(id){const m=MAPS.find(x=>x.id===id),ts=diffStars(),lock=ts<m.need,p=prog(pk(m)),sh=$('sheet');if(!sh)return;
   sh.innerHTML=`<div class="sback" data-a="pinx"></div><div class="sbody"><div class="thumb big" style="background-image:url(${mapThumb(m)})"></div><div class="mt">
-    <div class="mn">${m.name}</div>${lock?`<div class="md">Kräver ${m.need} ${IC('star')}</div>`:`<div class="dstar">${stars3(p.stars)}<span>${DIFF.name}</span></div><div class="dico dsum">${DIFFS.map(d=>{const q=PROG[pk(m,d)],n=q&&q.stars||0;return`<span class="${d===DIFF?'cur':''}">${IC(DICO[d.id],n?'':'dim')}<b>${n?'★'.repeat(n):''}</b></span>`;}).join('')}</div>${p.best?`<div class="md">Bäst: våg ${p.best}</div>`:''}`}
+    <div class="mn">${m.name}</div>${lock?`<div class="md">Kräver ${m.need} ${IC('star')} på ${DIFF.name}</div>`:`<div class="dstar">${stars3(p.stars)}<span>${DIFF.name}</span></div><div class="dico dsum">${DIFFS.map(d=>{const q=PROG[pk(m,d)],n=q&&q.stars||0;return`<span class="${d===DIFF?'cur':''}">${IC(DICO[d.id],n?'':'dim')}<b>${n?'★'.repeat(n):''}</b></span>`;}).join('')}</div>${p.best?`<div class="md">Bäst: våg ${p.best}</div>`:''}`}
     ${lock?'':`<button class="play" data-a="map" data-id="${m.id}">${IC('swords')} Spela</button><button class="ghost lbtn" data-a="lb" data-id="${m.id}" aria-label="Topplista">${IC('crown')}</button>`}</div></div>`;sh.className='on';}
 function showStore(tab){
   const fs=freeStars();
@@ -1918,13 +1919,13 @@ function unlockText(before,after){
 }
 function victory(){
   state='won';sfx('win');vib([60,40,60,40,120]);
-  const lost=startLives-lives,stars=lost<=Math.round(startLives*.1)?3:lost<=startLives/2?2:1,cr=award(10),p=prog(pk(M)),before=totalStars();p.stars=Math.max(p.stars,stars);saveProg();
+  const lost=startLives-lives,stars=lost<=Math.round(startLives*.1)?3:lost<=startLives/2?2:1,cr=award(10),p=prog(pk(M)),before=diffStars();p.stars=Math.max(p.stars,stars);saveProg();
   burst(COLS/2,ROWS/2,'#ffd166',60,7);
   const first=bestAtStart<VICTORY_WAVE;
   setTimeout(()=>showOv(`<div class="ribbon">SEGER!</div>
     <div class="stars">${starStr(stars)}</div>${first?'<div class="rec">Första segern här!</div>':''}
     <div class="statbox"><div>Vågor <b>${wave}</b></div><div>Liv kvar <b>${lives}/${startLives}</b></div><div>Fiender <b>${kills}</b></div><div>Kronor <b>+${cr} ${IC('crown')}</b></div></div>
-    ${unlockText(before,totalStars())}<button class="play" data-a="endless">Oändligt läge ▶</button><button class="ghost" data-a="maps">Kartor</button>`),700);
+    ${unlockText(before,diffStars())}<button class="play" data-a="endless">Oändligt läge ▶</button><button class="ghost" data-a="maps">Kartor</button>`),700);
 }
 function pause(){if(state!=='play')return;
   if(MP){showOv('<h2>Spelet fortsätter</h2><button class="play" data-a="mpresume">Tillbaka till spelet</button><button class="ghost" data-a="settings">Inställningar</button><div class="ov-snd off">'+sndHTML().replace('<div class="pn">🔊 Ljud</div>','')+'</div><button class="ghost" data-a="mpquit">Ge upp och lämna</button>');bindSnd(ov.querySelector('.ov-snd'));return;}
