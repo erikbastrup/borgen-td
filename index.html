@@ -446,7 +446,7 @@ const freeStars=()=>Math.max(0,totalStars()-SHOP.spent);
 const PERKS={
   gold:{name:'Skattkistan',icon:'💰',max:4,desc:l=>`+${l*25} startguld`},
   dmg:{name:'Smedjan',icon:'⚒️',max:5,desc:l=>`+${l*5}% skada för alla torn`},
-  meteor:{name:'Stjärnfall',icon:'☄️',max:3,desc:l=>`meteor −${l*5}s väntetid, +${l*15}% skada`},
+  meteor:{name:'Stjärnfall',icon:'☄️',max:3,desc:l=>`+${l*40}% meteorskada`},
 };
 let PERK={crowns:0,lv:{}};try{Object.assign(PERK,JSON.parse(localStorage.getItem('borgenPerks')||'{}'));}catch(e){}
 const savePerk=()=>localStorage.setItem('borgenPerks',JSON.stringify(PERK));
@@ -866,7 +866,7 @@ function update(dt){
   }
   for(let i=puddles.length-1;i>=0;i--){puddles[i].t+=dt;if(puddles[i].t>puddles[i].dur)puddles.splice(i,1);}
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;
-    if(f.k==='meteor'&&!f.hit&&f.t>=f.dur){f.hit=true;explode(f.x,f.y,1.7,f.dmg,true);shake=14;vib([40,30,80]);}
+    if(f.k==='meteor'&&!f.hit&&f.t>=f.dur){f.hit=true;explode(f.x,f.y,2.1,f.dmg,true);shake=14;vib([40,30,80]);}
     if(f.k==='warn'&&!f.hit&&f.t>=f.dur){f.hit=true;if(!f.boss.dead)freezeNear(f.boss);}
     if(f.t>=f.dur)fx.splice(i,1);}
   enemies=enemies.filter(e=>!e.dead);
@@ -1343,7 +1343,7 @@ function updUI(){
   else setH(go,spawnQ.length||last?`${last?'Sista vågen!':'Våg '+wave+' pågår…'}<small>${left} fiender kvar</small>`:nextIn!=null?`Nästa våg ▶<small>om ${Math.ceil(nextIn)} s · +${bonusFor(nextIn)} 💰</small>`:
     enemies.length?`Nästa våg nu ▶<small>+${bonusFor(WAVE_GAP)} 💰 bonus</small>`:`Starta våg ${wave+1} ▶`);
   const m=$('meteor');m.disabled=meteorCD>0&&!meteorMode;m.classList.toggle('on',meteorMode);
-  setT(m,meteorMode?'Avbryt':meteorCD>0?'☄️ '+Math.ceil(meteorCD)+'s':'☄️ Meteor');
+  setT(m,meteorMode?'Avbryt':meteorCD>0?'☄️ Använd':'☄️ Meteor');
   setT($('spd'),MP?'📤 Skicka':'⏩ x'+speed);if(MP)mpUI();
   renderPanel();renderPop();tipCheck();
 }
@@ -1418,7 +1418,7 @@ cv.addEventListener('pointerdown',e=>{
   const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;
   if(meteorMode){
     if(bx<0||by<0||bx>COLS||by>ROWS)return;
-    meteorMode=false;meteorCD=meteorMax();fx.push({k:'meteor',x:bx,y:by,t:0,dur:.55,dmg:160*(1+.15*pl('meteor'))*Math.pow(hpMul(Math.max(1,wave)),.85)});
+    meteorMode=false;meteorCD=1e9;/* one meteor per round */fx.push({k:'meteor',x:bx,y:by,t:0,dur:.55,dmg:500*(1+.4*pl('meteor'))*Math.pow(hpMul(Math.max(1,wave)),.85)});
     updUI();return;
   }
   if(hero&&!hero.dead&&(bx-hero.x)**2+(by-hero.y+.12)**2<.3){heroSel=!heroSel;selTile=selTower=pending=null;selCastle=false;vib(5);updUI();return;}
