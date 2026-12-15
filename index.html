@@ -207,6 +207,12 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 .chatin{display:flex;gap:6px;margin-top:8px}.chatin input{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #8a6331;font-size:15px;touch-action:auto;user-select:text;-webkit-user-select:text}
 .chatin button{border:0;border-radius:8px;padding:0 12px;font-weight:800;background:linear-gradient(#ffe08a,#d39a35);color:#3b2108}
 .sendrow{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:6px}
+#sendp .sh{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin-bottom:6px}#sendp .sh span{font-weight:800;font-size:13px}
+#sendp .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#sendp .sg button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border-radius:10px;border:2px solid #a67a2e;background:linear-gradient(#ffe39a,#e9b54e);color:#3b2a14;font:inherit;cursor:pointer}
+#sendp .sg i{font-style:normal;font-size:22px;line-height:1.1}#sendp .sg small{font-size:11px;font-weight:800;opacity:.75}#sendp .sg b{font-size:13px}
+#sendp .sg button.poor{filter:saturate(.3);opacity:.7}#sendp .sg button:disabled{background:#d9c9a3;border-color:#b9a679;opacity:.6}
+#sendp .ps{font-size:11px;margin-top:7px;opacity:.75;text-align:center}
 #sendp{width:250px;right:auto;left:50%;transform:translateX(-50%);top:auto;bottom:calc(env(safe-area-inset-bottom) + 70px)}
 
 .ic{width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;display:inline-block}
@@ -2363,9 +2369,9 @@ function mpDrawOpp(){if($('opp').style.display!=='block')return;
 function toggleSend(){const p=$('sendp');const open=p.style.display!=='block';p.style.display=open?'block':'none';$('chatp').style.display='none';if(open)renderSend();}
 function renderSend(){const p=$('sendp');if(p.style.display!=='block')return;
   const sig=wave+':'+gold+':'+MP.income;if(p._sig===sig)return;p._sig=sig;
-  p.innerHTML=`<div class="pn">📤 Skicka till ${esc(MP.other||'')}</div><div class="ps">Inkomst per våg: 💰${MP.income}</div>`+
-    Object.keys(SENDS).map(k=>{const S=SENDS[k],c=sendCost(k),lock=wave<S.w;
-      return`<button class="act cu ${!lock&&gold<c?'poor':''}" data-send="${k}" ${lock?'disabled':''}><span>${S.icon} <b>${S.name}</b><small class="cd">${lock?'från våg '+S.w:'+'+Math.round(c*.1)+' inkomst/våg'}</small></span><span>💰 ${c}</span></button>`;}).join('');}
+  p.innerHTML=`<div class="sh"><b>Till ${esc((MP.other||'').split(' ')[0])}</b><span>+💰${MP.income}/våg</span></div><div class="sg">`+
+    Object.keys(SENDS).sort((a,b)=>SENDS[a].w-SENDS[b].w).map(k=>{const S=SENDS[k],c=sendCost(k),lock=wave<S.w;
+      return`<button class="${!lock&&gold<c?'poor':''}" data-send="${k}" ${lock?'disabled':''}><i>${S.icon}</i><small>${S.n>1?'×'+S.n:'boss'}</small><b>${lock?'🔒 v'+S.w:'💰'+c}</b></button>`;}).join('')+'</div><div class="ps">Du får +10% av priset i inkomst varje våg</div>';}
 $('sendp').addEventListener('click',e=>{const b=e.target.closest('[data-send]');if(!b||!MP||!MP.playing)return;const k=b.dataset.send,S=SENDS[k],c=sendCost(k);
   if(wave<S.w||gold<c){vib(30);sfx('nope');return;}gold-=c;MP.income+=Math.round(c*.1);mpSend({t:'send',k,w:wave});
   float(COLS/2,1.5,'📤 '+S.icon+' skickat!','#ffe08a',.45);sfx('sell');vib(15);$('sendp')._sig='';renderSend();updUI();});
