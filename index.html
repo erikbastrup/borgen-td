@@ -179,6 +179,10 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 .mpmaps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:360px;margin:8px 0}.mpmaps .diff{flex:0 0 auto;padding:8px 10px}
 #opp{position:fixed;z-index:2;display:none;border:2px solid #8a6331;border-radius:8px;background:#1a120b;box-shadow:0 4px 12px rgba(0,0,0,.6);overflow:hidden}
 #opp canvas{display:block;position:static;inset:auto}#oppt{position:absolute;left:0;right:0;bottom:0;font-size:10.5px;font-weight:800;color:#f3e3bf;background:rgba(26,17,10,.85);text-align:center;padding:1px 2px;white-space:nowrap;overflow:hidden}
+#tut{position:fixed;z-index:7;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translateX(-50%);width:max-content;max-width:90%;display:flex;align-items:center;gap:10px;padding:9px 8px 9px 14px;border-radius:14px;
+  background:linear-gradient(#fff4d6,#f0d9a2);border:2px solid #d39a35;color:#3b2a14;font-weight:700;font-size:14.5px;line-height:1.3;box-shadow:0 6px 18px rgba(0,0,0,.5),0 0 0 3px rgba(255,209,102,.25)}#tut.off{display:none}
+#tutx{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #a07a48;background:rgba(59,42,20,.1);color:#3b2a14;font-size:13px}
+.tutglow{animation:tutg .8s ease-in-out infinite alternate!important}@keyframes tutg{from{box-shadow:0 0 0 0 rgba(255,209,102,.0)}to{box-shadow:0 0 0 4px rgba(255,209,102,.95),0 0 18px rgba(255,209,102,.9)}}
 #toast{position:fixed;z-index:6;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);max-width:86%;display:none;padding:8px 14px;border-radius:14px;
   background:linear-gradient(#f5e8c8,#e4cd9a);border:2px solid #8a6331;color:#3b2a14;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.5);animation:pop .2s}
 #heroBtn{display:flex;align-items:center;gap:4px;padding:5px 10px 5px 7px}#heroBtn svg{width:18px;height:18px}#heroBtn.on{background:linear-gradient(#ffe08a,#d39a35);color:#3b2108;border-color:#fff3c4}
@@ -302,7 +306,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <div id="sendp" class="sndp"></div>
 <div id="chatp" class="sndp"></div>
 <div id="opp"><canvas id="oppc"></canvas><div id="oppt"></div></div>
-<div id="toast"></div>
+<div id="toast"></div><div id="tut" class="off"><span id="tutt"></span><button id="tutx" aria-label="Hoppa över introduktionen">✕</button></div>
 <div id="ov" class="overlay"></div>
 <script>
 'use strict';
@@ -1268,6 +1272,8 @@ function draw(){
   if(M.theme==='snow'){ctx.fillStyle='rgba(255,255,255,.75)';
     for(let i=0;i<45;i++){const x=(i*97%COLS)+Math.sin(clock*.8+i)*.4,y=((i*53%ROWS)+clock*(.35+(i%5)*.08))%ROWS;circ(ctx,x*cell,y*cell,cell*(.025+(i%3)*.012));}}
   if(meteorMode){ctx.fillStyle='rgba(255,90,0,.12)';ctx.fillRect(0,0,COLS*cell,ROWS*cell);}
+  if(tutStep===1&&tutTile&&!towers.some(t=>t.x===tutTile.x&&t.y===tutTile.y)){const p=.5+.5*Math.sin(clock*6),x=tutTile.x*cell,y=tutTile.y*cell; // tutorial: the suggested build spot
+    ctx.fillStyle=`rgba(255,224,138,${.25+.25*p})`;ctx.fillRect(x+2,y+2,cell-4,cell-4);ctx.strokeStyle='#ffd166';ctx.lineWidth=2+2*p;ctx.strokeRect(x+2,y+2,cell-4,cell-4);}
   if(gtime<frostT){const a=Math.min(1,(frostT-gtime)*1.5,(gtime-frostT+3+2*pl('frost'))*3);ctx.fillStyle=`rgba(170,220,255,${.28*a})`;ctx.fillRect(0,0,COLS*cell,ROWS*cell);ctx.fillStyle=`rgba(255,255,255,${.85*a})`;
     for(let i=0;i<40;i++){const x=(i*97%COLS)+Math.sin(clock*.9+i)*.4,y=((i*53%ROWS)+clock*(.5+(i%5)*.1))%ROWS;circ(ctx,x*cell,y*cell,cell*(.03+(i%3)*.014));}}
   const b=enemies.find(e=>e.boss);
@@ -1827,7 +1833,7 @@ const HELP=()=>hdr('Så spelar du')+`<div class="hcards">
 <div class="hcard">${IC('undo')}<b>Ångra</b>Sälj det du nyss byggt och få tillbaka allt.</div>
 <div class="hcard">${IC('wall')}<b>Labyrinter</b>Bygg murar. Den gula linjen visar fiendernas väg.</div>
 <div class="hcard">${IC('crown')}<b>Belöningar</b>Stjärnor låser upp kartor och torn. Kronor köper uppgraderingar.</div>${isDesk()?`<div class="hcard" style="grid-column:1/-1">${IC('gear')}<b>Tangenter</b>1–9 torn · mellanslag våg · F fart · M meteor · U uppgradera · S sälj · Esc avbryt · Ctrl+Z ångra</div>`:''}</div>`;
-function showOv(h,top){const live=state==='menu'||state==='maps';if(live)startDemo();
+function showOv(h,top){$('tut').className='off';const live=state==='menu'||state==='maps';if(live)startDemo();
   const dim=!live&&(state==='pause'||state==='over'||state==='won'||(MP&&MP.playing&&state==='play'));
   $('toast').style.display='none';ov.className='overlay'+(live?' live':'')+(dim?' dim':'')+(top?' scr':'');ov.innerHTML=h;ov.scrollTop=0;}
 function hideOv(){ov.classList.add('hidden');}
@@ -1967,8 +1973,8 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
   else if(a==='perks')showStore('perks');
   else if(a==='perk'){const k=b.dataset.k,c=perkCost(k);if(pl(k)<PERKS[k].max&&PERK.crowns>=c){PERK.crowns-=c;PERK.lv[k]=pl(k)+1;savePerk();sfx('up');vib(30);}showStore('perks');}
   else if(a==='buy'){const k=b.dataset.k,d=T[k];if(!SHOP.owned.includes(k)&&freeStars()>=d.shop){SHOP.owned.push(k);SHOP.spent+=d.shop;saveShop();sfx('up');vib(30);}if(ov.querySelector('.tinfo'))showTower(k);else showStore('towers');}
-  else if(a==='map'){clearRun();newGame(MAPS.find(m=>m.id===b.dataset.id));state='play';hideOv();updUI();tip('build');}
-  else if(a==='restart'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Säker? Tryck igen';return;}award(0);clearRun();newGame(M);state='play';hideOv();updUI();}
+  else if(a==='map'){clearRun();newGame(MAPS.find(m=>m.id===b.dataset.id));state='play';hideOv();tutStart();updUI();tip('build');}
+  else if(a==='restart'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Säker? Tryck igen';return;}award(0);clearRun();newGame(M);state='play';hideOv();tutStart();updUI();}
   else if(a==='retry'){clearRun();newGame(M);state='play';hideOv();updUI();}
   else if(a==='resume')resume();
   else if(a==='cont')resumeRun();
@@ -2180,7 +2186,7 @@ function demoTick(dt){for(const e of enemies)if(!e.dm){e.dm=1;e.hp*=7;e.max*=7;}
   if(!spawnQ.length&&enemies.length<4){if(wave>=3)wave=0;const st=state;state='play';startWave(false);state=st;}floats.length=0;gold=0;}
 const TIPS={get hero(){return TAP()+' på hjälten och sedan på en plats.';},get build(){return TAP()+' på gräset för att bygga.';},get castle(){return TAP()+' på borgen för förbättringar.';}};
 let tipsSeen=(()=>{try{return JSON.parse(localStorage.getItem('borgenTips')||'[]');}catch(e){return[];}})();
-function tip(k){if(MP||demo||tipsSeen.includes(k))return;tipsSeen.push(k);localStorage.setItem('borgenTips',JSON.stringify(tipsSeen));toast(TIPS[k],6500);}
+function tip(k){if(MP||demo||tipsSeen.includes(k)||(tutStep&&k==='build'))return;tipsSeen.push(k);localStorage.setItem('borgenTips',JSON.stringify(tipsSeen));toast(TIPS[k],6500);}
 /* ================= continue later: a snapshot between waves ================= */
 const RUN_KEY='borgenRun';
 function runSnap(){
@@ -2200,7 +2206,29 @@ function resumeRun(){const s=savedRun();if(!s)return;
   if(s.hero){hero=heroNew(s.hero.kind);hero.lv=s.hero.lv;hero.xp=s.hero.xp;hero.px=hero.x=s.hero.px;hero.py=hero.y=s.hero.py;if(s.hero.sk)hero.sk=s.hero.sk;const S=heroStats();hero.max=hero.hp=S.max;}
   state='play';nextIn=wave?WAVE_GAP:null;hideOv();updUI();}
 addEventListener('pagehide',saveRun);
-function tipCheck(){if(MP||state!=='play')return;
+/* first-game walkthrough on Ängen, Lätt */
+let tutStep=0,tutTile=null;const TUT_KEY='borgenTut';
+function tutStart(){tutStep=0;tutTile=null;if(MP||demo||localStorage.getItem(TUT_KEY)||M.id!=='meadow'||DIFF.id!=='easy')return tutShow();
+  let best=-1;for(let y=0;y<ROWS-1;y++)for(let x=0;x<COLS;x++){if(NOBUILD.has(x+','+y))continue;let n=0; // the spot that covers most road
+    for(const k of ON_PATH){const[a,b]=k.split(',').map(Number);if((a-x)**2+(b-y)**2<=5.5)n++;}if(n>best){best=n;tutTile={x,y};}}
+  tutStep=1;tutShow();}
+function tutEnd(done){tutStep=0;localStorage.setItem(TUT_KEY,'1');tutShow();if(done)toast('Lycka till! En boss kommer på våg 5.',4500);}
+function tutShow(){const el=$('tut');document.querySelectorAll('.tutglow').forEach(e=>e.classList.remove('tutglow'));
+  const T={1:`${TAP()} på rutan som lyser och välj ett torn.`,2:`Bra! Bygg gärna ett par torn till längs vägen, och ${TAP().toLowerCase()} sedan på <b>Starta våg</b>.`,3:'Tornen skjuter själva. Varje fiende du fäller ger guld.',
+    4:`${TAP()} på ett torn för att uppgradera det, eller bygg fler.`,5:`Nu har du råd med en hjälte! ${TAP()} på <b>Hjälte</b> uppe i hörnet.`}[tutStep];
+  if(!T||state!=='play'){el.className='off';return;}$('tutt').innerHTML=T;el.className='';
+  const g=tutStep===2?$('go'):tutStep===5?$('heroBtn'):null;if(g)g.classList.add('tutglow');}
+function tutCheck(){if(!tutStep)return;if(state!=='play'){$('tut').className='off';return;}const s0=tutStep,own=towers.filter(t=>!t.ruin&&!DECO(t.type));
+  if(tutStep===1&&own.length)tutStep=2;
+  if(tutStep===2&&wave>=1)tutStep=3;
+  if(tutStep===3&&wave>=1&&!waveActive&&!spawnQ.length&&!enemies.length)tutStep=4;
+  if(tutStep===4&&(own.some(t=>t.lv>0)||own.length>=3))tutStep=hero?0:5;
+  if(tutStep===5&&!hero&&gold<HERO_COST){$('tut').className='off';return;} // wait until the hero is affordable
+  if(tutStep===5&&hero)tutStep=0;
+  if(s0&&!tutStep)return tutEnd(true);
+  if(s0!==tutStep||$('tut').className==='off')tutShow();}
+$('tutx').addEventListener('click',()=>tutEnd(false));
+function tipCheck(){tutCheck();if(MP||state!=='play')return;
   if(wave>=5)tip('castle');}
 function frame(now){
   requestAnimationFrame(frame);
