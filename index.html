@@ -185,7 +185,7 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 .hinfo .iname{font-size:14px;display:flex;gap:4px;align-items:baseline;min-width:0}.hinfo .kn{overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0}.hinfo .hkind{font-size:10.5px;font-weight:700;opacity:.85;margin-top:1px;white-space:nowrap}.hinfo .hkind .lv{font-size:10.5px}.hinfo .lv{flex:none}.hinfo .istat{margin-top:1px;font-size:11.5px}.hinfo .xpb{margin-top:4px;height:5px;background:rgba(255,255,255,.15)}
 .habs2{flex:1;display:flex;gap:4px;min-width:0}.habs2 .hw{position:relative;flex:1;min-width:0;display:flex}.habs2 .hab{background:linear-gradient(#ffe08a,#d39a35);color:#3b2108;border:1px solid #6b3f10;position:relative;flex:1;min-width:0;width:100%;border-radius:10px;padding:2px 1px;font-size:10.5px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .habs2 .hab i{font-style:normal;font-size:19px;line-height:0}.habs2 .hab i .ic{width:24px;height:24px}#pop .act .ic{width:20px;height:20px;vertical-align:-4px}#pop .act.hback{width:100%;min-height:34px;justify-content:center;background:rgba(59,42,20,.12);color:#3b2a14;border-color:rgba(59,42,20,.25);box-shadow:none;font-size:14px}.habs2 .hab b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.habs2 .hab small{font-size:9.5px;font-weight:800;opacity:.75}
-#htip{position:fixed;z-index:60;max-width:210px;padding:7px 10px;border-radius:10px;background:#f6ecd2;color:#3b2a14;border:2px solid #8a6331;box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:12.5px;line-height:1.3;pointer-events:none}#htip b{display:block;font-size:13.5px;margin-bottom:2px}#htip.hidden{display:none}.ov-snd.off{display:none}
+#htip{position:fixed;z-index:60;max-width:210px;padding:7px 10px;border-radius:10px;background:#f6ecd2;color:#3b2a14;border:2px solid #8a6331;box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:12.5px;line-height:1.3;pointer-events:none}#htip b{display:block;font-size:13.5px;margin-bottom:2px}#htip.hidden{display:none}.hint .act.aimx{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:0;height:30px;padding:0 14px;margin-left:8px;font-size:13px;line-height:1;vertical-align:middle;background:linear-gradient(#6b4a2c,#4a3220);color:#f6e7c4;border:1.5px solid #a07a48}.hint .ic{width:18px;height:18px;vertical-align:-3px}.ov-snd.off{display:none}
 .habs2 .hab.ult{background:linear-gradient(#ffd0a0,#e88a3a)}.habs2 .hab.dis{background:rgba(255,255,255,.1);color:#f3e3bfaa}.habs2 .hab.on{background:linear-gradient(#e2c9ff,#9a6be0)}
 .hinfo .mpb{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:3px;overflow:hidden}.hinfo .mpb i{display:block;height:100%;background:linear-gradient(90deg,#2f6fd6,#7fb8ff)}
 .habs2 .hab .mpc{color:#1d4f9e;opacity:1}.habs2 .hab.dis .mpc{color:#8fb8ff}.habs2 .hab.nomp{outline:2px solid #4f9dff}
@@ -493,7 +493,7 @@ let ctx=cv.getContext('2d'); // swapped temporarily when towers are drawn as men
 let W,H,dpr,cell=40,ox=0,oy=0;
 let gold=0,lives=0,wave=0,towers=[],enemies=[],projs=[],fx=[],parts=[],floats=[],puddles=[],spawnQ=[],spawnT=0,waveActive=false,nextIn=null,endless=false;
 let demo=false,speed=1,selTile=null,selTower=null,pending=null,meteorCD=0,meteorMode=false,state='menu',gtime=0,clock=0,lastT=performance.now(),shake=0,eid=0,kills=0,spawnSide=0;
-let heroPick=false,judgeT=-9,hero=null,heroSel=false,heroTele=false,riders=[];
+let heroPick=false,judgeT=-9,hero=null,heroSel=false,heroTele=false,heroAim=null,habPrev=null,riders=[];
 let bestAtStart=0,lastBoss=null,VOL=(()=>{try{const v=JSON.parse(localStorage.getItem('borgenVol'));if(v)return v;}catch(e){}return localStorage.getItem('slemMute')==='1'?{music:0,sfx:0}:{music:.4,sfx:.5};})(),ac=null,popSig='',phase=0,cleared=0,awarded=0,startLives=START_LIVES,upcoming=null;
 
 function newGame(m,isDemo){
@@ -504,7 +504,7 @@ function newGame(m,isDemo){
   meteorCD=0;meteorMode=false;gtime=0;shake=0;kills=0;spawnSide=0;panelSig='';
   for(const[type,x,y]of M.ruins||[])towers.push({type,x,y,lv:0,ruin:true,cd:0,ang:-Math.PI/2,recoil:0,flash:0,frozen:0,spent:0,mode:'first'});
   if(M.maze)FLOW=flow();
-  bestAtStart=prog(pk(M)).best;lastBoss=null;hero=null;heroSel=false;heroTele=false;riders=[];multi=[];
+  bestAtStart=prog(pk(M)).best;lastBoss=null;hero=null;heroSel=false;heroTele=false;heroAim=null;riders=[];multi=[];
   layout();updUI();
 }
 
@@ -740,29 +740,33 @@ function heroStats(h=hero){const lv=h.lv,w=heroScale();
 const HAB={ // hero abilities, WC3 style: a skill point per level; rank n needs hero level 2n-1, the ultimate level 10
   shout:{i:'horn',n:'Stridsrop',max:3,mp:40,cd:()=>10},wall:{i:'tshield',n:'Sköldmur',max:3,mp:50,cd:()=>14},
   whirl:{i:'whirl',n:'Virvel',max:3,mp:35,cd:r=>r>=3?5:7},cav:{i:'shoe',n:'Kavalleri',max:1,ult:true,mp:150,cd:()=>60},tele:{i:'tele',n:'Teleport',max:0,mp:25,cd:()=>10},
-  bless:{i:'bless',n:'Välsignelse',max:3,mp:45,cd:()=>15},smite:{i:'hfire',n:'Helig eld',max:3,mp:40,cd:()=>8},pray:{i:'pray',n:'Bön',max:3,mp:60,cd:()=>40},judge:{i:'sun',n:'Himlens dom',max:1,ult:true,mp:150,cd:()=>60},
-  volley:{i:'volley',n:'Salva',max:3,mp:40,cd:()=>12},rain:{i:'rain',n:'Pilregn',max:3,mp:45,cd:()=>10},snare:{i:'net',n:'Snärja',max:3,mp:35,cd:()=>12},storm:{i:'storm',n:'Pilstorm',max:1,ult:true,mp:150,cd:()=>60}};
+  bless:{i:'bless',n:'Välsignelse',max:3,mp:45,cd:()=>15},smite:{i:'hfire',aim:true,n:'Helig eld',max:3,mp:40,cd:()=>8},pray:{i:'pray',n:'Bön',max:3,mp:60,cd:()=>40},judge:{i:'sun',n:'Himlens dom',max:1,ult:true,mp:150,cd:()=>60},
+  volley:{i:'volley',n:'Salva',max:3,mp:40,cd:()=>12},rain:{i:'rain',aim:true,n:'Pilregn',max:3,mp:45,cd:()=>10},snare:{i:'net',n:'Snärja',max:3,mp:35,cd:()=>12},storm:{i:'storm',n:'Pilstorm',max:1,ult:true,mp:150,cd:()=>60}};
 const HDESC={'shout': 'Bedövar alla fiender runt riddaren i 1,5 / 2 / 2,5 s.',
   'wall': 'Riddaren stoppar 3 / 5 / 8 fiender i 3 / 4 / 5 s. Nivå 3 skadar dem också.',
   'whirl': 'Slår alla fiender runt riddaren med 2× / 3× / 4× skada.',
   'cav': 'Ryttare stormar ut från borgen längs vägen, skadar och knuffar tillbaka fienderna.',
   'tele': 'Flytta hjälten direkt till valfri plats.',
   'bless': 'Torn nära prästen skjuter 30 / 45 / 60 % snabbare i 5 / 6 / 7 s.',
-  'smite': 'Helig eld vid fienderna: 3× / 4× / 5× skada och saktar ner dem.',
+  'smite': 'Välj en plats. Helig eld där: 3× / 4× / 5× skada och saktar ner dem.',
   'pray': 'Ger borgen tillbaka 1 / 2 / 3 liv och läker prästen.',
   'judge': 'Alla fiender på kartan tar 6× skada och bedövas en stund.',
   'volley': 'Skjuter mot 2 / 3 / 4 mål samtidigt i 4 / 5 / 6 s.',
-  'rain': 'Pilregn över den tätaste fiendeklungan i 2 s.',
+  'rain': 'Välj en plats. Pilar regnar där i 2 s.',
   'snare': 'Saktar ner fiender runt bågskytten 35 / 45 / 55 % i 3 / 4 / 5 s.',
   'storm': 'Pilar regnar över allt inom 4 rutor i 6 s.'};
+const AIM_R=4; // aimed skills land anywhere within this many tiles of the hero
+function habRad(k,h=hero){const r=Math.max(1,h.sk[k]||0),S=heroStats(h); // effect radius, for the previews
+  return{shout:[1.5,1.8,2.1][r-1],wall:S.reach,whirl:1.4,bless:2.4,smite:1.4,rain:1.3,snare:S.reach*1.1,storm:4,volley:S.reach}[k]||0;}
 const near=(h,R,air)=>enemies.filter(e=>!e.dead&&(air||!e.fly)&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<R*R).sort((a,b)=>a.rem-b.rem);
 const manaMax=h=>100+15*(h.lv-1),manaRegen=h=>1.5+.25*h.lv; // mana grows with the level and refills over time
 const habLeft=k=>Math.max(0,(hero.ab[k]||0)-gtime);
 const heroPts=h=>h.lv-Object.values(h.sk).reduce((a,b)=>a+b,0);
 const canLearn=(h,k)=>{const A=HAB[k],r=h.sk[k]||0;return A.max>0&&heroPts(h)>0&&r<A.max&&(A.ult?h.lv>=HERO_MAX:h.lv>=2*r+1);};
 function heroLearn(k){const h=hero;if(!h||!canLearn(h,k))return;h.sk[k]=(h.sk[k]||0)+1;burst(h.x,h.y,'#ffd166',14,2.5);sfx('up');vib(15);updUI();}
-function heroAbility(k){const h=hero,A=HAB[k],r=h&&h.sk[k]||0;if(!h||h.dead||(k!=='tele'&&!r)||habLeft(k)>0||h.mp<A.mp){vib(30);sfx('nope');return;}
-  if(k==='tele'){heroTele=true;updUI();return;}
+function heroAbility(k,ax,ay){const h=hero,A=HAB[k],r=h&&h.sk[k]||0;if(!h||h.dead||(k!=='tele'&&!r)||habLeft(k)>0||h.mp<A.mp){vib(30);sfx('nope');return;}
+  if(k==='tele'){heroAim=null;heroTele=!heroTele;updUI();return;}
+  if(A.aim&&ax==null){heroTele=false;heroAim=heroAim===k?null:k;updUI();return;} // pick the spot first
   h.ab[k]=gtime+A.cd(r);h.mp-=A.mp;const S=heroStats();
   if(k==='shout'){const R=[1.5,1.8,2.1][r-1],T=[1.5,2,2.5][r-1];
     for(const e of enemies)if(!e.dead&&!e.fly&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<R*R)e.stun=Math.max(e.stun,gtime+(e.boss?T/2:T));
@@ -777,7 +781,7 @@ function heroAbility(k){const h=hero,A=HAB[k],r=h&&h.sk[k]||0;if(!h||h.dead||(k!
   if(k==='bless'){const R=2.4,m=[1.3,1.45,1.6][r-1],T=[5,6,7][r-1];let n=0;
     for(const t of towers){if(DECO(t.type)||t.ruin||t.type==='mine')continue;if((t.x+.5-h.x)**2+(t.y+.5-h.y)**2>R*R)continue;t.blessT=gtime+T;t.blessA=m;n++;fx.push({k:'ring',x:t.x+.5,y:t.y+.5,r:.6,t:0,dur:.5,c:'255,224,138'});}
     fx.push({k:'ring',x:h.x,y:h.y,r:R,t:0,dur:.6,c:'255,224,138'});float(h.x,h.y-.8,'Välsignelse!','#ffe08a',.45);sfx('up');}
-  if(k==='smite'){const tg=near(h,S.reach*1.15,false)[0],cx=tg?tg.pos.x:h.x,cy=tg?tg.pos.y:h.y,R=1.4;
+  if(k==='smite'){const cx=ax,cy=ay,R=1.4;
     for(const e of enemies)if(!e.dead&&!e.fly&&(e.pos.x-cx)**2+(e.pos.y-cy)**2<R*R){damage(e,S.dmg*(r+2),'hero');if(!e.dead){e.slowA=Math.max(gtime<e.slowT?e.slowA:0,.4);e.slowT=gtime+2;}}
     fx.push({k:'ring',x:cx,y:cy,r:R,t:0,dur:.5,c:'255,170,60'});burst(cx,cy,'#ffb347',22,3.5);burst(cx,cy,'#fff1b8',10,2);shake=Math.max(shake,4);sfx('boom');}
   if(k==='pray'){const n=Math.min(r,Math.max(0,startLives-lives));lives+=n;h.hp=h.max;
@@ -786,9 +790,7 @@ function heroAbility(k){const h=hero,A=HAB[k],r=h&&h.sk[k]||0;if(!h||h.dead||(k!
       fx.push({k:'ring',x:e.pos.x,y:e.pos.y,r:.7,t:0,dur:.5,c:'255,240,180'});burst(e.pos.x,e.pos.y,'#fff1b8',6,2.5);}
     judgeT=gtime;float(COLS/2,ROWS-2,'Himlens dom!','#fff1b8',.62,1.6);shake=Math.max(shake,10);sfx('boss');vib([30,30,60]);}
   if(k==='volley'){h.volleyT=gtime+[4,5,6][r-1];h.volleyN=r+1;float(h.x,h.y-.8,'Salva!','#d8f5b0',.45);sfx('bow');}
-  if(k==='rain'){const ts=near(h,S.reach*1.2,true);let c=ts[0],best=-1;
-    for(const e of ts){const n=ts.filter(o=>(o.pos.x-e.pos.x)**2+(o.pos.y-e.pos.y)**2<1.7).length;if(n>best){best=n;c=e;}}
-    const cx=c?c.pos.x:h.x,cy=c?c.pos.y:h.y;h.rains.push({x:cx,y:cy,R:1.3,t:0,dur:2,dps:S.dmg*[3,4.5,6][r-1]/2});sfx('bow');}
+  if(k==='rain'){const cx=ax,cy=ay;h.rains.push({x:cx,y:cy,R:1.3,t:0,dur:2,dps:S.dmg*[3,4.5,6][r-1]/2});sfx('bow');}
   if(k==='snare'){const R=S.reach*1.1,a=[.35,.45,.55][r-1],T=[3,4,5][r-1];
     for(const e of enemies)if(!e.dead&&!e.fly&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<R*R){e.slowA=Math.max(gtime<e.slowT?e.slowA:0,a);e.slowT=gtime+T;burst(e.pos.x,e.pos.y,'#cfe8a0',4,1.2);}
     fx.push({k:'ring',x:h.x,y:h.y,r:R,t:0,dur:.5,c:'190,230,140'});float(h.x,h.y-.8,'Snärja!','#d8f5b0',.45);sfx('freeze');}
@@ -856,7 +858,7 @@ function heroUpdate(dt){
   const w=heroScale();let hurt=0; // enemies only scratch him as they pass; bosses hit hard
   for(const e of enemies)if(!e.dead&&!e.fly&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<.3)hurt+=e.boss?h.max*.12:ED[e.type].hp*.05*w;
   if(hurt){h.hp-=hurt*dt;h.calm=0;}else{h.calm+=dt;if(h.calm>2)h.hp=Math.min(h.max,h.hp+h.max*.08*dt);}
-  if(h.hp<=0){h.hp=0;h.dead=gtime+12;for(const e of h.held)e.held=false;h.held=[];heroSel=false;heroTele=false;
+  if(h.hp<=0){h.hp=0;h.dead=gtime+12;for(const e of h.held)e.held=false;h.held=[];heroSel=false;heroTele=false;heroAim=null;
     float(h.x,h.y-.6,heroName()+' föll!','#ff8a8a',.45,1.4);burst(h.x,h.y,'#9fb4c8',20,3);sfx('leak');}
 }
 function drawHeroFx(h){
@@ -873,9 +875,16 @@ function drawHero(){
   if(h.dead){const x=HERO_HOME.x*cell,y=HERO_HOME.y*cell;ctx.globalAlpha=.75;ctx.fillStyle='rgba(20,14,8,.7)';circ(ctx,x,y-cell*.05,cell*.24);
     ctx.fillStyle='#fff';ctx.font=`800 ${cell*.26|0}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.ceil(h.dead-gtime),x,y-cell*.04);ctx.globalAlpha=1;return;}
   const s=cell*1.45,x=h.x*cell,y=h.y*cell,bob=h.moving?Math.abs(Math.sin(gtime*12))*s*.04:0;
-  if(heroSel){ctx.strokeStyle='rgba(255,209,102,.8)';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(h.px*cell,h.py*cell,heroStats().guard*cell,0,TAU);ctx.stroke();ctx.setLineDash([]);
+  if(heroSel){if(!heroAim&&!habPrev){ctx.strokeStyle='rgba(255,209,102,.8)';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(h.px*cell,h.py*cell,heroStats().guard*cell,0,TAU);ctx.stroke();ctx.setLineDash([]);}
     ctx.strokeStyle='#ffd166';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(x,y+s*.22,s*.32,s*.13,0,0,TAU);ctx.stroke();}
   else if(Math.hypot(h.px-h.x,h.py-h.y)>.3){ctx.fillStyle='rgba(255,209,102,.6)';ctx.beginPath();ctx.ellipse(h.px*cell,h.py*cell+cell*.18,cell*.16,cell*.07,0,0,TAU);ctx.fill();}
+  if(heroSel&&heroAim){const k=heroAim; // aiming: the area you may pick from, and where it lands
+    ctx.fillStyle='rgba(255,224,138,.08)';circ(ctx,h.x*cell,h.y*cell,AIM_R*cell);ctx.strokeStyle='rgba(255,224,138,.7)';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(h.x*cell,h.y*cell,AIM_R*cell,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    if(hover&&hover.fx!=null){const ok=(hover.fx-h.x)**2+(hover.fy-h.y)**2<=AIM_R*AIM_R;ctx.fillStyle=ok?'rgba(255,170,60,.25)':'rgba(255,80,60,.18)';circ(ctx,hover.fx*cell,hover.fy*cell,habRad(k)*cell);
+      ctx.strokeStyle=ok?'#ffd166':'#ff7060';ctx.lineWidth=2;ctx.beginPath();ctx.arc(hover.fx*cell,hover.fy*cell,habRad(k)*cell,0,TAU);ctx.stroke();}}
+  else if(heroSel&&habPrev&&habRad(habPrev)){const R=habRad(habPrev),cx=HAB[habPrev].aim?null:h.x; // previewing a skill: its reach around the hero
+    if(cx!=null){ctx.fillStyle='rgba(255,224,138,.15)';circ(ctx,h.x*cell,h.y*cell,R*cell);ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x*cell,h.y*cell,R*cell,0,TAU);ctx.stroke();}
+    else{ctx.strokeStyle='rgba(255,224,138,.7)';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(h.x*cell,h.y*cell,AIM_R*cell,0,TAU);ctx.stroke();ctx.setLineDash([]);}}
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+s*.22,s*.24,s*.09,0,0,TAU);ctx.fill();
   if(gtime<h.wallT){ctx.strokeStyle=`rgba(160,210,255,${.5+.3*Math.sin(gtime*10)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y-s*.06,s*.36,0,TAU);ctx.stroke();ctx.fillStyle='rgba(160,210,255,.15)';ctx.fill();}
   ctx.save();ctx.translate(x,y-bob);ctx.scale(h.face,1);
@@ -1540,6 +1549,7 @@ function renderPanel(){
   let sig,html;
   if(meteorMode){sig='m';html='<div class="hint">☄️ Välj plats för meteoren</div>';}
   else if(heroTele){sig='t';html='<div class="hint">✨ Välj plats för hjälten</div>';}
+  else if(heroAim){sig='a'+heroAim;html=`<div class="hint">${IC(HAB[heroAim].i)} ${TAP()} där ${HAB[heroAim].n} ska träffa <button class="act aimx" data-act="aimx">Avbryt</button></div>`;}
   else if(heroSel&&hero&&!hero.dead){[sig,html]=heroCard();}
   else if((multi=multi.filter(t=>towers.includes(t))).length){const up=multiUp(),cost=up.reduce((a,o)=>a+o.c,0),can=up.length&&gold>=up[0].c,rf=multi.reduce((a,t)=>a+refund(t),0);
     sig='M'+multi.length+cost+can+rf+(gold>=cost);
@@ -1556,10 +1566,10 @@ function renderPanel(){
       return`<button class="tw ${lock?'lock':''} ${k===pending?'sel':''} ${!lock&&gold<D.cost?'poor':''}" data-build="${k}" ${lock?'disabled':''}>
         <span class="ti">${lock?IC('lock'):`<img src="${towerImg(k)}" alt="">`}</span>${ts.length>5?'':`<span class="tn">${D.name}</span>`}<span class="tc">${lock?D.need+'★':k===pending?'Bygg':'💰'+D.cost}</span></button>`;}).join('')+'</div></div>';
   }else{const wt=waveText();sig='h'+wt;html=`<div class="hint"><span style="font-size:16px">${wt}</span></div>`;}
-  if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;if(sig[0]!=='H')$('htip').className='hidden';}
+  if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;if(sig[0]!=='H'){$('htip').className='hidden';habPrev=null;}}
 }
 const heroBtn=$('heroBtn');
-heroBtn.addEventListener('click',()=>{if(!hero||hero.dead||state!=='play')return;heroSel=!heroSel;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroTele=false;updUI();});
+heroBtn.addEventListener('click',()=>{if(!hero||hero.dead||state!=='play')return;heroSel=!heroSel;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroTele=false;heroAim=null;updUI();});
 function updUI(){
   setT($('lives'),'❤️ '+lives);setT($('gold'),'💰 '+gold);setT($('wavet'),(DIFF.id==='easy'?'':DIFF.icon+' ')+'Våg '+wave+(endless?' ∞':'/'+VICTORY_WAVE));
   const wb=$('wbar');wb.style.display=endless?'none':'';$('wfill').style.width=Math.min(100,wave/VICTORY_WAVE*100)+'%';
@@ -1599,11 +1609,11 @@ function renderCastle(){
 const ruinCost=t=>Math.round((T[t.type].cost+T[t.type].up[0])*.45);
 function heroCard(){const h=hero,S=heroStats(),r=Math.round,need=heroNeed(h.lv),pts=heroPts(h);
   const ab=[...HEROES[h.kind].sk,'tele'].map(k=>[k,HAB[k],h.sk[k]||0,Math.ceil(habLeft(k)),canLearn(h,k)]);
-  const sig='H'+h.lv+r(h.mp/4)+r(h.hp/h.max*20)+r(h.xp/need*20)+r(S.dmg)+heroTele+pts+ab.map(a=>a[2]+'.'+a[3]+a[4]).join(',');
+  const sig='H'+h.lv+r(h.mp/4)+r(h.hp/h.max*20)+r(h.xp/need*20)+r(S.dmg)+heroTele+heroAim+pts+ab.map(a=>a[2]+'.'+a[3]+a[4]).join(',');
   const html=`<div class="hcard2"><div class="hinfo"><div class="iname"><span class="kn">${esc(myName())}</span></div><div class="hkind">${heroName()} <span class="lv">nv ${h.lv}</span></div><div class="istat">⚔️ ${r(S.dmg)} ❤️ ${r(h.hp)}</div><div class="mpb"><i style="width:${Math.min(100,h.mp/manaMax(h)*100)}%"></i></div>${h.lv<HERO_MAX?`<div class="xpb"><i style="width:${Math.min(100,h.xp/need*100)}%"></i></div>`:''}</div><div class="habs2">`+
     ab.map(([k,A,rk,left,learn])=>{const has=k==='tele'||rk>0,lock=A.ult&&h.lv<HERO_MAX;
       const sub=k==='tele'?'':A.ult?(lock?'nivå 10':''):`nv ${rk}/${A.max}`;
-      return`<div class="hw"><button class="act hab ${has&&!left&&h.mp>=A.mp?'':'dis'} ${A.ult?'ult':''} ${k==='tele'&&heroTele?'on':''} ${has&&!left&&h.mp<A.mp?'nomp':''}" data-hab="${k}"><i>${IC(lock?'lock':A.i)}</i><b>${left?left+' s':A.n}</b>${sub?`<small>${sub}</small>`:''}${has?`<small class="mpc">💧${A.mp}</small>`:''}</button>${learn?`<button class="learn" data-learn="${k}" aria-label="Lär ${A.n}">+</button>`:''}</div>`;}).join('')+'</div></div>';
+      return`<div class="hw"><button class="act hab ${has&&!left&&h.mp>=A.mp?'':'dis'} ${A.ult?'ult':''} ${(k==='tele'&&heroTele)||heroAim===k?'on':''} ${has&&!left&&h.mp<A.mp?'nomp':''}" data-hab="${k}"><i>${IC(lock?'lock':A.i)}</i><b>${left?left+' s':A.n}</b>${sub?`<small>${sub}</small>`:''}${has?`<small class="mpc">💧${A.mp}</small>`:''}</button>${learn?`<button class="learn" data-learn="${k}" aria-label="Lär ${A.n}">+</button>`:''}</div>`;}).join('')+'</div></div>';
   return[sig,html];}
 function renderPop(){
   const t=selTower;
@@ -1628,11 +1638,11 @@ function renderPop(){
 let hover=null,lastBuilt=null;
 const isCastleTile=(x,y)=>y===ROWS-1&&x>=3&&x<=5;
 cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const x=Math.floor((e.clientX-ox)/cell),y=Math.floor((e.clientY-oy)/cell);
-  hover=state==='play'&&x>=0&&y>=0&&x<COLS&&y<ROWS?{x,y}:null;
+  hover=state==='play'&&x>=0&&y>=0&&x<COLS&&y<ROWS?{x,y,fx:(e.clientX-ox)/cell,fy:(e.clientY-oy)/cell}:null;
   cv.style.cursor=hover&&(meteorMode||!NOBUILD.has(x+','+y)||towers.some(o=>o.x===x&&o.y===y)||isCastleTile(x,y))?'pointer':'';});
 cv.addEventListener('pointerleave',()=>{hover=null;});
-function cancelSel(){const had=selTile||selTower||selCastle||meteorMode||pending||heroSel||multi.length;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroSel=false;heroTele=false;updUI();return had;}
-cv.addEventListener('contextmenu',e=>{e.preventDefault();if(state!=='play')return;
+function cancelSel(){const had=selTile||selTower||selCastle||meteorMode||pending||heroSel||multi.length;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroSel=false;heroTele=false;heroAim=null;updUI();return had;}
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(state!=='play')return;if(heroAim||heroTele){heroAim=null;heroTele=false;updUI();return;}
   if(heroSel&&hero&&!hero.dead){const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS){hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});return;}}
   cancelSel();});
 document.addEventListener('keydown',e=>{
@@ -1652,7 +1662,7 @@ document.addEventListener('keydown',e=>{
 });
 /* a tap acts on release; dragging draws a box that selects several towers at once */
 let drag=null,multi=[];
-cv.addEventListener('pointerdown',e=>{if(state!=='play'||e.button===2||meteorMode||heroTele)return drag=null,state==='play'&&e.button!==2&&tapAt(e);
+cv.addEventListener('pointerdown',e=>{if(state!=='play'||e.button===2||meteorMode||heroTele||heroAim)return drag=null,state==='play'&&e.button!==2&&tapAt(e);
   drag={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY,id:e.pointerId,box:false};});
 cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;drag.x1=e.clientX;drag.y1=e.clientY;
   if(!drag.box&&Math.hypot(drag.x1-drag.x0,drag.y1-drag.y0)>Math.max(14,cell*.45))drag.box=true;});
@@ -1675,6 +1685,8 @@ function tapAt(e){
     updUI();return;
   }
   if(hero&&!hero.dead&&!heroTele&&(bx-hero.x)**2+(by-hero.y+.12)**2<.3){heroSel=!heroSel;selTile=selTower=pending=null;selCastle=false;vib(5);updUI();return;}
+  if(heroSel&&heroAim){const k=heroAim;heroAim=null;
+    if(hero&&!hero.dead&&(bx-hero.x)**2+(by-hero.y)**2<=AIM_R*AIM_R)heroAbility(k,bx,by);else{vib(30);sfx('nope');float(bx,by,'För långt bort','#ffb0a0',.36);}updUI();return;}
   if(heroSel&&heroTele){heroTele=false;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS)heroTeleport(Math.max(.35,Math.min(COLS-.35,bx)),Math.max(.35,Math.min(ROWS-.5,by)));updUI();return;}
   if(heroSel&&(bx<0||by<0||bx>COLS||by>ROWS)){heroSel=false;updUI();return;}
   if(heroSel&&!towers.some(o=>o.x===Math.floor(bx)&&o.y===Math.floor(by))&&!isCastleTile(Math.floor(bx),Math.floor(by))){ // the hero stays selected so he can be steered tap after tap
@@ -1708,6 +1720,7 @@ function build(){
 const panelClick=e=>{
   const lb=e.target.closest('[data-learn]');if(lb&&heroSel){initAudio();heroLearn(lb.dataset.learn);return;}
   const b=e.target.closest('button');if(!b)return;initAudio();
+  if(b.dataset.act==='aimx'){heroAim=null;heroTele=false;updUI();return;}
   if(b.dataset.build&&selTile){const k=b.dataset.build;
     pending=k;build();} // one tap builds; selling it right away refunds everything
   else if(b.dataset.act==='repair'&&selTower&&selTower.ruin){const t=selTower,c=ruinCost(t);if(gold<c){vib(30);sfx('nope');return;}
@@ -1740,14 +1753,14 @@ const panelClick=e=>{
   updUI();
 };
 const htip=$('htip');let htT=0,htLong=false;
-function habTip(b){const k=b&&b.dataset.hab||b&&b.dataset.learn;if(!k||!HAB[k]){htip.className='hidden';return;}
+function habTip(b){const k=b&&b.dataset.hab||b&&b.dataset.learn;habPrev=k&&HAB[k]?k:null;if(!habPrev){htip.className='hidden';return;}
   htip.innerHTML=`<b>${HAB[k].n}</b>${HDESC[k]}`;htip.className='';const r=b.getBoundingClientRect(),w=htip.offsetWidth,hh=htip.offsetHeight;
   htip.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';htip.style.top=Math.max(6,r.top-hh-8)+'px';}
 ctxRow.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')habTip(e.target.closest('[data-hab]'));});
-ctxRow.addEventListener('pointerleave',()=>{if(!htLong)htip.className='hidden';});
+ctxRow.addEventListener('pointerleave',()=>{if(!htLong){htip.className='hidden';habPrev=null;}});
 ctxRow.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const b=e.target.closest('[data-hab]');clearTimeout(htT);htLong=false;if(!b)return;
   htT=setTimeout(()=>{htLong=true;habTip(b);vib(10);},420);}); // touch: hold a skill to read what it does
-const htEnd=()=>{clearTimeout(htT);if(htLong)setTimeout(()=>{htip.className='hidden';},60);};
+const htEnd=()=>{clearTimeout(htT);if(htLong)setTimeout(()=>{htip.className='hidden';habPrev=null;},60);};
 ctxRow.addEventListener('pointerup',htEnd);ctxRow.addEventListener('pointercancel',htEnd);
 ctxRow.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hab]'))e.preventDefault();});
 ctxRow.addEventListener('click',e=>{if(htLong){htLong=false;e.stopImmediatePropagation();return;}},true);
