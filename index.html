@@ -1659,8 +1659,7 @@ const MENU=()=>`<button class="corner l" data-a="help" aria-label="Hur spelar ma
 <div class="tag">Trollen kommer. Håll borgen!</div><div class="kname">${IC('shield')}<input id="kn" maxlength="16" value="${esc(myName())}" aria-label="Ditt riddarnamn" autocomplete="nickname" enterkeyhint="done"><button class="dice" data-a="namegen" aria-label="Slumpa namn">🎲</button></div>
 ${(()=>{const r=savedRun();if(!r)return'';const m=MAPS.find(x=>x.id===r.map);return`<button class="play resume" data-a="cont"><span>${IC('swords')} Fortsätt</span><small>${m.name} · våg ${r.wave+1}</small></button>`;})()}<button class="${savedRun()?'ghost':'play'}" data-a="maps">${savedRun()?'':IC('swords')+' '}${savedRun()?'Ny runda':'Spela'}</button>
 <div class="tiles"><button class="tile" data-a="mpmenu">${IC('duel')}Mot en vän<b></b></button>
-<button class="tile" data-a="perks">${IC('hammer')}Uppgradera<b>${IC('crown')} ${PERK.crowns}</b></button>
-<button class="tile" data-a="shop">${IC('tower')}Torn<b>${IC('star')} ${freeStars()}</b></button></div>
+<button class="tile" data-a="shop">${IC('hammer')}Rustkammaren<b>${IC('star')} ${freeStars()} &nbsp;${IC('crown')} ${PERK.crowns}</b></button></div>
 ${installEvt&&!standalone()?'<button class="lnk" data-a="install">Installera som app</button>':''}<a class="back" href="https://erikbastrup.github.io/">← Alla spel</a>`;
 const hdr=(title,back='menu',right='')=>`<div class="hdr"><button class="rb" data-a="${back}" aria-label="Tillbaka">${IC('back')}</button><h2>${title}</h2><div class="cnt">${right}</div></div>`;
 const HELP=()=>hdr('Så spelar du')+`<div class="hcards">
@@ -1750,7 +1749,7 @@ function showStore(tab){
       return`<div class="tcard" data-a="tinfo" data-k="${k}"><img src="${towerImg(k,2)}" class="${own?'':'sil'}" alt=""><div class="mn">${d.name}</div><div class="md">${cap(d.desc)}</div>
         ${own?'':`<button class="buyb ${can?'':'off'}" data-a="buy" data-k="${k}" ${can?'':'disabled'}>Köp ${IC('star')} ${d.shop}</button>`}</div>`;}).join('')+`</div>`;
   }
-  showOv(hdr('Förrådet','menu',`${IC('crown')} ${PERK.crowns} ${IC('star')} ${fs}`)+tabs+body,true);
+  showOv(hdr('Rustkammaren','menu',`${IC('crown')} ${PERK.crowns} ${IC('star')} ${fs}`)+tabs+body,true);
 }
 function showTower(k){
   const d=T[k],own=!d.shop||SHOP.owned.includes(k),can=freeStars()>=(d.shop||0),fl=t=>{const f=towerFlags(t);return f?`<div class="pflag">${f}</div>`:'';};
