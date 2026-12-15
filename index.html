@@ -241,7 +241,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 .tsps{display:flex;gap:8px;margin-top:4px}.tsp{flex:1;padding:8px;border-radius:10px;font-size:12.5px}.tsp b{font-size:14px}.tsp.a{background:rgba(232,105,90,.18)}.tsp.b{background:rgba(79,168,220,.2)}.tsp .chip{margin:2px 6px 0 0}
 .tcard .own{font-size:12.5px;font-weight:800;color:#3d7a2a;display:flex;align-items:center;gap:3px;min-height:34px}
 .stars3 .ic{width:18px;height:18px}.stars3 .dim{opacity:.22;filter:grayscale(1)}
-.dico{display:flex;gap:3px;justify-content:flex-end;margin-top:5px}.dico .ic{width:16px;height:16px}.dico .dim{opacity:.2;filter:grayscale(1)}
+.dico{display:flex;gap:3px;justify-content:flex-end;margin-top:5px}.dstar{display:flex;align-items:center;gap:6px}.dstar span{font-size:12px;opacity:.75}.dsum{justify-content:flex-start;gap:8px}.dsum>span{display:flex;flex-direction:column;align-items:center;min-width:20px;padding-bottom:1px;border-bottom:2px solid transparent}.dsum>span.cur{border-color:#c9952e}.dsum b{font-size:8px;line-height:9px;height:9px;color:#d9a520;letter-spacing:-1px}.dico .ic{width:16px;height:16px}.dico .dim{opacity:.2;filter:grayscale(1)}
 .diff .ic{width:22px;height:22px;display:block;margin:0 auto 2px}
 .thumb{width:52px;height:80px}
 .hcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:380px}
@@ -1736,7 +1736,7 @@ function showMaps(keep){
 }
 function showPin(id){const m=MAPS.find(x=>x.id===id),ts=totalStars(),lock=ts<m.need,p=prog(pk(m)),sh=$('sheet');if(!sh)return;
   sh.innerHTML=`<div class="sback" data-a="pinx"></div><div class="sbody"><div class="thumb big" style="background-image:url(${mapThumb(m)})"></div><div class="mt">
-    <div class="mn">${m.name}</div>${lock?`<div class="md">Kräver ${m.need} ${IC('star')}</div>`:`${stars3(p.stars)}<div class="dico" style="justify-content:flex-start">${DIFFS.map(d=>{const q=PROG[pk(m,d)];return IC(DICO[d.id],q&&q.stars?'':'dim');}).join('')}</div>${p.best?`<div class="md">Bäst: våg ${p.best}</div>`:''}`}
+    <div class="mn">${m.name}</div>${lock?`<div class="md">Kräver ${m.need} ${IC('star')}</div>`:`<div class="dstar">${stars3(p.stars)}<span>${DIFF.name}</span></div><div class="dico dsum">${DIFFS.map(d=>{const q=PROG[pk(m,d)],n=q&&q.stars||0;return`<span class="${d===DIFF?'cur':''}">${IC(DICO[d.id],n?'':'dim')}<b>${n?'★'.repeat(n):''}</b></span>`;}).join('')}</div>${p.best?`<div class="md">Bäst: våg ${p.best}</div>`:''}`}
     ${lock?'':`<button class="play" data-a="map" data-id="${m.id}">${IC('swords')} Spela</button><button class="ghost lbtn" data-a="lb" data-id="${m.id}" aria-label="Topplista">${IC('crown')}</button>`}</div></div>`;sh.className='on';}
 function showStore(tab){
   const fs=freeStars();
