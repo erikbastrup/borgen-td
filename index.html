@@ -721,7 +721,7 @@ const HERO_COST=300,HERO_MAX=10,heroNeed=lv=>25+20*lv,HERO_HOME={x:4.5,y:12.15};
 function heroNew(){return{x:HERO_HOME.x,y:HERO_HOME.y,px:HERO_HOME.x,py:HERO_HOME.y,hp:140,max:140,lv:1,xp:0,cd:0,dead:0,ang:0,swing:0,face:1,held:[],calm:0,moving:false,ab:{},sk:{shout:0,wall:0,whirl:0,cav:0},wallT:0,wallR:0};}
 const heroScale=()=>Math.pow(hpMul(Math.max(1,wave))*diffHp()*(M.hp||1),.55);
 function heroStats(h=hero){const lv=h.lv,w=heroScale();
-  return{dmg:11*(1+.26*(lv-1))*w,rate:1.1+.05*lv,max:120*(1+.18*(lv-1))*w,hold:lv>=4?2:1,cleave:lv>=6,guard:1.45,spd:2.6};}
+  return{dmg:19*(1+.26*(lv-1))*w,rate:1.3+.05*lv,reach:1.05,max:120*(1+.18*(lv-1))*w,cleave:lv>=6,guard:1.45,spd:2.6};}
 const HAB={ // hero abilities, WC3 style: a skill point per level; rank n needs hero level 2n-1, the ultimate level 10
   shout:{i:'📯',n:'Stridsrop',max:3,cd:()=>20},wall:{i:'🛡️',n:'Sköldmur',max:3,cd:()=>25},
   whirl:{i:'🌀',n:'Virvel',max:3,cd:r=>r>=3?11:15},cav:{i:'🐎',n:'Kavalleri',max:1,ult:true,cd:()=>90},tele:{i:'✨',n:'Teleport',max:0,cd:()=>30}};
@@ -735,7 +735,7 @@ function heroAbility(k){const h=hero,A=HAB[k],r=h&&h.sk[k]||0;if(!h||h.dead||(k!
   if(k==='shout'){const R=[1.5,1.8,2.1][r-1],T=[1.5,2,2.5][r-1];
     for(const e of enemies)if(!e.dead&&!e.fly&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<R*R)e.stun=Math.max(e.stun,gtime+(e.boss?T/2:T));
     fx.push({k:'ring',x:h.x,y:h.y,r:R,t:0,dur:.5,c:'255,209,102'});float(h.x,h.y-.8,'Stridsrop!','#ffe08a',.45);shake=Math.max(shake,5);sfx('boom');}
-  if(k==='wall'){h.wallT=gtime+5;h.wallR=r;fx.push({k:'ring',x:h.x,y:h.y,r:.7,t:0,dur:.5,c:'160,210,255'});float(h.x,h.y-.8,'Sköldmur!','#bfe4ff',.45);sfx('up');}
+  if(k==='wall'){h.wallT=gtime+[3,4,5][r-1];h.wallR=r;fx.push({k:'ring',x:h.x,y:h.y,r:.7,t:0,dur:.5,c:'160,210,255'});float(h.x,h.y-.8,'Sköldmur!','#bfe4ff',.45);sfx('up');}
   if(k==='whirl'){h.swing=.28;for(const e of enemies)if(!e.dead&&!e.fly&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<1.4*1.4)damage(e,S.dmg*(r+1),'hero');
     fx.push({k:'ring',x:h.x,y:h.y,r:1.4,t:0,dur:.35,c:'230,240,255'});burst(h.x,h.y,'#e8edf2',18,4);sfx('boom');}
   if(k==='cav'){ // riders storm out of the castle and up every road to the enemies' entry
@@ -774,23 +774,20 @@ function heroUpdate(dt){
   let tg=null,bd=1e9;
   for(const e of enemies){if(e.dead||e.fly)continue;if((e.pos.x-h.px)**2+(e.pos.y-h.py)**2>S.guard*S.guard)continue;
     const d=(e.pos.x-h.x)**2+(e.pos.y-h.y)**2;if(d<bd){bd=d;tg=e;}}
-  const gx=tg?tg.pos.x:h.px,gy=tg?tg.pos.y:h.py,dx=gx-h.x,dy=gy-h.y,L=Math.hypot(dx,dy),stop=tg?.5:0;
+  const gx=tg?tg.pos.x:h.px,gy=tg?tg.pos.y:h.py,dx=gx-h.x,dy=gy-h.y,L=Math.hypot(dx,dy),stop=tg?.8:0;
   h.moving=L>stop+.02;
   if(h.moving){const st=Math.min(L-stop,S.spd*dt);h.x+=dx/L*st;h.y+=dy/L*st;if(Math.abs(dx)>.05)h.face=dx>0?1:-1;}
-  if(tg&&L<=.62){
+  if(tg&&L<=S.reach){
     if(Math.abs(dx)>.05)h.face=dx>0?1:-1;
-    for(const e of enemies.filter(o=>!o.dead&&!o.fly&&!o.boss&&(o.pos.x-h.x)**2+(o.pos.y-h.y)**2<.42).sort((a,b)=>a.rem-b.rem)){if(h.held.length>=S.hold)break;e.held=true;h.held.push(e);}
+    
     h.cd-=dt;if(h.cd<=0){h.cd=1/S.rate;h.swing=.28;
-      const hit=S.cleave?enemies.filter(o=>!o.dead&&!o.fly&&(o.pos.x-h.x)**2+(o.pos.y-h.y)**2<.6):[tg];
+      const hit=S.cleave?enemies.filter(o=>!o.dead&&!o.fly&&(o.pos.x-h.x)**2+(o.pos.y-h.y)**2<S.reach*S.reach):[tg];
       for(const e of hit)damage(e,S.dmg,'hero');sfx('shot');}
   }else h.cd=Math.min(h.cd,.15);
-  const w=heroScale();let hurt=0;
-  for(const e of h.held)hurt+=ED[e.type].hp*.12*w;
-  for(const e of enemies)if(e.boss&&!e.dead&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<.5)hurt+=h.max*.3;
-  if(hurt&&gtime<h.wallT){hurt*=1-[.5,.65,.8][h.wallR-1];if(h.wallR>=3)for(const e of h.held)damage(e,S.dmg*.8*dt,'hero');}
-  if(hurt){h.hp-=hurt*dt;h.calm=0;}else{h.calm+=dt;if(h.calm>2)h.hp=Math.min(h.max,h.hp+h.max*.07*dt);}
-  if(h.hp<=0){h.hp=0;h.dead=gtime+12;for(const e of h.held)e.held=false;h.held=[];heroSel=false;
-    float(h.x,h.y-.6,'Riddaren föll!','#ff8a8a',.45,1.4);burst(h.x,h.y,'#9fb4c8',20,3);sfx('leak');}
+  if(gtime<h.wallT){ // Sköldmur: he blocks the road, enemies pile up against his shield
+    const n=[3,5,8][h.wallR-1];for(const e of enemies.filter(o=>!o.dead&&!o.fly&&!o.boss&&(o.pos.x-h.x)**2+(o.pos.y-h.y)**2<S.reach*S.reach).sort((a,b)=>a.rem-b.rem)){if(h.held.length>=n)break;e.held=true;h.held.push(e);}
+    if(h.wallR>=3)for(const e of h.held)damage(e,S.dmg*.8*dt,'hero');}
+  h.hp=h.max; // the knight never falls: a walking tower
 }
 function drawHero(){
   const h=hero;if(!h)return;
@@ -817,7 +814,6 @@ function drawHero(){
   ctx.strokeStyle='#5b6573';ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle='#2f5fa8';ctx.fillRect(-s*.175,-s*.05,s*.03,s*.15);ctx.fillRect(-s*.22,-s*.01,s*.12,s*.03);
   ctx.restore();
   const bw=s*.5,by=y-bob-s*.44;
-  if(h.hp<h.max-.5){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(x-bw/2,by,bw,s*.06);ctx.fillStyle=h.hp/h.max>.35?'#5be03a':'#ff5a4a';ctx.fillRect(x-bw/2,by,bw*h.hp/h.max,s*.06);}
   if(heroPts(h)>0){ctx.fillStyle=`rgba(255,230,140,${.35+.3*Math.sin(gtime*6)})`;circ(ctx,x+s*.24,y-bob-s*.3,s*.16);}
   ctx.fillStyle='#ffd166';circ(ctx,x+s*.24,y-bob-s*.3,s*.1);ctx.fillStyle='#3b2108';ctx.font=`900 ${s*.13|0}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(h.lv,x+s*.24,y-bob-s*.295);
 }
@@ -1439,7 +1435,7 @@ const ruinCost=t=>Math.round((T[t.type].cost+T[t.type].up[0])*.45);
 function heroCard(){const h=hero,S=heroStats(),r=Math.round,need=heroNeed(h.lv),pts=heroPts(h);
   const ab=['shout','wall','whirl','cav','tele'].map(k=>[k,HAB[k],h.sk[k]||0,Math.ceil(habLeft(k)),canLearn(h,k)]);
   const sig='H'+h.lv+r(h.hp/h.max*20)+r(h.xp/need*20)+r(S.dmg)+heroTele+pts+ab.map(a=>a[2]+'.'+a[3]+a[4]).join(',');
-  const html=`<div class="hcard2"><div class="hinfo"><div class="iname">Riddaren <span class="lv">nv ${h.lv}</span></div><div class="istat">⚔️ ${r(S.dmg)} ❤️ ${r(h.hp)}</div>${h.lv<HERO_MAX?`<div class="xpb"><i style="width:${Math.min(100,h.xp/need*100)}%"></i></div>`:''}</div><div class="habs2">`+
+  const html=`<div class="hcard2"><div class="hinfo"><div class="iname">Riddaren <span class="lv">nv ${h.lv}</span></div><div class="istat">⚔️ ${r(S.dmg)} · ${S.rate.toFixed(1)}/s</div>${h.lv<HERO_MAX?`<div class="xpb"><i style="width:${Math.min(100,h.xp/need*100)}%"></i></div>`:''}</div><div class="habs2">`+
     ab.map(([k,A,rk,left,learn])=>{const has=k==='tele'||rk>0,lock=A.ult&&h.lv<HERO_MAX;
       const sub=k==='tele'?'':A.ult?(lock?'nivå 10':''):`nv ${rk}/${A.max}`;
       return`<div class="hw"><button class="act hab ${A.ult?'ult':''} ${k==='tele'&&heroTele?'on':''}" data-hab="${k}" ${has&&!left?'':'disabled'}><i>${lock?IC('lock'):A.i}</i><b>${left?left+' s':A.n}</b>${sub?`<small>${sub}</small>`:''}</button>${learn?`<button class="learn" data-learn="${k}" aria-label="Lär ${A.n}">+</button>`:''}</div>`;}).join('')+'</div></div>';
