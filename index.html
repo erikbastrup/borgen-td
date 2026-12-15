@@ -1799,10 +1799,24 @@ const panelClick=e=>{
     towers.splice(towers.indexOf(selTower),1);selTower=null;if(M.maze)FLOW=flow();sfx('sell');}
   updUI();
 };
-const htip=$('htip');let htT=0,htLong=false;
+const htip=$('htip');document.body.appendChild(htip);let htT=0,htLong=false; // top level, so it shows above menus too
 function habTip(b){const k=b&&b.dataset.hab||b&&b.dataset.learn;habPrev=k&&HAB[k]?k:null;if(!habPrev){htip.className='hidden';return;}
   htip.innerHTML=`<b>${HAB[k].n}</b>${HDESC[k]}`;htip.className='';const r=b.getBoundingClientRect(),w=htip.offsetWidth,hh=htip.offsetHeight;
   htip.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';htip.style.top=Math.max(6,r.top-hh-8)+'px';}
+const pct=v=>Math.round(Math.abs(v-1)*100);
+function diffTip(b){const d=b&&DIFFS.find(x=>x.id===b.dataset.id);if(!d){htip.className='hidden';return;}const E=DIFFS[0];
+  const L=d===E?['Fiender med vanlig styrka','Startguld '+d.start,d.lives+' liv']:
+    [`Fiender: +${pct(d.hp/E.hp)} % hälsa, +${pct(d.spd/E.spd)} % fart`,`Guld: −${pct(d.gold/E.gold)} % · start ${d.start}`,`${d.lives} liv · en boss tar ${Math.min(5,Math.ceil(d.lives/4))}`];
+  L.push(`Kronor ×${String(d.crown).replace('.',',')}`);
+  htip.innerHTML=`<b>${d.name}</b>${L.join('<br>')}`;htip.className='';const r=b.getBoundingClientRect(),w=htip.offsetWidth;
+  htip.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';htip.style.top=(r.bottom+8)+'px';}
+let dtT=0,dtLong=false;
+ov.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'){const b=e.target.closest('.diff');if(b)diffTip(b);else if(!htLong)htip.className='hidden';}});
+ov.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const b=e.target.closest('.diff');clearTimeout(dtT);dtLong=false;if(!b)return;dtT=setTimeout(()=>{dtLong=true;diffTip(b);vib(10);},420);});
+const dtEnd=()=>{clearTimeout(dtT);if(dtLong)setTimeout(()=>{htip.className='hidden';},60);};
+ov.addEventListener('pointerup',dtEnd);ov.addEventListener('pointercancel',dtEnd);
+ov.addEventListener('contextmenu',e=>{if(e.target.closest('.diff'))e.preventDefault();});
+ov.addEventListener('click',e=>{if(dtLong){dtLong=false;e.stopImmediatePropagation();e.preventDefault();}},true);
 ctxRow.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')habTip(e.target.closest('[data-hab]'));});
 ctxRow.addEventListener('pointerleave',()=>{if(!htLong){htip.className='hidden';habPrev=null;}});
 ctxRow.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const b=e.target.closest('[data-hab]');clearTimeout(htT);htLong=false;if(!b)return;
