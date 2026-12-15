@@ -537,7 +537,8 @@ function layout(){
     pn.left=(ox+bw+G)+'px';pn.bottom=Math.max(14,H-oy-bh)+'px';
   }else{
     tp.left=tp.width=pn.left=pn.bottom='';
-    const top=$('top').getBoundingClientRect().bottom+6,bot=$('panel').getBoundingClientRect().top+4;
+    let top=$('top').getBoundingClientRect().bottom+6,bot=$('panel').getBoundingClientRect().top+4;
+    if(demo){top=8;bot=H-8;} // menu: the board behind it sits in the middle of the whole screen
     cell=Math.max(16,Math.floor(Math.min((W-10)/COLS,(bot-top)/ROWS)));
     ox=Math.round((W-COLS*cell)/2);oy=Math.round(top+Math.max(0,(bot-top-ROWS*cell)/2));
   }
@@ -561,7 +562,7 @@ function buildMap(){
   const g=m.createRadialGradient(W/2,H*.4,0,W/2,H*.4,Math.max(W,H)*.8);g.addColorStop(0,th.bg[0]);g.addColorStop(1,th.bg[1]);
   m.fillStyle=g;m.fillRect(0,0,W,H);
   const bw=COLS*cell,bh=ROWS*cell,R=seeded(42);
-  if(isDesk()){ // big screens: the land continues dimly around the board instead of empty black
+  { // the land continues dimly around the board instead of empty black
     const R2=seeded(7),x0=ox-Math.ceil(ox/cell)*cell,y0=oy-Math.ceil(oy/cell)*cell;
     for(let y=y0;y<H;y+=cell)for(let x=x0;x<W;x+=cell){const v=(Math.round((x-ox)/cell)+Math.round((y-oy)/cell))%2?0:6,n=R2()*8;
       m.fillStyle=`rgb(${(th.t[0]+v+n)*.42|0},${(th.t[1]+v+n)*.42|0},${(th.t[2]+v+n)*.42|0})`;m.fillRect(x,y,cell+1,cell+1);}
