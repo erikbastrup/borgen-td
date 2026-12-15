@@ -59,7 +59,7 @@ button{font-family:inherit;cursor:pointer}
 .act:disabled{background:rgba(255,255,255,.12);color:#fff8}
 #ctrl{display:flex;gap:6px}
 .ctl{height:50px;border-radius:12px;border:1px solid #a07a45;background:linear-gradient(#6b4a2c,#422c19);color:#f3e3bf;box-shadow:0 2px 0 rgba(0,0,0,.45);font-weight:800;font-size:15px}
-#meteor{width:92px}#meteor.on{background:#ff7b00;color:#200}#meteor:disabled{opacity:.45}
+#meteor{width:92px}#frost{width:96px}#frost:disabled{opacity:.45}#frost.act2{background:#7cc8ff;color:#082030}body.frostbtn #meteor{width:84px}#meteor.on{background:#ff7b00;color:#200}#meteor:disabled{opacity:.45}
 #spd{min-width:62px;padding:0 10px}
 #go{flex:1;border:2px solid #6b3f10;color:#3b2108;background:linear-gradient(#ffe08a,#d39a35);box-shadow:0 3px 0 #6b3f10;font-size:15px;line-height:1.15}
 #go small{display:block;font-size:11.5px;font-weight:700;opacity:.8}
@@ -289,7 +289,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <div id="panel">
   <div id="ctx"></div><div id="htip" class="hidden"></div>
   <div id="ctrl">
-    <button class="ctl" id="meteor">☄️ Meteor</button>
+    <button class="ctl" id="meteor">☄️ Meteor</button><button class="ctl" id="frost" style="display:none">❄️ Isvinter</button>
     <button class="ctl" id="spd">⏩ x1</button>
     <button class="ctl" id="go">Starta våg 1 ▶</button>
   </div>
@@ -466,12 +466,13 @@ const freeStars=()=>Math.max(0,totalStars()-SHOP.spent);
 const PERKS={
   gold:{name:'Skattkistan',icon:'💰',max:4,desc:l=>`+${l*15} startguld`},
   dmg:{name:'Härdat stål',icon:'⚒️',max:5,desc:l=>`+${l*5}% skada för alla torn`},
+  frost:{name:'Isvinter',icon:'❄️',max:3,base:30,desc:l=>`en gång per runda: alla fiender saktas ner i ${3+2*l} s`},
   meteor:{name:'Stjärnfall',icon:'☄️',max:3,desc:l=>`+${l*50}% meteorskada, +${l*10}% radie`},
 };
 let PERK={crowns:0,lv:{}};try{Object.assign(PERK,JSON.parse(localStorage.getItem('borgenPerks')||'{}'));}catch(e){}
 const savePerk=()=>localStorage.setItem('borgenPerks',JSON.stringify(PERK));
 for(const k of['lives','sell','mine'])if(PERK.lv[k]){const l=PERK.lv[k];PERK.crowns+=15*l*(l+1)/2;delete PERK.lv[k];savePerk();} // removed perks: crowns back
-const pl=k=>MP?0:(PERK.lv[k]||0),perkCost=k=>15*(pl(k)+1);
+const pl=k=>MP?0:(PERK.lv[k]||0),perkCost=k=>(PERKS[k].base||15)*(pl(k)+1);
 const sellPct=()=>.7+.1*pl('sell'),meteorMax=()=>METEOR_CD-5*pl('meteor');
 function LV(t){ // a tower's current stats: level + specialisation + permanent upgrades
   const d=T[t.type],o=Object.assign({},d.lv[t.lv],t.br&&d.spec?d.spec[t.br]:null),m=1+.05*pl('dmg');
@@ -492,7 +493,7 @@ let ctx=cv.getContext('2d'); // swapped temporarily when towers are drawn as men
 /* ================= state ================= */
 let W,H,dpr,cell=40,ox=0,oy=0;
 let gold=0,lives=0,wave=0,towers=[],enemies=[],projs=[],fx=[],parts=[],floats=[],puddles=[],spawnQ=[],spawnT=0,waveActive=false,nextIn=null,endless=false;
-let demo=false,speed=1,selTile=null,selTower=null,pending=null,meteorCD=0,meteorMode=false,state='menu',gtime=0,clock=0,lastT=performance.now(),shake=0,eid=0,kills=0,spawnSide=0;
+let demo=false,speed=1,selTile=null,selTower=null,pending=null,meteorCD=0,meteorMode=false,frostUsed=false,frostT=-9,state='menu',gtime=0,clock=0,lastT=performance.now(),shake=0,eid=0,kills=0,spawnSide=0;
 let heroPick=false,judgeT=-9,hero=null,heroSel=false,heroTele=false,heroAim=null,habPrev=null,riders=[];
 let bestAtStart=0,lastBoss=null,VOL=(()=>{try{const v=JSON.parse(localStorage.getItem('borgenVol'));if(v)return v;}catch(e){}return localStorage.getItem('slemMute')==='1'?{music:0,sfx:0}:{music:.4,sfx:.5};})(),ac=null,popSig='',phase=0,cleared=0,awarded=0,startLives=START_LIVES,upcoming=null;
 
@@ -501,7 +502,7 @@ function newGame(m,isDemo){
   towers=[];enemies=[];setupMap(m);
   CS={dmg:0,rng:0};selCastle=false;lifeBuys=0;gold=DIFF.start+15*pl('gold');lives=startLives=DIFF.lives+3*pl('lives');wave=0;phase=0;cleared=0;awarded=0;upcoming=null;projs=[];fx=[];parts=[];floats=[];puddles=[];
   spawnQ=[];spawnT=0;waveActive=false;nextIn=null;endless=false;selTile=null;selTower=null;pending=null;
-  meteorCD=0;meteorMode=false;gtime=0;shake=0;kills=0;spawnSide=0;panelSig='';
+  meteorCD=0;meteorMode=false;frostUsed=false;frostT=-9;gtime=0;shake=0;kills=0;spawnSide=0;panelSig='';
   for(const[type,x,y]of M.ruins||[])towers.push({type,x,y,lv:0,ruin:true,cd:0,ang:-Math.PI/2,recoil:0,flash:0,frozen:0,spent:0,mode:'first'});
   if(M.maze)FLOW=flow();
   bestAtStart=prog(pk(M)).best;lastBoss=null;hero=null;heroSel=false;heroTele=false;heroAim=null;riders=[];multi=[];
@@ -968,6 +969,7 @@ function update(dt){
       if(Math.random()<dt*5)parts.push({x:e.pos.x+(Math.random()-.5)*.3,y:e.pos.y,vx:0,vy:-.8,life:.8,decay:1.5,size:.06,color:'#7cff4f'});}}
     let slow=gtime<e.slowT?e.slowA:0;
     if(e.poison&&e.poison.slow)slow=Math.max(slow,e.poison.slow);
+    if(gtime<frostT)slow=Math.max(slow,.5);
     if(!e.fly){let burn=0;for(const p of puddles)if((e.pos.x-p.x)**2+(e.pos.y-p.y)**2<p.r*p.r){slow=Math.max(slow,p.slow);if(p.burn>burn)burn=p.burn;}if(burn){damage(e,burn*dt,'burn');}}
     if(e.dead)continue;
     if(e.boss)slow*=.5;
@@ -1260,6 +1262,8 @@ function draw(){
   if(M.theme==='snow'){ctx.fillStyle='rgba(255,255,255,.75)';
     for(let i=0;i<45;i++){const x=(i*97%COLS)+Math.sin(clock*.8+i)*.4,y=((i*53%ROWS)+clock*(.35+(i%5)*.08))%ROWS;circ(ctx,x*cell,y*cell,cell*(.025+(i%3)*.012));}}
   if(meteorMode){ctx.fillStyle='rgba(255,90,0,.12)';ctx.fillRect(0,0,COLS*cell,ROWS*cell);}
+  if(gtime<frostT){const a=Math.min(1,(frostT-gtime)*1.5,(gtime-frostT+3+2*pl('frost'))*3);ctx.fillStyle=`rgba(170,220,255,${.28*a})`;ctx.fillRect(0,0,COLS*cell,ROWS*cell);ctx.fillStyle=`rgba(255,255,255,${.85*a})`;
+    for(let i=0;i<40;i++){const x=(i*97%COLS)+Math.sin(clock*.9+i)*.4,y=((i*53%ROWS)+clock*(.5+(i%5)*.1))%ROWS;circ(ctx,x*cell,y*cell,cell*(.03+(i%3)*.014));}}
   const b=enemies.find(e=>e.boss);
   if(b){const B=BOSS[b.boss.kind],w=COLS*cell*.72,x=(COLS*cell-w)/2,y=cell*.12,f=Math.max(0,b.hp/b.max);
     ctx.fillStyle='rgba(0,0,0,.6)';rr(ctx,x-3,y-3,w+6,cell*.42+6,8);ctx.fill();
@@ -1394,6 +1398,7 @@ const IC=(()=>{
     speaker:`<g ${O}><path d="M3.5 9h4l5.5-4.5v15L7.5 15h-4z" fill="#b9a27a"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#f6d77a" stroke-width="1.8"/></g>`,
     undo:`<g ${O}><path d="M9 5L4 10l5 5" fill="none" stroke-width="2.6"/><path d="M4.5 10H14a6 6 0 0 1 0 12h-3" fill="none" stroke-width="2.6"/><path d="M9 5L4 10l5 5" fill="none" stroke="#4f86c6" stroke-width="1.2"/><path d="M4.5 10H14a6 6 0 0 1 0 12h-3" fill="none" stroke="#4f86c6" stroke-width="1.2"/></g>`,
     check:`<path d="M4.5 12.5l4.8 4.8L19.5 7" fill="none" stroke="#5fbf4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+    snow:`<g ${O}><path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6" stroke="#2a1a0c" stroke-width="3.6"/><path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6" stroke="#bfe6ff" stroke-width="1.8"/><path d="M9.5 3.8L12 6.3l2.5-2.5M9.5 20.2L12 17.7l2.5 2.5M4.6 10.4l3.4-.9-.9-3.4M19.4 13.6l-3.4.9.9 3.4M4.6 13.6l3.4.9-.9 3.4M19.4 10.4l-3.4-.9.9-3.4" fill="none" stroke="#2a1a0c" stroke-width="1.4"/><circle cx="12" cy="12" r="2.2" fill="#e8f6ff"/></g>`,
     share:`<g ${O}><circle cx="18" cy="5.5" r="2.6" fill="#f2c14e"/><circle cx="6" cy="12" r="2.6" fill="#f2c14e"/><circle cx="18" cy="18.5" r="2.6" fill="#f2c14e"/><path d="M8.3 10.8l7.4-4M8.3 13.2l7.4 4" stroke-width="1.8"/></g>`,
     hpriest:`<g ${O}><path d="M13 10.5L7 22" stroke="#8a5a2b" stroke-width="2.6"/><path d="M15 2.8v1.6M15 13.6v1.6M9.6 9h1.6M18.8 9h1.6M11.2 5.2l1.1 1.1M17.7 11.7l1.1 1.1M18.8 5.2l-1.1 1.1M11.2 12.8l1.1-1.1" stroke="#d39a35" stroke-width="1.6"/><circle cx="15" cy="9" r="3.6" fill="#ffe08a"/><circle cx="14" cy="8" r="1.1" fill="#fff8de" stroke="none"/></g>`,
     bow:`<g ${O}><path d="M7 3c8 2.5 11.5 9 11 18" fill="none" stroke="#2a1a0c" stroke-width="4"/><path d="M7 3c8 2.5 11.5 9 11 18" fill="none" stroke="#a8703c" stroke-width="2"/><path d="M7 3l11 18" stroke="#efe6d0" stroke-width="1"/>
@@ -1580,6 +1585,7 @@ function updUI(){
   if(MP)setH(go,spawnQ.length?`Våg ${wave} pågår…<small>${left} fiender kvar</small>`:nextIn!=null?`Våg ${wave+1} om ${Math.max(0,Math.ceil(nextIn))} s`:enemies.length?`Våg ${wave}<small>${left} fiender kvar</small>`:`Väntar på ${esc(MP.other||'motståndaren')}…<small>nästa våg kommer snart</small>`);
   else setH(go,spawnQ.length||last?`${last?'Sista vågen!':'Våg '+wave+' pågår…'}<small>${left} fiender kvar</small>`:nextIn!=null?`Nästa våg ▶<small>om ${Math.ceil(nextIn)} s · +${bonusFor(nextIn)} 💰</small>`:
     enemies.length?`Nästa våg nu ▶<small>+${bonusFor(WAVE_GAP)} 💰 bonus</small>`:`Starta våg ${wave+1} ▶`);
+  const fb=$('frost'),hasF=pl('frost')>0&&!demo;fb.style.display=hasF?'':'none';document.body.classList.toggle('frostbtn',hasF);if(hasF){fb.disabled=frostUsed||state!=='play';setT(fb,frostUsed?(gtime<frostT?'❄️ '+Math.ceil(frostT-gtime)+' s':'❄️ Använd'):'❄️ Isvinter');}
   const m=$('meteor');m.disabled=meteorCD>0&&!meteorMode;m.classList.toggle('on',meteorMode);
   setT(m,meteorMode?'Avbryt':meteorCD>0?'☄️ Använd':'☄️ Meteor');
   setT($('spd'),MP?'📤 Skicka':'⏩ x'+speed);if(MP)mpUI();
@@ -1655,7 +1661,7 @@ document.addEventListener('keydown',e=>{
   let b=null;
   if(k==='h'&&hero&&!hero.dead){heroSel=!heroSel;selTile=selTower=pending=null;selCastle=false;updUI();return;}
   if(/^[1-9]$/.test(k))b=(heroSel?document.querySelectorAll('#ctx [data-hab]'):document.querySelectorAll('#ctx [data-build]'))[+k-1];
-  else if(k===' ')b=q('#go');else if(k==='f'&&!MP)b=q('#spd');else if(k==='m')b=q('#meteor');
+  else if(k===' ')b=q('#go');else if(k==='f'&&!MP)b=q('#spd');else if(k==='m')b=q('#meteor');else if(k==='v')b=q('#frost');
   else if(k==='u')b=q('#ctx [data-act=mup],#pop [data-act=up],#ctx [data-act=up],#pop [data-act=master],#ctx [data-act=master]');
   else if(k==='s')b=q('#ctx [data-act=msell],#pop [data-act=sell],#ctx [data-act=sell]');
   if(b){e.preventDefault();b.click();}
@@ -1767,6 +1773,8 @@ ctxRow.addEventListener('click',e=>{if(htLong){htLong=false;e.stopImmediatePropa
 ctxRow.addEventListener('click',panelClick);pop.addEventListener('click',panelClick);
 $('go').addEventListener('click',()=>{initAudio();startWave(true);});
 $('spd').addEventListener('click',()=>{if(MP){toggleSend();return;}speed=speed===1?2:speed===2?3:1;updUI();});
+$('frost').addEventListener('click',()=>{initAudio();if(frostUsed||state!=='play'||!pl('frost'))return;frostUsed=true;const d=3+2*pl('frost');frostT=gtime+d;
+  for(const e of enemies)if(!e.dead)burst(e.pos.x,e.pos.y,'#cfeaff',5,1.6);float(COLS/2,ROWS/2,'Isvinter!','#cfeaff',.6,1.4);sfx('freeze');vib([20,30,20]);updUI();});
 $('meteor').addEventListener('click',()=>{initAudio();selCastle=false;heroSel=false;multi=[];if(meteorMode)meteorMode=false;else if(meteorCD<=0&&state==='play'){meteorMode=true;selTile=null;selTower=null;pending=null;}updUI();});
 $('pause').addEventListener('click',()=>state==='play'?pause():resume());
 const mb=$('mute'),snd=$('snd');const mIcon=()=>mb.textContent=!VOL.music&&!VOL.sfx?'🔇':'🔊';mIcon();
@@ -1899,7 +1907,7 @@ function showTower(k){
     ${sp?`<div class="pch">Inriktning på ★★★</div><div class="tsps">${sp}</div>`:''}</div>
     ${own?'':`<button class="play" data-a="buy" data-k="${k}" ${can?'':'disabled style="opacity:.5"'}>Köp ${IC('star')} ${d.shop}</button>`}`,true);
 }
-const PERK_IC={gold:'chest',lives:'wall',dmg:'hammer',meteor:'meteor',sell:'scales',mine:'pick'};
+const PERK_IC={frost:'snow',gold:'chest',lives:'wall',dmg:'hammer',meteor:'meteor',sell:'scales',mine:'pick'};
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function award(bonus){const c=Math.round((Math.max(0,cleared-awarded)+bonus)*DIFF.crown);awarded=cleared;if(c){PERK.crowns+=c;savePerk();}return c;}
 const crownTxt=c=>c?`<div class="crown">+${c} 👑 kronor</div>`:'';
@@ -2169,7 +2177,7 @@ function tip(k){if(MP||demo||tipsSeen.includes(k))return;tipsSeen.push(k);localS
 const RUN_KEY='borgenRun';
 function runSnap(){
   if(state!=="play"||MP||demo||wave<1||waveActive||spawnQ.length||enemies.length||(!endless&&wave>=VICTORY_WAVE))return null;
-  return{v:1,map:M.id,diff:DIFF.id,gold,lives,startLives,wave,phase,cleared,awarded,endless,meteorCD,bestAtStart,kills,lifeBuys,CS,speed,
+  return{v:1,map:M.id,diff:DIFF.id,gold,lives,startLives,wave,phase,cleared,awarded,endless,meteorCD,frostUsed,bestAtStart,kills,lifeBuys,CS,speed,
     towers:towers.map(t=>({type:t.type,x:t.x,y:t.y,lv:t.lv,br:t.br,master:t.master,ruin:t.ruin,mode:t.mode,spent:t.spent})),
     hero:hero&&{kind:hero.kind,lv:hero.lv,xp:hero.xp,px:hero.px,py:hero.py,sk:hero.sk},t:Date.now()};}
 function saveRun(){const s=runSnap();if(s)try{localStorage.setItem(RUN_KEY,JSON.stringify(s));}catch(e){}}
@@ -2178,7 +2186,7 @@ function savedRun(){try{const s=JSON.parse(localStorage.getItem(RUN_KEY)||'null'
 function resumeRun(){const s=savedRun();if(!s)return;
   DIFF=DIFFS.find(d=>d.id===s.diff);newGame(MAPS.find(m=>m.id===s.map));
   gold=s.gold;lives=s.lives;startLives=s.startLives;wave=s.wave;phase=s.phase;cleared=s.cleared;awarded=s.awarded;endless=s.endless;
-  meteorCD=s.meteorCD;bestAtStart=s.bestAtStart;kills=s.kills;lifeBuys=s.lifeBuys;CS=s.CS;speed=s.speed||1;
+  meteorCD=s.meteorCD;frostUsed=!!s.frostUsed;bestAtStart=s.bestAtStart;kills=s.kills;lifeBuys=s.lifeBuys;CS=s.CS;speed=s.speed||1;
   towers=s.towers.map(t=>({...t,cd:t.type==='mine'?T.mine.lv[0].every:0,ang:-Math.PI/2,recoil:0,flash:0,frozen:0,fresh:0,freshPh:-1}));
   if(M.maze)FLOW=flow();
   if(s.hero){hero=heroNew(s.hero.kind);hero.lv=s.hero.lv;hero.xp=s.hero.xp;hero.px=hero.x=s.hero.px;hero.py=hero.y=s.hero.py;if(s.hero.sk)hero.sk=s.hero.sk;const S=heroStats();hero.max=hero.hp=S.max;}
