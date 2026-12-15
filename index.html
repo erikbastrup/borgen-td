@@ -39,7 +39,7 @@ button{font-family:inherit;cursor:pointer}
 #panel{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:6px 8px calc(env(safe-area-inset-bottom) + 8px);
   background:linear-gradient(rgba(26,17,10,0),rgba(26,17,10,.94) 16%),repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,rgba(0,0,0,0) 2px 30px)}
 #ctx{height:82px;display:flex;gap:6px;align-items:stretch;justify-content:center;margin-bottom:6px}
-.hint{align-self:center;color:#f3e3bf;opacity:.85;font-size:14px;text-align:center;padding:0 10px;line-height:1.35}
+.wtxt{cursor:pointer}.hint{align-self:center;color:#f3e3bf;opacity:.85;font-size:14px;text-align:center;padding:0 10px;line-height:1.35}
 .bwrap{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
 .bdesc{font-size:12.5px;text-align:center;opacity:.85;height:18px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bdesc.bad{color:#ff8080;opacity:1}
@@ -525,7 +525,7 @@ let ctx=cv.getContext('2d'); // swapped temporarily when towers are drawn as men
 let W,H,dpr,cell=40,ox=0,oy=0;
 let gold=0,lives=0,wave=0,towers=[],enemies=[],projs=[],fx=[],parts=[],floats=[],puddles=[],spawnQ=[],spawnT=0,waveActive=false,nextIn=null,endless=false;
 let demo=false,speed=1,selTile=null,selTower=null,pending=null,meteorCD=0,meteorMode=false,frostUsed=false,frostT=-9,stormCD=18,stormEnd=-9,stormWarn=false,state='menu',gtime=0,clock=0,lastT=performance.now(),shake=0,eid=0,kills=0,spawnSide=0;
-let heroPick=false,judgeT=-9,hero=null,heroSel=false,heroTele=false,heroAim=null,habPrev=null,riders=[];
+let heroPick=false,judgeT=-9,hero=null,heroSel=false,heroTap=null,heroTele=false,heroAim=null,habPrev=null,riders=[];
 let bestAtStart=0,lastBoss=null,VOL=(()=>{try{const v=JSON.parse(localStorage.getItem('borgenVol'));if(v)return v;}catch(e){}return localStorage.getItem('slemMute')==='1'?{music:0,sfx:0}:{music:.4,sfx:.5};})(),ac=null,popSig='',phase=0,cleared=0,awarded=0,startLives=START_LIVES,upcoming=null;
 
 function newGame(m,isDemo){
@@ -536,7 +536,7 @@ function newGame(m,isDemo){
   meteorCD=0;meteorMode=false;frostUsed=false;frostT=-9;stormCD=18;stormEnd=-9;stormWarn=false;gtime=0;shake=0;kills=0;spawnSide=0;panelSig='';
   for(const[type,x,y]of M.ruins||[])towers.push({type,x,y,lv:0,ruin:true,cd:0,ang:-Math.PI/2,recoil:0,flash:0,frozen:0,spent:0,mode:'first'});
   if(M.maze)FLOW=flow();
-  bestAtStart=prog(pk(M)).best;lastBoss=null;hero=null;heroSel=false;heroTele=false;heroAim=null;riders=[];multi=[];
+  bestAtStart=prog(pk(M)).best;lastBoss=null;seenTypes=new Set();hero=null;heroSel=false;heroTele=false;heroAim=null;riders=[];multi=[];
   layout();updUI();
 }
 
@@ -545,7 +545,7 @@ function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
 function circ(c,x,y,r){c.beginPath();c.arc(x,y,r,0,TAU);c.fill();}
 const deskQ=matchMedia('(hover:hover) and (pointer:fine) and (min-width:900px) and (min-height:560px)');
 const isDesk=()=>document.body.classList.contains('desk');
-const TAP=()=>isDesk()?'Klicka':'Tryck';
+const TAP=()=>isDesk()?'Klicka':'Tryck',DBL=()=>isDesk()?'Dubbelklicka':'Dubbeltryck';
 function layout(){
   dpr=Math.min(window.devicePixelRatio||1,3);W=innerWidth;H=innerHeight;
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
@@ -695,16 +695,23 @@ const EN={slime:['goblin','goblins'],runner:['varg','vargar'],brute:['troll','tr
   splitter:['goblinpar','goblinpar'],shield:['orch','orcher'],healer:['schaman','schamaner'],mini:['minigoblin','minigoblins'],
   scorpion:['skorpion','skorpioner'],scarab:['skarabé','skarabéer'],mummy:['mumie','mumier']};
 const EI={slime:'👺',runner:'🐺',brute:'🧌',bat:'🦇',splitter:'👹',shield:'🛡️',healer:'🧙',mini:'👺',scorpion:'🦂',scarab:'🪲',mummy:'🧟'};
+let waveFull=false,seenTypes=new Set();
 function waveText(){const u=peekWave(),c={};let boss=0;
   for(const s of u.q){if(s.type==='boss')boss++;else c[s.type]=(c[s.type]||0)+1;}
-  const parts=Object.keys(c).sort((a,b)=>c[b]-c[a]).map(k=>`<span title="${EN[k][1]}">${EI[k]} ${c[k]}</span>`);
-  if(boss)parts.push(`<b>${boss>1?boss+'× ':''}👑 ${u.bossInfo.name}</b>`);
-  return`<b>Våg ${u.w}</b> &nbsp;`+parts.join(' · ');}
+  const B=boss?`<b>${boss>1?boss+'× ':''}👑 ${u.bossInfo.name}</b>`:'';
+  if(waveFull){const parts=Object.keys(c).sort((a,b)=>c[b]-c[a]).map(k=>`<span title="${EN[k][1]}">${EI[k]} ${c[k]}</span>`);if(B)parts.push(B);
+    return`<b>Våg ${u.w}</b> &nbsp;`+parts.join(' · ');}
+  // short version: only what you need to prepare for. Tap for the whole list
+  const n=u.q.length,parts=[`${n} fiender`],nw=Object.keys(c).filter(k=>!seenTypes.has(k)&&k!=='mini'&&k!=='slime'&&(wave===0||seenTypes.size));
+  if(c.bat)parts.push(`${EI.bat} ${c.bat} flygare`);
+  if(nw.length)parts.push('Ny: '+nw.map(k=>`${EI[k]} ${EN[k][0]}`).join(', '));
+  if(B)parts.push(B);
+  return`<b>Våg ${u.w}</b> · `+parts.join(' · ');}
 const bonusFor=secs=>Math.round(secs*(1+wave*.06));
 function startWave(manual){
   if(state!=='play'||spawnQ.length||(!endless&&wave>=VICTORY_WAVE))return; // no wave 21 before the victory screen
   if(manual&&wave>0){const b=bonusFor(nextIn!=null?nextIn:WAVE_GAP);if(b>0){gold+=b;float(COLS/2,ROWS/2+.9,'Tidig start +'+b+' 💰','#ffd166',.5);}}
-  nextIn=null;const{q,theme,bossInfo}=peekWave();wave++;phase++;spawnQ=q;spawnT=.3;waveActive=true;
+  nextIn=null;const{q,theme,bossInfo}=peekWave();for(const o of q)seenTypes.add(o.type);wave++;phase++;spawnQ=q;spawnT=.3;waveActive=true;
   const label=bossInfo?'BOSS: '+bossInfo.name:{rush:'Rusning!',bats:'Fladdermöss!',mix:''}[theme];
   float(COLS/2,ROWS/2,'Våg '+wave+(label?' – '+label:''),bossInfo?bossInfo.c2:'#ffffff',bossInfo?.62:.75,2);
   if(bossInfo)float(COLS/2,ROWS/2+.8,'('+bossInfo.what+')','#ffffffcc',.42,2);
@@ -1700,7 +1707,7 @@ function renderPanel(){
     html=`<div class="bwrap"><div class="bdesc ${pending&&!ok?'bad':''}">${desc}</div><div class="brow ${ts.length>5?'many':''}">`+ts.map(k=>{const D=T[k],lock=!unlocked(k);
       return`<button class="tw ${lock?'lock':''} ${k===pending?'sel':''} ${!lock&&gold<D.cost?'poor':''}" data-build="${k}" ${lock?'disabled':''}>
         <span class="ti">${lock?IC('lock'):`<img src="${towerImg(k)}" alt="">`}</span>${ts.length>5?'':`<span class="tn">${D.name}</span>`}<span class="tc">${lock?D.need+'★':k===pending?'Bygg':'💰'+D.cost}</span></button>`;}).join('')+'</div></div>';
-  }else{const wt=waveText();sig='h'+wt;html=`<div class="hint"><span style="font-size:16px">${wt}</span></div>`;}
+  }else{const wt=waveText();sig='h'+wt;html=`<div class="hint wtxt" data-wave="1"><span style="font-size:16px">${wt}</span></div>`;}
   if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;if(sig[0]!=='H'){$('htip').className='hidden';habPrev=null;}}
 }
 const heroBtn=$('heroBtn');
@@ -1823,11 +1830,14 @@ function tapAt(e){
     updUI();return;
   }
   if(hero&&!hero.dead&&!heroTele&&(bx-hero.x)**2+(by-hero.y+.12)**2<.3){heroSel=!heroSel;selTile=selTower=pending=null;selCastle=false;vib(5);updUI();return;}
+  if(heroSel&&heroTap&&performance.now()-heroTap.t<400&&Math.floor(bx)===heroTap.x&&Math.floor(by)===heroTap.y){ // double tap: let go of the hero, build here instead
+    hero.px=heroTap.px;hero.py=heroTap.py;heroTap=null;heroSel=false;heroTele=false;heroAim=null;}
   if(heroSel&&heroAim){const k=heroAim;heroAim=null;
     if(hero&&!hero.dead&&(bx-hero.x)**2+(by-hero.y)**2<=AIM_R*AIM_R)heroAbility(k,bx,by);else{vib(30);sfx('nope');float(bx,by,'För långt bort','#ffb0a0',.36);}updUI();return;}
   if(heroSel&&heroTele){heroTele=false;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS)heroTeleport(Math.max(.35,Math.min(COLS-.35,bx)),Math.max(.35,Math.min(ROWS-.5,by)));updUI();return;}
   if(heroSel&&(bx<0||by<0||bx>COLS||by>ROWS)){heroSel=false;updUI();return;}
   if(heroSel&&!towers.some(o=>o.x===Math.floor(bx)&&o.y===Math.floor(by))&&!isCastleTile(Math.floor(bx),Math.floor(by))){ // the hero stays selected so he can be steered tap after tap
+    heroTap={x:Math.floor(bx),y:Math.floor(by),t:performance.now(),px:hero.px,py:hero.py};
     hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));
     fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});vib(8);updUI();return;}
   heroSel=false;
@@ -1856,6 +1866,7 @@ function build(){
   burst(t.x+.5,t.y+.5,'#e8e0c8',14,2.5);sfx('build');vib(15);
 }
 const panelClick=e=>{
+  if(e.target.closest&&e.target.closest('[data-wave]')){waveFull=!waveFull;updUI();return;}
   const lb=e.target.closest('[data-learn]');if(lb&&heroSel){initAudio();heroLearn(lb.dataset.learn);return;}
   const b=e.target.closest('button');if(!b)return;initAudio();
   if(b.dataset.act==='aimx'){heroAim=null;heroTele=false;updUI();return;}
@@ -1960,7 +1971,8 @@ const HELP=()=>hdr('Så spelar du')+`<div class="hcards">
 <div class="hcard">${IC('tower')}<b>Bygg</b>${TAP()} på gräset och välj ett torn.</div>
 <div class="hcard">${IC('star')}<b>Uppgradera</b>${TAP()} på ett torn. På tre stjärnor väljer du inriktning.</div>
 <div class="hcard">${IC('shield')}<b>Borgen</b>${TAP()} på borgen. Där stärker du alla torn och lagar muren.</div>
-<div class="hcard">${IC('swords')}<b>Vågor</b>Klara ${VICTORY_WAVE} vågor. Var femte våg kommer en boss.</div>
+<div class="hcard">${IC('swords')}<b>Vågor</b>Klara ${VICTORY_WAVE} vågor. Var femte våg kommer en boss. ${TAP()} på vågtexten för att se alla fiender.</div>
+<div class="hcard">${IC('bow')}<b>Hjälte</b>${TAP()} på hjälten och sedan dit den ska gå. ${DBL()} på en ruta för att bygga där.</div>
 <div class="hcard">${IC('coin')}<b>Starta tidigt</b>Ju tidigare du startar vågen, desto mer bonusguld.</div>
 <div class="hcard">${IC('undo')}<b>Ångra</b>Sälj det du nyss byggt och få tillbaka allt.</div>
 <div class="hcard">${IC('wall')}<b>Labyrinter</b>Bygg murar. Den gula linjen visar fiendernas väg.</div>
@@ -2342,7 +2354,7 @@ function startDemo(){if(demo)return;
 function demoTick(dt){for(const e of enemies)if(!e.dm){e.dm=1;e.hp*=7;e.max*=7;}const mp=MP;MP=null; // the lobby may hold an MP room: keep its logic out of the demo
   try{let sim=dt;while(sim>1e-6){const s=Math.min(sim,1/60);update(s);sim-=s;}}finally{MP=mp;}
   if(!spawnQ.length&&enemies.length<4){if(wave>=3)wave=0;const st=state;state='play';startWave(false);state=st;}floats.length=0;gold=0;}
-const TIPS={get hero(){return TAP()+' på hjälten och sedan på en plats.';},get build(){return TAP()+' på gräset för att bygga.';},get castle(){return TAP()+' på borgen för förbättringar.';}};
+const TIPS={get hero(){return TAP()+' på hjälten och sedan dit den ska gå. '+DBL()+' på en ruta för att bygga där i stället.';},get build(){return TAP()+' på gräset för att bygga.';},get castle(){return TAP()+' på borgen för förbättringar.';}};
 let tipsSeen=(()=>{try{return JSON.parse(localStorage.getItem('borgenTips')||'[]');}catch(e){return[];}})();
 function tip(k){if(MP||demo||tipsSeen.includes(k)||(tutStep&&k==='build'))return;tipsSeen.push(k);localStorage.setItem('borgenTips',JSON.stringify(tipsSeen));toast(TIPS[k],6500);}
 /* ================= continue later: a snapshot between waves ================= */
