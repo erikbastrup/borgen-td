@@ -511,6 +511,10 @@ const TH={
   cave:{bg:['#1d1726','#040306'],t:[58,52,66],tuft:'rgba(15,10,20,.5)',edge:'#1a140f',path:'#5e4e3e',path2:'#6e5c49',sp:['rgba(0,0,0,.35)','rgba(200,170,255,.25)'],deco:'crystals'},
 };
 function seeded(s){return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};}
+// the browser may silently drop a canvas' pixels (memory pressure, GPU reset, tab in background); rebuild the board if that happened
+function mapCheck(){if(!mapC.width||mx.isContextLost?.())return;try{const x=Math.round((ox+cell*.5)*dpr),y=Math.round((oy+cell*.5)*dpr);
+  if(mx.getImageData(x,y,1,1).data[3]===0)buildMap();}catch(e){}}
+mapC.addEventListener('contextrestored',()=>buildMap());cv.addEventListener('contextrestored',()=>{popSig='';});
 function buildMap(){
   mapC.width=cv.width;mapC.height=cv.height;const m=mx,th=TH[M.theme];m.setTransform(dpr,0,0,dpr,0,0);
   const g=m.createRadialGradient(W/2,H*.4,0,W/2,H*.4,Math.max(W,H)*.8);g.addColorStop(0,th.bg[0]);g.addColorStop(1,th.bg[1]);
@@ -932,6 +936,7 @@ function startMusic(){if(!MUS.timer){MUS.next=ac.currentTime+.2;MUS.timer=setInt
 /* ================= drawing ================= */
 function draw(){
   let sx=0,sy=0;if(shake>.3){sx=(Math.random()-.5)*shake;sy=(Math.random()-.5)*shake;}
+  if(clock-(draw.chk||0)>3){draw.chk=clock;mapCheck();}
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(mapC,sx*dpr,sy*dpr);
   ctx.setTransform(dpr,0,0,dpr,(ox+sx)*dpr,(oy+sy)*dpr);
   ctx.save();rr(ctx,0,0,COLS*cell,ROWS*cell,12);ctx.clip();
