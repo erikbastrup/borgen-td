@@ -2195,10 +2195,18 @@ function mpConnect(then){
   if(mpConn&&mpConn.readyState===1)return then();
   mpLobby('<div class="sub">Ansluter till spelservern…</div>');
   try{mpConn=new WebSocket(MP_URL);}catch(e){return mpError('Kunde inte ansluta till spelservern');}
-  mpConn.onopen=then;mpConn.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}mpMsg(m);};
-  mpConn.onerror=()=>{};
-  mpConn.onclose=()=>{const was=mpConn;mpConn=null;if(MP&&MP.playing&&state==='play')mpEnd(null,'Anslutningen till servern bröts');else if(was&&ov.querySelector('.mplobby'))mpError('Anslutningen bröts – försök igen');};
+  const c=mpConn;c.onopen=then;c.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}mpMsg(m);};
+  c.onerror=()=>{};
+  c.onclose=()=>{if(mpConn!==c)return;mpConn=null;if(MP&&MP.playing&&state==='play')mpEnd(null,'Anslutningen till servern bröts');
+    else if(MP&&MP.token&&!MP.playing)mpReconnect(); // lobby: e.g. the phone switched to WhatsApp to share the code
+    else if(ov.querySelector('.mplobby'))mpError('Anslutningen bröts. Försök igen');};
 }
+function mpReconnect(){ // take the same seat again once the page is visible
+  const go=()=>{if(!MP||mpConn)return;MP.retry=(MP.retry||0)+1;if(MP.retry>8){MP=null;return mpMenu('Anslutningen bröts. Försök igen');}
+    const{code,token}=MP;mpConnect(()=>mpSend({t:'rejoin',code,token}));};
+  mpLobby('<div class="sub">Återansluter…</div>','mpleave');
+  if(document.hidden)document.addEventListener('visibilitychange',function f(){if(!document.hidden){document.removeEventListener('visibilitychange',f);go();}});
+  else setTimeout(go,MP.retry?1500:200);}
 function mpLobby(inner,back='mpback'){showOv(`<div class="mplobby" style="display:flex;flex-direction:column;align-items:center;width:100%">${hdr('Mot en vän',back)}${inner}</div>`,true);}
 function mpError(msg){mpMenu(msg);}
 function mpMenu(err){
@@ -2245,10 +2253,11 @@ async function mpShare(){if(!MP)return;const url=JOIN_BASE+MP.code,text=`⚔️ 
   window.open('https://wa.me/?text='+encodeURIComponent(text+' '+url),'_blank');}
 function mpLeave(){mpSend({t:'leave'});if(mpConn){const c=mpConn;mpConn=null;try{c.close();}catch(e){}}MP=null;mpHide();}
 function mpMsg(m){
-  if(m.t==='room'){MP={code:m.code,host:true,other:null,msgs:[],unread:0};mpHostScreen();}
-  else if(m.t==='guest'){if(!MP)return;MP.other=m.name;mpChatAdd('','🤝 '+m.name+' anslöt');if(!MP.playing)mpHostScreen();sfx('build');}
-  else if(m.t==='joined'){MP={code:m.code,host:false,other:m.other,msgs:[],unread:0};mpGuestScreen();}
-  else if(m.t==='error'){mpMenu(m.msg);}
+  const keep=MP&&MP.code===m.code?MP.msgs:[]; // a rejoin keeps the chat
+  if(m.t==='room'){MP={code:m.code,host:true,other:MP&&MP.code===m.code?MP.other:null,msgs:keep,unread:0,token:m.token};mpHostScreen();}
+  else if(m.t==='guest'){if(!MP)return;const again=MP.other===m.name;MP.other=m.name;if(!again){mpChatAdd('','🤝 '+m.name+' anslöt');sfx('build');}if(!MP.playing)mpHostScreen();}
+  else if(m.t==='joined'){MP={code:m.code,host:false,other:m.other,msgs:keep,unread:0,token:m.token};mpGuestScreen();}
+  else if(m.t==='error'){MP=null;mpMenu(m.msg);}
   else if(m.t==='left'){if(!MP)return;const o=MP.other;MP.other=null;
     if(MP.playing&&state==='play')mpEnd(true,o+' lämnade spelet');else if(MP.host)mpHostScreen();else{mpLeave();mpMenu(o+' lämnade spelet');}}
   else if(!MP)return;
