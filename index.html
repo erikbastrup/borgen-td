@@ -464,7 +464,7 @@ if(SHOP.owned.includes('poison')){SHOP.owned=SHOP.owned.filter(k=>k!=='poison');
 const freeStars=()=>Math.max(0,totalStars()-SHOP.spent);
 
 const PERKS={
-  gold:{name:'Skattkistan',icon:'💰',max:4,desc:l=>`+${l*40} startguld`},
+  gold:{name:'Skattkistan',icon:'💰',max:4,desc:l=>`+${l*15} startguld`},
   dmg:{name:'Härdat stål',icon:'⚒️',max:5,desc:l=>`+${l*5}% skada för alla torn`},
   meteor:{name:'Stjärnfall',icon:'☄️',max:3,desc:l=>`+${l*50}% meteorskada, +${l*10}% radie`},
 };
@@ -499,7 +499,7 @@ let bestAtStart=0,lastBoss=null,VOL=(()=>{try{const v=JSON.parse(localStorage.ge
 function newGame(m,isDemo){
   if(!isDemo){demo=false;document.body.classList.remove('demo');}
   towers=[];enemies=[];setupMap(m);
-  CS={dmg:0,rng:0};selCastle=false;lifeBuys=0;gold=DIFF.start+40*pl('gold');lives=startLives=DIFF.lives+3*pl('lives');wave=0;phase=0;cleared=0;awarded=0;upcoming=null;projs=[];fx=[];parts=[];floats=[];puddles=[];
+  CS={dmg:0,rng:0};selCastle=false;lifeBuys=0;gold=DIFF.start+15*pl('gold');lives=startLives=DIFF.lives+3*pl('lives');wave=0;phase=0;cleared=0;awarded=0;upcoming=null;projs=[];fx=[];parts=[];floats=[];puddles=[];
   spawnQ=[];spawnT=0;waveActive=false;nextIn=null;endless=false;selTile=null;selTower=null;pending=null;
   meteorCD=0;meteorMode=false;gtime=0;shake=0;kills=0;spawnSide=0;panelSig='';
   for(const[type,x,y]of M.ruins||[])towers.push({type,x,y,lv:0,ruin:true,cd:0,ang:-Math.PI/2,recoil:0,flash:0,frozen:0,spent:0,mode:'first'});
