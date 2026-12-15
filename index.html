@@ -1262,13 +1262,18 @@ function draw(){
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;circ(ctx,p.x*cell,p.y*cell,p.size*cell*(.5+p.life*.5));}
   ctx.globalAlpha=1;
   if(M.night){if(!drawDark.c)drawDark.c=document.createElement('canvas');const dc=drawDark.c,w=COLS*cell,h=ROWS*cell;
-    if(dc.width!==Math.ceil(w)||dc.height!==Math.ceil(h)){dc.width=Math.ceil(w);dc.height=Math.ceil(h);}
-    const d=dc.getContext('2d');d.globalCompositeOperation='source-over';d.clearRect(0,0,w,h);d.fillStyle='rgba(4,8,22,.66)';d.fillRect(0,0,w,h);
-    d.globalCompositeOperation='destination-out';
-    const hole=(x,y,r,a)=>{const g=d.createRadialGradient(x*cell,y*cell,0,x*cell,y*cell,r*cell);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(.7,`rgba(0,0,0,${a*.8})`);g.addColorStop(1,'rgba(0,0,0,0)');d.fillStyle=g;d.fillRect((x-r)*cell,(y-r)*cell,2*r*cell,2*r*cell);};
-    hole(4.5,13.3,2.8,1);for(const t of towers){if(t.type==='torch')hole(t.x+.5,t.y+.5,2.6+.08*Math.sin(clock*9+t.x),1);else hole(t.x+.5,t.y+.5,.75,.7);}
-    for(const p of projs)if(p.x!=null)hole(p.x,p.y,.4,.5);
-    ctx.drawImage(dc,0,0,w,h);}
+    let sig=cell+'';for(const t of towers)sig+=(t.type==='torch'?'T':'t')+t.x+','+t.y; // darkness only changes when towers do
+    if(dc.width!==Math.ceil(w)||dc.height!==Math.ceil(h)){dc.width=Math.ceil(w);dc.height=Math.ceil(h);sig+='!';}
+    if(drawDark.sig!==sig){drawDark.sig=sig;
+      const d=dc.getContext('2d');d.globalCompositeOperation='source-over';d.clearRect(0,0,w,h);d.fillStyle='rgba(4,8,22,.66)';d.fillRect(0,0,w,h);
+      d.globalCompositeOperation='destination-out';
+      const hole=(x,y,r,a)=>{const g=d.createRadialGradient(x*cell,y*cell,0,x*cell,y*cell,r*cell);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(.7,`rgba(0,0,0,${a*.8})`);g.addColorStop(1,'rgba(0,0,0,0)');d.fillStyle=g;d.fillRect((x-r)*cell,(y-r)*cell,2*r*cell,2*r*cell);};
+      hole(4.5,13.3,2.8,1);for(const t of towers){if(t.type==='torch')hole(t.x+.5,t.y+.5,2.6,1);else hole(t.x+.5,t.y+.5,.75,.7);}}
+    ctx.drawImage(dc,0,0,w,h);
+    ctx.save();ctx.globalCompositeOperation='lighter'; // moving lights on top: flickering torches and glowing shots
+    for(const t of towers)if(t.type==='torch'){ctx.fillStyle=`rgba(255,170,70,${.05+.03*Math.sin(clock*9+t.x)})`;circ(ctx,(t.x+.5)*cell,(t.y+.5)*cell,cell*1.6);}
+    ctx.fillStyle='rgba(255,236,190,.22)';for(const p of projs)if(p.x!=null)circ(ctx,p.x*cell,p.y*cell,cell*.22);
+    ctx.restore();}
   if(M.theme==='snow'){ctx.fillStyle='rgba(255,255,255,.75)';
     for(let i=0;i<45;i++){const x=(i*97%COLS)+Math.sin(clock*.8+i)*.4,y=((i*53%ROWS)+clock*(.35+(i%5)*.08))%ROWS;circ(ctx,x*cell,y*cell,cell*(.025+(i%3)*.012));}}
   if(meteorMode){ctx.fillStyle='rgba(255,90,0,.12)';ctx.fillRect(0,0,COLS*cell,ROWS*cell);}
@@ -1439,7 +1444,11 @@ function towerImg(type,lv=0){const k=type+lv;if(TIMG[k])return TIMG[k];
   ctx=c.getContext('2d');cell=S*.84;selTower=null;clock=.3;ctx.translate(S*.08,S*.2);
   try{drawTower({type,x:0,y:0,lv,ang:-Math.PI*.3,recoil:0,flash:0,frozen:0,cd:9,spent:0});}finally{ctx=oc;cell=ocl;selTower=os;clock=oc2;}
   return TIMG[k]=c.toDataURL();}
-const RUINC={};
+const RUINC={},BASEC={};
+function spriteOf(key,w,h,ox,oy,paint){ // draw once into a canvas (device pixels), reuse every frame
+  const r=Math.max(1,dpr||1),k=key+'|'+Math.round(cell*r);let c=BASEC[k];if(c)return c;
+  c=document.createElement('canvas');c.width=Math.ceil(w*cell*r);c.height=Math.ceil(h*cell*r);const g=c.getContext('2d');g.scale(r,r);g.translate(ox*cell,oy*cell);
+  const oc=ctx;ctx=g;try{paint(cell);}finally{ctx=oc;}return BASEC[k]=c;}
 function ruinSprite(type){ // grey, darkened tower drawn once; ctx.filter every frame was far too slow on phones
   const r=Math.max(1,dpr||1),k=type+'|'+Math.round(cell*r);if(RUINC[k])return RUINC[k];
   const S=Math.ceil(cell*2*r),c=document.createElement('canvas');c.width=c.height=S;const oc=ctx,os=selTower;
@@ -1463,21 +1472,28 @@ function drawTower(t){
     if(t===selTower){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(-s*.4,-s*.45,s*.8,s*.85);}ctx.restore();return;}
   ctx.save();ctx.translate(cx,cy);
   if(t.type==='wall'){
+    ctx.drawImage(spriteOf('wall',1,1,.5,.5,s=>{
     const g=ctx.createLinearGradient(0,-s*.45,0,s*.45);g.addColorStop(0,'#b8a58a');g.addColorStop(1,'#7a6750');
     rr(ctx,-s*.47,-s*.45,s*.94,s*.9,s*.08);ctx.fillStyle=g;ctx.fill();
     ctx.strokeStyle='rgba(60,45,30,.55)';ctx.lineWidth=Math.max(1,s*.03);ctx.beginPath();
     for(let i=1;i<3;i++){ctx.moveTo(-s*.47,-s*.45+i*s*.3);ctx.lineTo(s*.47,-s*.45+i*s*.3);}
     for(let r=0;r<3;r++)for(let c=0;c<3;c++){const x=-s*.47+(c+(r%2?.5:0))*s*.36;if(x>-s*.45&&x<s*.45){ctx.moveTo(x,-s*.45+r*s*.3);ctx.lineTo(x,-s*.45+(r+1)*s*.3);}}
-    ctx.stroke();if(t===selTower){ctx.strokeStyle='#fff';ctx.lineWidth=2;rr(ctx,-s*.47,-s*.45,s*.94,s*.9,s*.08);ctx.stroke();}
+    ctx.stroke();}),-s*.5,-s*.5,s,s);
+    if(t===selTower){ctx.strokeStyle='#fff';ctx.lineWidth=2;rr(ctx,-s*.47,-s*.45,s*.94,s*.9,s*.08);ctx.stroke();}
     ctx.restore();return;
   }
-  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,s*.36,s*.42,s*.12,0,0,TAU);ctx.fill();
-  const bg=ctx.createLinearGradient(0,-s*.38,0,s*.38);bg.addColorStop(0,'#8a92a6');bg.addColorStop(1,'#3d4354');
-  rr(ctx,-s*.4,-s*.36,s*.8,s*.74,s*.16);ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();
-  if(t===selTower){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
   if(t.master){ctx.save();const g=.5+.5*Math.sin(clock*4);rr(ctx,-s*.4,-s*.36,s*.8,s*.74,s*.16); // glow from wide soft strokes: a canvas blur per tower every frame overloads the GPU late in the game
-    ctx.strokeStyle=`rgba(255,209,102,${.10+.06*g})`;ctx.lineWidth=12;ctx.stroke();ctx.strokeStyle=`rgba(255,209,102,${.22+.1*g})`;ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.stroke();ctx.restore();}
-  {const n=t.lv+(t.master?1:0);ctx.fillStyle='#ffd166';for(let i=0;i<=n;i++)circ(ctx,(i-n/2)*s*.17,s*.27,s*.05);}
+    ctx.strokeStyle=`rgba(255,209,102,${.10+.06*g})`;ctx.lineWidth=12;ctx.stroke();ctx.strokeStyle=`rgba(255,209,102,${.22+.1*g})`;ctx.lineWidth=6;ctx.stroke();ctx.restore();}
+  {const n=t.lv+(t.master?1:0),m=t.master,br=t.br||''; // the plate, stars and flag only change on upgrade: drawn once, reused
+  ctx.drawImage(spriteOf('base'+n+m+br,1.2,1.3,.6,.7,s=>{
+    ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,s*.36,s*.42,s*.12,0,0,TAU);ctx.fill();
+    const bg=ctx.createLinearGradient(0,-s*.38,0,s*.38);bg.addColorStop(0,'#8a92a6');bg.addColorStop(1,'#3d4354');
+    rr(ctx,-s*.4,-s*.36,s*.8,s*.74,s*.16);ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();
+    if(m){ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.stroke();}
+    ctx.fillStyle='#ffd166';for(let i=0;i<=n;i++)circ(ctx,(i-n/2)*s*.17,s*.27,s*.05);
+    if(br){ctx.strokeStyle='#5a3a20';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(s*.3,-s*.3);ctx.lineTo(s*.3,-s*.56);ctx.stroke();
+      ctx.fillStyle=br==='a'?'#e8695a':'#4fa8dc';ctx.beginPath();ctx.moveTo(s*.3,-s*.56);ctx.lineTo(s*.5,-s*.49);ctx.lineTo(s*.3,-s*.42);ctx.fill();}}),-s*.6,-s*.7,s*1.2,s*1.3);}
+  if(t===selTower){ctx.strokeStyle='#fff';ctx.lineWidth=2;rr(ctx,-s*.4,-s*.36,s*.8,s*.74,s*.16);ctx.stroke();}
   const ty=-s*.05;
   ctx.save();
   if(t.type==='arrow'){
@@ -1532,8 +1548,6 @@ function drawTower(t){
       ctx.strokeStyle=waveActive?'#ffd166':'rgba(255,209,102,.35)';ctx.beginPath();ctx.arc(0,0,s*.46,-Math.PI/2,-Math.PI/2+TAU*f);ctx.stroke();}
   }
   ctx.restore();
-  if(t.br){ctx.save();ctx.strokeStyle='#5a3a20';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(s*.3,-s*.3);ctx.lineTo(s*.3,-s*.56);ctx.stroke();
-    ctx.fillStyle=t.br==='a'?'#e8695a':'#4fa8dc';ctx.beginPath();ctx.moveTo(s*.3,-s*.56);ctx.lineTo(s*.5,-s*.49);ctx.lineTo(s*.3,-s*.42);ctx.fill();ctx.restore();}
   if(gtime<(t.frozen||0)){ctx.fillStyle='rgba(190,235,255,.55)';rr(ctx,-s*.42,-s*.4,s*.84,s*.8,s*.16);ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-s*.2,-s*.2);ctx.lineTo(0,0);ctx.lineTo(s*.15,-s*.1);ctx.stroke();}
   ctx.restore();
