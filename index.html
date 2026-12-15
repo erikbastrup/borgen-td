@@ -497,7 +497,7 @@ function newGame(m,isDemo){
   meteorCD=0;meteorMode=false;gtime=0;shake=0;kills=0;spawnSide=0;panelSig='';
   for(const[type,x,y]of M.ruins||[])towers.push({type,x,y,lv:0,ruin:true,cd:0,ang:-Math.PI/2,recoil:0,flash:0,frozen:0,spent:0,mode:'first'});
   if(M.maze)FLOW=flow();
-  bestAtStart=prog(pk(M)).best;lastBoss=null;hero=null;heroSel=false;heroTele=false;riders=[];
+  bestAtStart=prog(pk(M)).best;lastBoss=null;hero=null;heroSel=false;heroTele=false;riders=[];multi=[];
   layout();updUI();
 }
 
@@ -1084,6 +1084,9 @@ function draw(){
     ctx.setLineDash([cell*.18,cell*.22]);ctx.lineDashOffset=-clock*cell*.8;
     for(const P of PATHS){ctx.beginPath();P.pts.forEach((q,i)=>i?ctx.lineTo(q.x*cell,q.y*cell):ctx.moveTo(q.x*cell,q.y*cell));ctx.stroke();}
     ctx.setLineDash([]);ctx.lineDashOffset=0;}
+  for(const t of multi){ctx.strokeStyle='#ffd166';ctx.lineWidth=2.5;rr(ctx,t.x*cell+2,t.y*cell+2,cell-4,cell-4,8);ctx.stroke();}
+  if(drag&&drag.box){const x=Math.min(drag.x0,drag.x1)-ox,y=Math.min(drag.y0,drag.y1)-oy,w=Math.abs(drag.x1-drag.x0),h=Math.abs(drag.y1-drag.y0);
+    ctx.fillStyle='rgba(255,209,102,.12)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='rgba(255,209,102,.9)';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);}
   if(selTile){const x=selTile.x*cell,y=selTile.y*cell;ctx.fillStyle='rgba(255,255,255,.15)';rr(ctx,x+2,y+2,cell-4,cell-4,8);ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
   if(hover&&state==='play'&&!meteorMode&&!selTile){const tw=towers.find(o=>o.x===hover.x&&o.y===hover.y);
@@ -1379,6 +1382,10 @@ function renderPanel(){
   if(meteorMode){sig='m';html='<div class="hint">☄️ Välj plats för meteoren</div>';}
   else if(heroTele){sig='t';html='<div class="hint">✨ Välj plats för riddaren</div>';}
   else if(heroSel&&hero&&!hero.dead){[sig,html]=heroCard();}
+  else if((multi=multi.filter(t=>towers.includes(t))).length){const up=multiUp(),cost=up.reduce((a,o)=>a+o.c,0),can=up.length&&gold>=up[0].c,rf=multi.reduce((a,t)=>a+refund(t),0);
+    sig='M'+multi.length+cost+can+rf+(gold>=cost);
+    html=`<div class="info"><div class="iname">${multi.length} torn</div><div class="istat">${up.length?up.length+' kan uppgraderas':'inget att uppgradera'}</div></div>
+      <button class="act up ${can?'':'poor'}" data-act="mup" ${up.length?'':'disabled'}>Uppgradera${gold<cost&&can?' fler':' alla'}<br>💰 ${gold<cost&&can?up.reduce((a,o)=>a.s+o.c<=gold?{s:a.s+o.c}:a,{s:0}).s:cost}</button><button class="act sell" data-act="msell">Sälj alla<br>+${rf}</button>`;}
   else if(selTile&&!selTower&&!selCastle){
     const ok=pending?canBuild(pending,selTile):true,ts=typesHere();
     sig='b'+pending+ok+selTile.x+','+selTile.y+towers.length+ts.map(k=>(gold>=T[k].cost?1:0)+(unlocked(k)?1:0)).join('');
@@ -1393,7 +1400,7 @@ function renderPanel(){
   if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;}
 }
 const heroBtn=$('heroBtn');
-heroBtn.addEventListener('click',()=>{if(!hero||hero.dead||state!=='play')return;heroSel=!heroSel;selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroTele=false;updUI();});
+heroBtn.addEventListener('click',()=>{if(!hero||hero.dead||state!=='play')return;heroSel=!heroSel;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroTele=false;updUI();});
 function updUI(){
   setT($('lives'),'❤️ '+lives);setT($('gold'),'💰 '+gold);setT($('wavet'),(DIFF.id==='easy'?'':DIFF.icon+' ')+'Våg '+wave+(endless?' ∞':'/'+VICTORY_WAVE));
   const wb=$('wbar');wb.style.display=endless?'none':'';$('wfill').style.width=Math.min(100,wave/VICTORY_WAVE*100)+'%';
@@ -1463,7 +1470,7 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const x=
   hover=state==='play'&&x>=0&&y>=0&&x<COLS&&y<ROWS?{x,y}:null;
   cv.style.cursor=hover&&(meteorMode||!NOBUILD.has(x+','+y)||towers.some(o=>o.x===x&&o.y===y)||isCastleTile(x,y))?'pointer':'';});
 cv.addEventListener('pointerleave',()=>{hover=null;});
-function cancelSel(){const had=selTile||selTower||selCastle||meteorMode||pending||heroSel;selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroSel=false;heroTele=false;updUI();return had;}
+function cancelSel(){const had=selTile||selTower||selCastle||meteorMode||pending||heroSel||multi.length;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroSel=false;heroTele=false;updUI();return had;}
 cv.addEventListener('contextmenu',e=>{e.preventDefault();if(state!=='play')return;
   if(heroSel&&hero&&!hero.dead){const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS){hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});return;}}
   cancelSel();});
@@ -1478,12 +1485,28 @@ document.addEventListener('keydown',e=>{
   if(k==='h'&&hero&&!hero.dead){heroSel=!heroSel;selTile=selTower=pending=null;selCastle=false;updUI();return;}
   if(/^[1-9]$/.test(k))b=(heroSel?document.querySelectorAll('#ctx [data-hab]'):document.querySelectorAll('#ctx [data-build]'))[+k-1];
   else if(k===' ')b=q('#go');else if(k==='f'&&!MP)b=q('#spd');else if(k==='m')b=q('#meteor');
-  else if(k==='u')b=q('#pop [data-act=up],#ctx [data-act=up],#pop [data-act=master],#ctx [data-act=master]');
-  else if(k==='s')b=q('#pop [data-act=sell],#ctx [data-act=sell]');
+  else if(k==='u')b=q('#ctx [data-act=mup],#pop [data-act=up],#ctx [data-act=up],#pop [data-act=master],#ctx [data-act=master]');
+  else if(k==='s')b=q('#ctx [data-act=msell],#pop [data-act=sell],#ctx [data-act=sell]');
   if(b){e.preventDefault();b.click();}
 });
-cv.addEventListener('pointerdown',e=>{
-  if(state!=='play'||e.button===2)return;initAudio();
+/* a tap acts on release; dragging draws a box that selects several towers at once */
+let drag=null,multi=[];
+cv.addEventListener('pointerdown',e=>{if(state!=='play'||e.button===2||meteorMode||heroTele)return drag=null,state==='play'&&e.button!==2&&tapAt(e);
+  drag={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY,id:e.pointerId,box:false};});
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;drag.x1=e.clientX;drag.y1=e.clientY;
+  if(!drag.box&&Math.hypot(drag.x1-drag.x0,drag.y1-drag.y0)>Math.max(14,cell*.45))drag.box=true;});
+cv.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||e.pointerId!==d.id||state!=='play')return;
+  if(!d.box)return tapAt(e);
+  const ax=(Math.min(d.x0,d.x1)-ox)/cell,bx=(Math.max(d.x0,d.x1)-ox)/cell,ay=(Math.min(d.y0,d.y1)-oy)/cell,by=(Math.max(d.y0,d.y1)-oy)/cell;
+  const sel=towers.filter(t=>!t.ruin&&t.x+1>ax&&t.x<bx&&t.y+1>ay&&t.y<by);
+  selTile=selTower=pending=null;selCastle=false;heroSel=false;
+  if(sel.length===1){selTower=sel[0];multi=[];}else multi=sel;vib(10);updUI();});
+cv.addEventListener('pointercancel',()=>{drag=null;});
+function multiUp(){ // one level up for every chosen tower that does not wait for a specialisation choice, cheapest first
+  return multi.filter(t=>towers.includes(t)&&!DECO(t.type)&&t.lv<T[t.type].up.length&&!(T[t.type].spec&&t.lv===T[t.type].up.length-1))
+    .map(t=>({t,c:T[t.type].up[t.lv]})).sort((a,b)=>a.c-b.c);}
+function tapAt(e){
+  if(state!=='play'||e.button===2)return;initAudio();multi=[];
   const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;
   if(meteorMode){
     if(bx<0||by<0||bx>COLS||by>ROWS)return;
@@ -1508,7 +1531,7 @@ cv.addEventListener('pointerdown',e=>{
     selTower=null;
   }else{selTile=null;selTower=null;pending=null;}
   vib(5);updUI();
-});
+}
 function refund(t){ // full refund for what was spent since the last wave started/ended (or within 5 s)
   const f=t.freshPh===phase&&(!waveActive||gtime-t.freshT<5)?t.fresh:0;return Math.floor(f+(t.spent-f)*sellPct());}
 function addFresh(t,c){if(t.freshPh!==phase){t.fresh=0;t.freshPh=phase;}t.fresh+=c;t.freshT=gtime;}
@@ -1538,6 +1561,10 @@ const panelClick=e=>{
     if(selTower.master||gold<c){vib(30);sfx('nope');return;}
     gold-=c;selTower.spent+=c;addFresh(selTower,c);selTower.master=true;burst(selTower.x+.5,selTower.y+.5,'#ffe08a',30,4);sfx('up');vib([20,30,40]);}
   else if(b.dataset.hab&&heroSel){heroAbility(b.dataset.hab);return;}
+  else if(b.dataset.act==='mup'&&multi.length){let n=0;for(const o of multiUp()){if(gold<o.c)break;gold-=o.c;o.t.spent+=o.c;addFresh(o.t,o.c);o.t.lv++;burst(o.t.x+.5,o.t.y+.5,'#ffd166',10,2.5);n++;}
+    if(n){sfx('up');vib(20);}else{vib(30);sfx('nope');}}
+  else if(b.dataset.act==='msell'&&multi.length){let g=0;for(const t of multi){if(!towers.includes(t))continue;const r=refund(t);g+=r;burst(t.x+.5,t.y+.5,'#aaa',8,2);towers.splice(towers.indexOf(t),1);}
+    gold+=g;if(g)float(COLS/2,ROWS/2,'+'+g,'#ffd166',.5);multi=[];if(M.maze)FLOW=flow();sfx('sell');}
   else if(b.dataset.act==='hero'&&selCastle&&!hero){if(gold<HERO_COST){vib(30);sfx('nope');return;}
     gold-=HERO_COST;hero=heroNew();selCastle=false;burst(hero.x,hero.y,'#9fd0ff',24,3);sfx('up');vib(25);tip('hero');}
   else if(b.dataset.act==='castle'&&selCastle){const k=b.dataset.k,C=CUP[k],n=castleLevel(k),c=C.cost(n);
@@ -1552,7 +1579,7 @@ const panelClick=e=>{
 ctxRow.addEventListener('click',panelClick);pop.addEventListener('click',panelClick);
 $('go').addEventListener('click',()=>{initAudio();startWave(true);});
 $('spd').addEventListener('click',()=>{if(MP){toggleSend();return;}speed=speed===1?2:speed===2?3:1;updUI();});
-$('meteor').addEventListener('click',()=>{initAudio();selCastle=false;heroSel=false;if(meteorMode)meteorMode=false;else if(meteorCD<=0&&state==='play'){meteorMode=true;selTile=null;selTower=null;pending=null;}updUI();});
+$('meteor').addEventListener('click',()=>{initAudio();selCastle=false;heroSel=false;multi=[];if(meteorMode)meteorMode=false;else if(meteorCD<=0&&state==='play'){meteorMode=true;selTile=null;selTower=null;pending=null;}updUI();});
 $('pause').addEventListener('click',()=>state==='play'?pause():resume());
 const mb=$('mute'),snd=$('snd');const mIcon=()=>mb.textContent=!VOL.music&&!VOL.sfx?'🔇':'🔊';mIcon();
 const sndHTML=()=>`<div class="pn">🔊 Ljud</div>
