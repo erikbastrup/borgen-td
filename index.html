@@ -323,7 +323,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const VER='2026-12-16.5'; // set by .git/hooks/pre-commit: date.number of the day's commit
+const VER='2026-12-16.6'; // set by .git/hooks/pre-commit: date.number of the day's commit
 const verLine=()=>`<div class="ver">Version ${VER}</div>`;
 const cv=$('c'),mapC=document.createElement('canvas'),mx=mapC.getContext('2d'),ov=$('ov'),ctxRow=$('ctx');
 const TAU=Math.PI*2,rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -490,12 +490,12 @@ const prog=id=>PROG[id]||(PROG[id]={stars:0,best:0});
 const saveProg=()=>localStorage.setItem('slemProg',JSON.stringify(PROG));
 const DIFFS=[ // 2026-12-16: every level moved up one step, the old Lätt was too easy
   {id:'easy',name:'Lätt',icon:'🛡️',hp:1.45,spd:1.05,gold:0.95,start:200,lives:20,bossLeak:3,crown:1,desc:'Bra för att lära sig spelet'},
-  {id:'normal',name:'Normal',icon:'⚔️',hp:1.75,spd:1.07,gold:0.92,start:190,lives:20,crown:1.5,desc:'Tåligare fiender, mindre guld'},
-  {id:'hard',name:'Svår',icon:'💀',hp:2.1,spd:1.1,gold:0.88,start:180,lives:15,crown:2,desc:'Snabba och starka fiender. 15 liv'},
-  {id:'night',name:'Mardröm',icon:'🔥',hp:2.5,spd:1.12,gold:0.85,start:170,lives:10,crown:3,desc:'Bara för de modiga. 10 liv'},
+  {id:'normal',name:'Normal',icon:'⚔️',hp:1.75,late:.5,spd:1.07,gold:0.92,start:190,lives:20,crown:1.5,desc:'Tåligare fiender, mindre guld'},
+  {id:'hard',name:'Svår',icon:'💀',hp:2.1,late:.55,spd:1.1,gold:0.88,start:180,lives:15,crown:2,desc:'Snabba och starka fiender. 15 liv'},
+  {id:'night',name:'Mardröm',icon:'🔥',hp:2.5,late:.6,spd:1.12,gold:0.85,start:170,lives:10,crown:3,desc:'Bara för de modiga. 10 liv'},
 ];
 let DIFF=DIFFS.find(d=>d.id===localStorage.getItem('borgenDiff'))||DIFFS[0];
-const diffHp=()=>1+(DIFF.hp-1)*Math.min(1,wave/10); // harder difficulties ramp up over the first 10 waves
+const diffHp=()=>(1+(DIFF.hp-1)*Math.min(1,wave/10))*(1+(DIFF.late||0)*Math.max(0,Math.min(wave,20)-10)/10); // harder difficulties ramp up over the first 10 waves, Normal and up also get tougher from wave 11 to 20
 const pk=(m,d=DIFF)=>d.id==='easy'?m.id:m.id+':'+d.id;
 const mapStars=m=>DIFFS.reduce((s,d)=>s+((PROG[pk(m,d)]&&PROG[pk(m,d)].stars)||0),0);
 const totalStars=()=>MAPS.reduce((s,m)=>s+mapStars(m),0);
@@ -866,7 +866,7 @@ const AIM_R=4; // aimed skills land anywhere within this many tiles of the hero
 function habRad(k,h=hero){const r=Math.max(1,h.sk[k]||0),S=heroStats(h); // effect radius, for the previews
   return{shout:[1.5,1.8,2.1][r-1],wall:S.reach,whirl:1.4,bless:2.4,smite:1.4,rain:1.3,snare:S.reach*1.1,storm:4,volley:S.reach}[k]||0;}
 const near=(h,R,air)=>enemies.filter(e=>!e.dead&&(air||!e.fly)&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<R*R).sort((a,b)=>a.rem-b.rem);
-const manaMax=h=>100+15*(h.lv-1),manaRegen=h=>1.5+.25*h.lv; // mana grows with the level and refills over time
+const manaMax=h=>100+15*(h.lv-1),manaRegen=h=>1.2+.1*h.lv; // mana grows with the level and refills over time
 const habLeft=k=>Math.max(0,(hero.ab[k]||0)-gtime);
 const heroPts=h=>h.lv-Object.values(h.sk).reduce((a,b)=>a+b,0);
 const canLearn=(h,k)=>{const A=HAB[k],r=h.sk[k]||0;return A.max>0&&heroPts(h)>0&&r<A.max&&(A.ult?h.lv>=HERO_MAX:h.lv>=2*r+1);};
