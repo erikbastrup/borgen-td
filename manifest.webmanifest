@@ -1,7 +1,7 @@
 {
   "id": "/borgen-td/",
   "name": "Borgen TD",
-  "short_name": "Borgen",
+  "short_name": "Borgen TD",
   "description": "Tower defense – försvara borgen mot goblins, orcher och troll. Spela själv eller mot en vän.",
   "lang": "sv",
   "start_url": "./",
