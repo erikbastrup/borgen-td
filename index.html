@@ -485,11 +485,11 @@ const hpMul=w=>1+0.24*(w-1)+0.04*(w-1)*(w-1);
 let PROG={};try{PROG=JSON.parse(localStorage.getItem('slemProg')||'{}');}catch(e){}
 const prog=id=>PROG[id]||(PROG[id]={stars:0,best:0});
 const saveProg=()=>localStorage.setItem('slemProg',JSON.stringify(PROG));
-const DIFFS=[
-  {id:'easy',name:'Lätt',icon:'🛡️',hp:1.02,bossHp:.85,bossLeak:3,spd:1,gold:1.05,start:220,lives:20,crown:1,desc:'Bra för att lära sig spelet'},
-  {id:'normal',name:'Normal',icon:'⚔️',hp:1.45,spd:1.05,gold:0.95,start:190,lives:20,crown:1.5,desc:'Tåligare fiender, mindre guld'},
-  {id:'hard',name:'Svår',icon:'💀',hp:1.7,spd:1.07,gold:0.9,start:180,lives:15,crown:2,desc:'Snabba och starka fiender. 15 liv'},
-  {id:'night',name:'Mardröm',icon:'🔥',hp:2.1,spd:1.1,gold:0.85,start:170,lives:10,crown:3,desc:'Bara för de modiga. 10 liv'},
+const DIFFS=[ // 2026-12-16: every level moved up one step, the old Lätt was too easy
+  {id:'easy',name:'Lätt',icon:'🛡️',hp:1.45,spd:1.05,gold:0.95,start:200,lives:20,bossLeak:3,crown:1,desc:'Bra för att lära sig spelet'},
+  {id:'normal',name:'Normal',icon:'⚔️',hp:1.75,spd:1.07,gold:0.92,start:190,lives:20,crown:1.5,desc:'Tåligare fiender, mindre guld'},
+  {id:'hard',name:'Svår',icon:'💀',hp:2.1,spd:1.1,gold:0.88,start:180,lives:15,crown:2,desc:'Snabba och starka fiender. 15 liv'},
+  {id:'night',name:'Mardröm',icon:'🔥',hp:2.5,spd:1.12,gold:0.85,start:170,lives:10,crown:3,desc:'Bara för de modiga. 10 liv'},
 ];
 let DIFF=DIFFS.find(d=>d.id===localStorage.getItem('borgenDiff'))||DIFFS[0];
 const diffHp=()=>1+(DIFF.hp-1)*Math.min(1,wave/10); // harder difficulties ramp up over the first 10 waves
@@ -740,11 +740,17 @@ function waveText(){const u=peekWave(),c={};let boss=0;
 const bonusFor=secs=>Math.round(secs*(1+wave*.06));
 function startWave(manual){
   if(state!=='play'||spawnQ.length||(!endless&&wave>=VICTORY_WAVE))return; // no wave 21 before the victory screen
-  if(manual&&wave>0){const b=bonusFor(nextIn!=null?nextIn:WAVE_GAP);if(b>0){gold+=b;float(COLS/2,ROWS/2+.9,'Tidig start +'+b+' 💰','#ffd166',.5);}}
-  nextIn=null;const{q,theme,bossInfo}=peekWave();for(const o of q)seenTypes.add(o.type);wave++;phase++;spawnQ=q;spawnT=.3;waveActive=true;
+  if(manual&&wave>0){const b=bonusFor(nextIn!=null?nextIn:WAVE_GAP);if(b>0){gold+=b;float(COLS/2,ROWS/2+2.1,'Tidig start +'+b+' 💰','#ffd166',.5);}}
+  nextIn=null;const{q,theme,bossInfo}=peekWave();
+  // what the wave holds is only shown here, when it starts: no line under the board
+  const cnt={};for(const o of q)if(o.type!=='boss')cnt[o.type]=(cnt[o.type]||0)+1;
+  const nw=Object.keys(cnt).filter(k=>!seenTypes.has(k)&&k!=='mini'&&k!=='slime'&&(wave===0||seenTypes.size));
+  const sum=[q.length+' fiender'];if(cnt.bat)sum.push(EI.bat+' '+cnt.bat);if(nw.length)sum.push('Ny: '+(nw.length>1?nw.map(k=>EI[k]).join(' '):EI[nw[0]]+' '+EN[nw[0]][0]));
+  for(const o of q)seenTypes.add(o.type);wave++;phase++;spawnQ=q;spawnT=.3;waveActive=true;
   const label=bossInfo?'BOSS: '+bossInfo.name:{rush:'Rusning!',bats:'Fladdermöss!',mix:''}[theme];
   float(COLS/2,ROWS/2,'Våg '+wave+(label?' – '+label:''),bossInfo?bossInfo.c2:'#ffffff',bossInfo?.62:.75,2);
-  if(bossInfo)float(COLS/2,ROWS/2+.8,'('+bossInfo.what+')','#ffffffcc',.42,2);
+  float(COLS/2,ROWS/2+.75,sum.join(' · '),'#ffffffdd',.42,2.6);
+  if(bossInfo)float(COLS/2,ROWS/2+1.4,'('+bossInfo.what+')','#ffffffcc',.42,2);
   sfx(bossInfo?'boss':'wave');updUI();
 }
 
@@ -935,7 +941,9 @@ function heroUpdate(dt){
         sfx(arch?'bow':'zap');}}
     else h.cd=Math.min(h.cd,.15);}
   let tg=null,bd=1e9;
-  if(!S.ranged)for(const e of enemies){if(e.dead||e.fly)continue;if((e.pos.x-h.px)**2+(e.pos.y-h.py)**2>S.guard*S.guard)continue;
+  // a melee hero finishes the enemy he started on, following it a bit beyond his post
+  const lk=h.lock;if(!S.ranged&&lk&&!lk.dead&&!lk.fly&&enemies.includes(lk)&&(lk.pos.x-h.px)**2+(lk.pos.y-h.py)**2<(S.guard+2.5)**2)tg=lk;else h.lock=null;
+  if(!S.ranged&&!tg)for(const e of enemies){if(e.dead||e.fly)continue;if((e.pos.x-h.px)**2+(e.pos.y-h.py)**2>S.guard*S.guard)continue;
     const d=(e.pos.x-h.x)**2+(e.pos.y-h.y)**2;if(d<bd){bd=d;tg=e;}}
   const gx=tg?tg.pos.x:h.px,gy=tg?tg.pos.y:h.py,dx=gx-h.x,dy=gy-h.y,L=Math.hypot(dx,dy),stop=tg?.8:0;
   if(!S.ranged){h.moving=L>stop+.02;
@@ -945,7 +953,7 @@ function heroUpdate(dt){
     
     h.cd-=dt;if(h.cd<=0){h.cd=1/S.rate;h.swing=.28;
       const hit=S.cleave?enemies.filter(o=>!o.dead&&!o.fly&&(o.pos.x-h.x)**2+(o.pos.y-h.y)**2<S.reach*S.reach):[tg];
-      for(const e of hit)damage(e,S.dmg,'hero');sfx('shot');}
+      h.lock=tg;for(const e of hit)damage(e,S.dmg,'hero');sfx('shot');}
   }else h.cd=Math.min(h.cd,.15);}
   if(h.kind==='archer'&&gtime<h.stormT){h.stormC-=dt;if(h.stormC<=0){h.stormC+=.25; // Pilstorm: arrows rain on everything around him
     for(const e of enemies)if(!e.dead&&(e.pos.x-h.x)**2+(e.pos.y-h.y)**2<16){damage(e,S.dmg*.45,'hero');if(!e.dead&&Math.random()<.5)burst(e.pos.x,e.pos.y,'#e8d8b0',2,1.2);}}}
@@ -1736,7 +1744,8 @@ function renderPanel(){
     html=`<div class="bwrap"><div class="bdesc ${pending&&!ok?'bad':''}">${desc}</div><div class="brow ${ts.length>5?'many':''}">`+ts.map(k=>{const D=T[k],lock=!unlocked(k);
       return`<button class="tw ${lock?'lock':''} ${k===pending?'sel':''} ${!lock&&gold<D.cost?'poor':''}" data-build="${k}" ${lock?'disabled':''}>
         <span class="ti">${lock?IC('lock'):`<img src="${towerImg(k)}" alt="">`}</span>${ts.length>5?'':`<span class="tn">${D.name}</span>`}<span class="tc">${lock?D.need+'★':k===pending?'Bygg':'💰'+D.cost}</span></button>`;}).join('')+'</div></div>';
-  }else{const wt=waveText();sig='h'+wt;html=`<div class="hint wtxt" data-wave="1"><span style="font-size:16px">${wt}</span></div>`;}
+  }else if(MP&&MP.playing&&MP.other){const o=`${esc(String(MP.other).split(' ')[0])} ❤️ ${MP.opp&&MP.opp.l!=null?MP.opp.l:'?'}`;sig='h'+o;html=`<div class="hint"><span style="font-size:16px;color:#f3e3bf">${o}</span></div>`;}
+  else{sig='h';html='';} // the wave contents are shown when the wave starts
   if(sig!==panelSig){panelSig=sig;ctxRow.innerHTML=html;if(sig[0]!=='H'){$('htip').className='hidden';habPrev=null;}}
 }
 const heroBtn=$('heroBtn');
@@ -1819,7 +1828,7 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const x=
 cv.addEventListener('pointerleave',()=>{hover=null;});
 function cancelSel(){const had=selTile||selTower||selCastle||meteorMode||pending||heroSel||multi.length;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroSel=false;heroTele=false;heroAim=null;updUI();return had;}
 cv.addEventListener('contextmenu',e=>{e.preventDefault();if(state!=='play')return;if(heroAim||heroTele){heroAim=null;heroTele=false;updUI();return;}
-  if(heroSel&&hero&&!hero.dead){const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS){hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});return;}}
+  if(heroSel&&hero&&!hero.dead){const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS){hero.lock=null;hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});return;}}
   cancelSel();});
 document.addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('input,textarea'))return;
@@ -1870,7 +1879,7 @@ function tapAt(e){
   if(heroSel&&(bx<0||by<0||bx>COLS||by>ROWS)){heroSel=false;updUI();return;}
   if(heroSel&&!towers.some(o=>o.x===Math.floor(bx)&&o.y===Math.floor(by))&&!isCastleTile(Math.floor(bx),Math.floor(by))){ // the hero stays selected so he can be steered tap after tap
     heroTap={x:Math.floor(bx),y:Math.floor(by),t:performance.now(),px:hero.px,py:hero.py};
-    hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));
+    hero.lock=null;hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));
     fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});vib(8);updUI();return;}
   heroSel=false;
   const x=Math.floor(bx),y=Math.floor(by),wasCastle=selCastle;selCastle=false;
@@ -2004,7 +2013,7 @@ const HELP=()=>hdr('Så spelar du')+`<div class="hcards">
 <div class="hcard">${IC('tower')}<b>Bygg</b>${TAP()} på gräset och välj ett torn.</div>
 <div class="hcard">${IC('star')}<b>Uppgradera</b>${TAP()} på ett torn. På tre stjärnor väljer du inriktning.</div>
 <div class="hcard">${IC('shield')}<b>Borgen</b>${TAP()} på borgen. Där stärker du alla torn och lagar muren.</div>
-<div class="hcard">${IC('swords')}<b>Vågor</b>Klara ${VICTORY_WAVE} vågor. Var femte våg kommer en boss. ${TAP()} på vågtexten för att se alla fiender.</div>
+<div class="hcard">${IC('swords')}<b>Vågor</b>Klara ${VICTORY_WAVE} vågor. Var femte våg kommer en boss. Vad som kommer syns när vågen startar.</div>
 <div class="hcard">${IC('bow')}<b>Hjälte</b>Köp en vid skölden på borgen. ${TAP()} på hjälten och sedan dit den ska gå. ${DBL()} på en ruta för att bygga där.</div>
 <div class="hcard">${IC('coin')}<b>Starta tidigt</b>Ju tidigare du startar vågen, desto mer bonusguld.</div>
 <div class="hcard">${IC('undo')}<b>Ångra</b>Sälj det du nyss byggt och få tillbaka allt.</div>
