@@ -323,7 +323,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const VER='2026-12-16.6'; // set by .git/hooks/pre-commit: date.number of the day's commit
+const VER='2026-12-17.1'; // set by .git/hooks/pre-commit: date.number of the day's commit
 const verLine=()=>`<div class="ver">Version ${VER}</div>`;
 const cv=$('c'),mapC=document.createElement('canvas'),mx=mapC.getContext('2d'),ov=$('ov'),ctxRow=$('ctx');
 const TAU=Math.PI*2,rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -488,11 +488,10 @@ const hpMul=w=>1+0.24*(w-1)+0.04*(w-1)*(w-1);
 let PROG={};try{PROG=JSON.parse(localStorage.getItem('slemProg')||'{}');}catch(e){}
 const prog=id=>PROG[id]||(PROG[id]={stars:0,best:0});
 const saveProg=()=>localStorage.setItem('slemProg',JSON.stringify(PROG));
-const DIFFS=[ // 2026-12-16: every level moved up one step, the old Lätt was too easy
-  {id:'easy',name:'Lätt',icon:'🛡️',hp:1.45,spd:1.05,gold:0.95,start:200,lives:20,bossLeak:3,crown:1,desc:'Bra för att lära sig spelet'},
-  {id:'normal',name:'Normal',icon:'⚔️',hp:1.75,late:.5,spd:1.07,gold:0.92,start:190,lives:20,crown:1.5,desc:'Tåligare fiender, mindre guld'},
-  {id:'hard',name:'Svår',icon:'💀',hp:2.1,late:.55,spd:1.1,gold:0.88,start:180,lives:15,crown:2,desc:'Snabba och starka fiender. 15 liv'},
-  {id:'night',name:'Mardröm',icon:'🔥',hp:2.5,late:.6,spd:1.12,gold:0.85,start:170,lives:10,crown:3,desc:'Bara för de modiga. 10 liv'},
+const DIFFS=[ // 2026-12-17: three levels, each one step harder than before; old Normal is now Lätt, old Svår is Normal, old Mardröm is Svår
+  {id:'easy',name:'Lätt',icon:'🛡️',hp:1.75,late:.5,spd:1.07,gold:0.92,start:190,lives:20,crown:1.5,desc:'Bra för att lära sig spelet'},
+  {id:'normal',name:'Normal',icon:'⚔️',hp:2.1,late:.55,spd:1.1,gold:0.88,start:180,lives:15,crown:2,desc:'Tåligare fiender, mindre guld. 15 liv'},
+  {id:'hard',name:'Svår',icon:'💀',hp:2.5,late:.6,spd:1.12,gold:0.85,start:170,lives:10,crown:3,desc:'Bara för de modiga. 10 liv'},
 ];
 let DIFF=DIFFS.find(d=>d.id===localStorage.getItem('borgenDiff'))||DIFFS[0];
 const diffHp=()=>(1+(DIFF.hp-1)*Math.min(1,wave/10))*(1+(DIFF.late||0)*Math.max(0,Math.min(wave,20)-10)/10); // harder difficulties ramp up over the first 10 waves, Normal and up also get tougher from wave 11 to 20
