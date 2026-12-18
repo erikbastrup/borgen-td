@@ -323,7 +323,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const VER='2026-12-17.6'; // set by .git/hooks/pre-commit: date.number of the day's commit
+const VER='2026-12-18.1'; // set by .git/hooks/pre-commit: date.number of the day's commit
 const verLine=()=>`<div class="ver">Version ${VER}</div>`;
 const cv=$('c'),mapC=document.createElement('canvas'),mx=mapC.getContext('2d'),ov=$('ov'),ctxRow=$('ctx');
 const TAU=Math.PI*2,rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -500,7 +500,10 @@ const mapStars=m=>DIFFS.reduce((s,d)=>s+((PROG[pk(m,d)]&&PROG[pk(m,d)].stars)||0
 const totalStars=()=>MAPS.reduce((s,m)=>s+mapStars(m),0);
 const won=(m,d=DIFF)=>!!(PROG[pk(m,d)]&&PROG[pk(m,d)].stars);
 const prevMap=m=>MAPS[MAPS.indexOf(m)-1];
-const mapLocked=(m,d=DIFF)=>{const p=prevMap(m);return !!p&&!won(m,d)&&!won(p,d);}; // maps open one by one along the road: win the one before (on this difficulty)
+// test mode for the developer: open the game with ?alla=1 to unlock every map and tower on this device, ?alla=0 to turn it off
+try{const a=new URLSearchParams(location.search).get('alla');if(a==='1')localStorage.setItem('borgenAll','1');else if(a==='0')localStorage.removeItem('borgenAll');}catch(e){}
+const ALL=localStorage.getItem('borgenAll')==='1';
+const mapLocked=(m,d=DIFF)=>{if(ALL)return false;const p=prevMap(m);return !!p&&!won(m,d)&&!won(p,d);}; // maps open one by one along the road: win the one before (on this difficulty)
 const diffStars=(d=DIFF)=>MAPS.reduce((s,m)=>s+((PROG[pk(m,d)]&&PROG[pk(m,d)].stars)||0),0); // maps unlock per difficulty
 
 let SHOP={owned:[],spent:0};try{Object.assign(SHOP,JSON.parse(localStorage.getItem('borgenShop')||'{}'));}catch(e){}
@@ -1702,7 +1705,7 @@ function drawTower(t){
 const setT=(el,s)=>{if(el.textContent!==s)el.textContent=s;};
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
 let panelSig='';
-const unlocked=k=>MP||!T[k].shop||SHOP.owned.includes(k);
+const unlocked=k=>MP||ALL||!T[k].shop||SHOP.owned.includes(k);
 const typesHere=()=>Object.keys(T).filter(k=>(!T[k].maze||M.maze)&&(!T[k].night||M.night)&&unlocked(k));
 const DECO=k=>k==='wall'||k==='torch';
 function canBuild(k,tile){
