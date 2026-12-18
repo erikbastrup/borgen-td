@@ -324,7 +324,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const VER='2026-12-18.4'; // set by .git/hooks/pre-commit: date.number of the day's commit
+const VER='2026-12-18.5'; // set by .git/hooks/pre-commit: date.number of the day's commit
 const verLine=()=>`<div class="ver">Version ${VER}</div>`;
 const cv=$('c'),mapC=document.createElement('canvas'),mx=mapC.getContext('2d'),ov=$('ov'),ctxRow=$('ctx');
 const TAU=Math.PI*2,rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -2330,19 +2330,39 @@ function quickScreen(keep){quickStop();
   mpLobby(`<div class="sub" style="margin-top:24px;font-size:18px;font-weight:800">Söker motståndare…</div><div class="qsec sub" style="font-size:26px;font-weight:900;color:#ffd166;margin:8px 0 10px">0 s</div>${mapPicker()}${diffPicker('mpqdiff')}
     <button class="play" data-a="mpbot" style="display:none">${IC('swords')} Spela mot en bot</button><button class="ghost" data-a="mpqcancel" style="margin-top:10px">Avbryt</button>`,'mpqcancel','Snabbspel');
   draw();quickTimer=setInterval(draw,1000);}
-// the bot has no board of its own: its castle loses lives as the waves grow, it sends enemies with its income
-function botStart(){const name=knightName();
-  MP={bot:true,host:true,other:name,code:'BOT',msgs:[],unread:0,botL:20,botG:0,botP:0,botSkill:.8+Math.random()*.4,botW:0};
-  MP.botL=(DIFFS.find(d=>d.id===mpPick.diff)||DIFFS[0]).lives;mpBegin(mpMapOf(mpPick.map),mpPick.diff,1+Math.floor(Math.random()*2e9));toast(`⚔️ Du mot ${esc(name)} (bot)`);}
-function botRecv(o){if(!MP||!MP.playing)return;if(o.t==='send'&&SENDS[o.k])MP.botP+=SENDS[o.k].cost;} // our sent enemies hurt the bot
+// the bot has no board of its own but a defence in numbers: gold buys damage per second, air defence is a share of it.
+// Every wave (and everything we send it) is weighed with the real enemy health against that defence; what gets through costs lives.
+const BOT={dpsPerGold:{easy:1.05,normal:1.4,hard:2},airStart:.5}; // tuned so the bot alone falls around wave 18-25
+function botStart(){const name=knightName(),D=DIFFS.find(d=>d.id===mpPick.diff)||DIFFS[0];
+  MP={bot:true,host:true,other:name,code:'BOT',msgs:[],unread:0,botL:D.lives,botG:D.start,botDps:0,botAir:BOT.airStart,botInc:0,botSent:[],botCur:null,botSkill:.85+Math.random()*.3,botW:0};
+  mpBegin(mpMapOf(mpPick.map),mpPick.diff,1+Math.floor(Math.random()*2e9));botSpend(0);toast(`⚔️ Du mot ${esc(name)} (bot)`);}
+function botRecv(o){if(!MP||!MP.playing||o.t!=='send')return;const S=SENDS[o.k];if(!S)return; // what we send lands in the bot's next wave
+  for(let i=0;i<S.n;i++)MP.botSent.push({type:S.type,sent:true,idx:Math.max(1,Math.floor((o.w|0)/5))});}
+function simHp(o,w){const D=ED[o.type],m=hpMul(Math.max(1,w));
+  if(o.type==='boss'){const h=D.hp*m*(1+(diffHp()-1)*.5)*(M.hp||1)*(1+.25*((o.idx||1)-1));return o.sent?h*.45:h;}
+  return(D.hp+(D.shield||0))*m*diffHp()*(M.hp||1)*(o.elite?2.5:1);}
+function botSpend(w){ // send something now and then (more when we are low on lives), put the rest into defence
+  const can=Object.keys(SENDS).filter(k=>wave>=SENDS[k].w&&sendCost(k)<=MP.botG*.45);
+  if(can.length&&w>=1&&Math.random()<(lives<DIFF.lives*.5?.85:.5)){const k=pick(can),c=sendCost(k);MP.botG-=c;MP.botInc+=Math.round(c*.1);
+    setTimeout(()=>{if(MP&&MP.bot&&MP.playing)mpMsg({t:'send',k,w:wave,from:MP.other});},1500+Math.random()*5000);}
+  MP.botDps+=MP.botG*(BOT.dpsPerGold[DIFF.id]||1);MP.botG=0;}
+function botResolve(w,q){ // the bot plays wave w: the share of enemy health its defence cannot handle gets through
+  const all=[...q,...MP.botSent];MP.botSent=[];
+  const cap=MP.botDps*(9+.45*all.length)*MP.botSkill,eh=o=>simHp(o,w)*(.7+.3*ED[o.type].spd);
+  let leak=0,sentLeak=0,airLeak=0,gold=0;
+  for(const grp of ['ground','air','boss']){const g=all.filter(o=>(o.type==='boss'?'boss':ED[o.type].fly?'air':'ground')===grp);if(!g.length)continue;
+    const H=g.reduce((a,o)=>a+eh(o),0),C=grp==='air'?cap*MP.botAir:cap,frac=Math.max(0,Math.min(1,(H/C-.55)/1.1)); // leaks start softly once the wave is half its defence
+    const n=frac>0?Math.floor(frac*g.length+Math.random()):0; // the last ones in the wave (our sent enemies come last) get through
+    g.forEach((o,i)=>{if(i>=g.length-n){const c=o.type==='boss'?5:1;leak+=c;if(o.sent)sentLeak+=c;if(grp==='air')airLeak++;}
+      else if(!o.sent)gold+=Math.round(ED[o.type].gold*DIFF.gold*(1+(w-1)*.03)*(o.elite?3:1));});}
+  if(airLeak)MP.botAir=Math.min(.85,MP.botAir+.1); // it learns: more air defence after bats got through
+  MP.botL=Math.max(0,MP.botL-leak);MP.botG+=gold+Math.round((15+w*3)*DIFF.gold)+MP.botInc;
+  if(leak)toast(`${esc(String(MP.other).split(' ')[0])} tappade ${leak} ❤️${sentLeak?' · dina fiender tog sig in!':''}`,2600);
+  if(MP.botL<=0){mpMsg({t:'dead',w});return;}
+  botSpend(w);}
 function botUpdate(){const w=wave;
-  if(w>MP.botW&&gtime-MP.waveAt>10){MP.botW=w; // the bot finishes each wave 10 s after it started
-    const exp=Math.max(0,(w-6)*.35*DIFF.hp/1.75/MP.botSkill)+MP.botP/150; // harder levels wear the bot down faster tooMP.botP=0;
-    const leak=Math.floor(exp)+(Math.random()<exp%1?1:0);MP.botL=Math.max(0,MP.botL-leak);
-    MP.botG+=30+w*5;const can=Object.keys(SENDS).filter(k=>w>=SENDS[k].w&&sendCost(k)<=MP.botG);
-    if(can.length&&Math.random()<.6){const k=pick(can);MP.botG-=sendCost(k);setTimeout(()=>{if(MP&&MP.bot&&MP.playing)mpMsg({t:'send',k,w,from:MP.other});},1500+Math.random()*4000);}
-    if(MP.botL<=0){mpMsg({t:'dead',w});return;}}
-  MP.opp={l:MP.botL,w:MP.botW,wa:w>MP.botW,inc:0,e:[]};}
+  if(w>MP.botW&&MP.botCur&&gtime-MP.waveAt>10){MP.botW=w;const q=MP.botCur;MP.botCur=null;botResolve(w,q);} // it finishes a wave 10 s after it started
+  MP.opp={l:MP.botL,w:MP.botW,wa:w>MP.botW,inc:MP.botInc,e:[]};}
 const JOIN_BASE='https://erikbastrup.github.io/borgen-td/?join=';
 async function mpShare(){if(!MP)return;const url=JOIN_BASE+MP.code,text='⚔️ Spela Borgen TD med mig!';
   const note=t=>{const e=$('mpshared');if(e){e.style.color='#9be08a';e.textContent=t;}};
@@ -2383,7 +2403,7 @@ function mpBegin(mapId,diffId,seed){try{sessionStorage.removeItem(LOBBY_KEY);}ca
   toast(`⚔️ Spelet börjar! Du mot ${esc(MP.other)}`);
 }
 function mpStartWave(n){ // both players get the same waves at the same time; a struggling player gets them on top
-  const{q,theme,bossInfo}=peekWave();wave=n;phase++;spawnQ.push(...q);if(spawnT<=0)spawnT=.3;waveActive=true;nextIn=null;MP.waveAt=gtime;
+  const{q,theme,bossInfo}=peekWave();wave=n;phase++;if(MP&&MP.bot)MP.botCur=q.map(o=>Object.assign({},o));spawnQ.push(...q);if(spawnT<=0)spawnT=.3;waveActive=true;nextIn=null;MP.waveAt=gtime;
   const label=bossInfo?'BOSS: '+bossInfo.name:{rush:'Rusning!',bats:'Fladdermöss!',mix:''}[theme];
   float(COLS/2,ROWS/2,'Våg '+wave+(label?' – '+label:''),bossInfo?bossInfo.c2:'#ffffff',bossInfo?.62:.75,2);sfx(bossInfo?'boss':'wave');
 }
