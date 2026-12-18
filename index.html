@@ -182,6 +182,7 @@ h2{font-size:30px;color:#f6d77a;text-shadow:0 2px 0 #7a4b12}
 .mperr{color:#ff9a8a;font-weight:800;min-height:20px;margin-top:8px}
 .mpsel{display:flex;align-items:center;gap:12px;margin:6px 0 10px}.mpsel .icon{width:44px;height:44px;font-size:26px;line-height:1;padding:0 0 3px}
 .mpm{display:flex;flex-direction:column;align-items:center;gap:6px;width:150px}.mpm .thumb{width:84px;height:84px;border-radius:50%;background-size:cover;background-position:center;border:3px solid #d39a35;box-shadow:0 0 0 2px #5a4026}
+.mpm .rnd{display:flex;align-items:center;justify-content:center;font-size:40px;background:#3a2a1a}
 .mpm b{font-family:Cinzel,Georgia,serif;font-size:17px;color:#ffd166}
 .mpmaps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:360px;margin:8px 0}.mpmaps .diff{flex:0 0 auto;padding:8px 10px}
 #opp{position:fixed;z-index:2;display:none;border:2px solid #8a6331;border-radius:8px;background:#1a120b;box-shadow:0 4px 12px rgba(0,0,0,.6);overflow:hidden}
@@ -323,7 +324,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const VER='2026-12-18.2'; // set by .git/hooks/pre-commit: date.number of the day's commit
+const VER='2026-12-18.3'; // set by .git/hooks/pre-commit: date.number of the day's commit
 const verLine=()=>`<div class="ver">Version ${VER}</div>`;
 const cv=$('c'),mapC=document.createElement('canvas'),mx=mapC.getContext('2d'),ov=$('ov'),ctxRow=$('ctx');
 const TAU=Math.PI*2,rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -2282,13 +2283,16 @@ function mpMenu(err){
   <div class="mperr">${err?esc(err):''}</div>`);
 }
 function mpReadName(){if(!myName())localStorage.setItem('borgenName',knightName());return myName();} // the knight name from the front page
-let mpPick={map:'meadow',diff:'easy'};
+let mpPick={map:'random',diff:'easy'};
+const MP_MAPS=()=>['random',...MAPS.map(m=>m.id)],mpMapOf=id=>id==='random'?quickMap():id; // 'random' is drawn when the game starts
+function mapPicker(){const m=MAPS.find(x=>x.id===mpPick.map);
+  return`<div class="mpsel"><button class="icon" data-a="mpmap" data-d="-1" aria-label="Förra banan">‹</button>
+    <div class="mpm">${m?`<span class="thumb" style="background-image:url(${mapThumb(m)})"></span><b>${m.name}</b>`:`<span class="thumb rnd">🎲</span><b>Slumpad bana</b>`}</div><button class="icon" data-a="mpmap" data-d="1" aria-label="Nästa bana">›</button></div>`;}
 function mpHostScreen(){
   const ready=MP&&MP.other;
   mpLobby(`<div class="mpcode">${MP.code}</div><button class="play" data-a="mpshare" style="margin:4px 0 8px;font-size:18px;padding:12px 30px">${IC('share')} Bjud in en vän</button>
   <div class="mperr" id="mpshared"></div>
-  ${(()=>{const m=MAPS.find(x=>x.id===mpPick.map)||MAPS[0];return`<div class="mpsel"><button class="icon" data-a="mpmap" data-d="-1" aria-label="Förra banan">‹</button>
-    <div class="mpm"><span class="thumb" style="background-image:url(${mapThumb(m)})"></span><b>${m.name}</b></div><button class="icon" data-a="mpmap" data-d="1" aria-label="Nästa bana">›</button></div>`;})()}
+  ${mapPicker()}
   <div class="diffs" style="margin:4px 0 12px">${DIFFS.map(d=>`<button class="diff ${mpPick.diff===d.id?'on':''}" data-a="mpdiff" data-id="${d.id}">${IC(DICO[d.id])}${d.name}</button>`).join('')}</div>
   <div class="sub" style="font-weight:800;color:${ready?'#9be08a':'#f3e3bf'}">${ready?esc(MP.other)+' är med!':'Väntar på motståndare…'}</div>
   <button class="play" data-a="mpstart" ${ready?'':'disabled style="opacity:.5"'}>Starta</button>`,'mpleave');
@@ -2305,9 +2309,9 @@ function mpClick(a,b){
   if(a==='mpjoin'){const n=mpReadName();if(!n)return;const c=($('mpcode').value||'').toUpperCase().trim();if(c.length!==4){ov.querySelector('.mperr').textContent='Koden har fyra tecken';return;}
     mpConnect(()=>mpSend({t:'join',name:n,code:c,token:seatToken(c)}));return;}
   if(a==='mpshare'){mpShare();return;}
-  if(a==='mpmap'){const i=MAPS.findIndex(m=>m.id===mpPick.map);mpPick.map=MAPS[(i+ +b.dataset.d+MAPS.length)%MAPS.length].id;return mpHostScreen();}
+  if(a==='mpmap'){const L=MP_MAPS(),i=Math.max(0,L.indexOf(mpPick.map));mpPick.map=L[(i+ +b.dataset.d+L.length)%L.length];return quickTimer?quickScreen(true):mpHostScreen();}
   if(a==='mpdiff'){mpPick.diff=b.dataset.id;return mpHostScreen();}
-  if(a==='mpstart'){if(!MP||!MP.other)return;const seed=1+Math.floor(Math.random()*2e9);mpSend({t:'start',map:mpPick.map,diff:mpPick.diff,seed});mpBegin(mpPick.map,mpPick.diff,seed);return;}
+  if(a==='mpstart'){if(!MP||!MP.other)return;const seed=1+Math.floor(Math.random()*2e9),mp=mpMapOf(mpPick.map);mpSend({t:'start',map:mp,diff:mpPick.diff,seed});mpBegin(mp,mpPick.diff,seed);return;}
   if(a==='mpleave'){mpLeave();return mpMenu();}
   if(a==='mpresume'){hideOv();return;}
   if(a==='mpquit'){mpSend({t:'dead',w:wave,quit:1});mpEnd(false,'Du gav upp');return;}
@@ -2318,16 +2322,16 @@ function mpClick(a,b){
 let quickT0=0,quickTimer=null;
 const quickMap=()=>pick(MAPS.filter(m=>!m.maze)).id;
 function quickStop(){clearInterval(quickTimer);quickTimer=null;}
-function quickScreen(){quickStop();
+function quickScreen(keep){quickStop();
   const draw=()=>{const s=Math.floor((Date.now()-quickT0)/1000),el=ov.querySelector('.qsec');if(!el)return quickStop();
     el.textContent=s+' s';const b=ov.querySelector('[data-a=mpbot]');if(b&&s>=60)b.style.display='';};
-  mpLobby(`<div class="sub" style="margin-top:24px;font-size:18px;font-weight:800">Söker motståndare…</div><div class="qsec sub" style="font-size:26px;font-weight:900;color:#ffd166;margin:8px 0 18px">0 s</div>
+  mpLobby(`<div class="sub" style="margin-top:24px;font-size:18px;font-weight:800">Söker motståndare…</div><div class="qsec sub" style="font-size:26px;font-weight:900;color:#ffd166;margin:8px 0 10px">0 s</div>${mapPicker()}
     <button class="play" data-a="mpbot" style="display:none">${IC('swords')} Spela mot en bot</button><button class="ghost" data-a="mpqcancel" style="margin-top:10px">Avbryt</button>`,'mpqcancel','Snabbspel');
   draw();quickTimer=setInterval(draw,1000);}
 // the bot has no board of its own: its castle loses lives as the waves grow, it sends enemies with its income
 function botStart(){const name=knightName();
   MP={bot:true,host:true,other:name,code:'BOT',msgs:[],unread:0,botL:20,botG:0,botP:0,botSkill:.8+Math.random()*.4,botW:0};
-  mpBegin(quickMap(),'easy',1+Math.floor(Math.random()*2e9));toast(`⚔️ Du mot ${esc(name)} (bot)`);}
+  mpBegin(mpMapOf(mpPick.map),'easy',1+Math.floor(Math.random()*2e9));toast(`⚔️ Du mot ${esc(name)} (bot)`);}
 function botRecv(o){if(!MP||!MP.playing)return;if(o.t==='send'&&SENDS[o.k])MP.botP+=SENDS[o.k].cost;} // our sent enemies hurt the bot
 function botUpdate(){const w=wave;
   if(w>MP.botW&&gtime-MP.waveAt>10){MP.botW=w; // the bot finishes each wave 10 s after it started
@@ -2352,7 +2356,7 @@ function mpMsg(m){
   if(m.t==='searching'){quickScreen();return;}
   if(m.t==='room'){MP={code:m.code,host:true,other:MP&&MP.code===m.code?MP.other:null,msgs:keep,unread:0,token:m.token,quick:!!m.quick};lobbySave();if(MP.quick)mpLobby('<div class="sub" style="margin-top:30px">Motståndare hittad!</div>','mpleave');else mpHostScreen();}
   else if(m.t==='guest'){if(!MP)return;const again=MP.other===m.name;MP.other=m.name;if(!again){mpChatAdd('','🤝 '+m.name+' anslöt');sfx('build');}
-    if(MP.quick&&MP.host&&!MP.playing){quickStop();const mp=quickMap(),seed=1+Math.floor(Math.random()*2e9);mpSend({t:'start',map:mp,diff:'easy',seed});mpBegin(mp,'easy',seed);return;} // quick match: start right away
+    if(MP.quick&&MP.host&&!MP.playing){quickStop();const mp=mpMapOf(mpPick.map),seed=1+Math.floor(Math.random()*2e9);mpSend({t:'start',map:mp,diff:'easy',seed});mpBegin(mp,'easy',seed);return;} // quick match: start right away
     if(!MP.playing)mpHostScreen();}
   else if(m.t==='joined'){MP={code:m.code,host:false,other:m.other,msgs:keep,unread:0,token:m.token,quick:!!m.quick};lobbySave();if(MP.quick){quickStop();mpLobby(`<div class="sub" style="margin-top:30px">Du möter ${esc(m.other)}!</div>`,'mpleave');}else mpGuestScreen();}
   else if(m.t==='error'){MP=null;lobbySave();mpMenu(m.msg);}
