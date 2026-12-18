@@ -323,7 +323,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const VER='2026-12-18.1'; // set by .git/hooks/pre-commit: date.number of the day's commit
+const VER='2026-12-18.2'; // set by .git/hooks/pre-commit: date.number of the day's commit
 const verLine=()=>`<div class="ver">Version ${VER}</div>`;
 const cv=$('c'),mapC=document.createElement('canvas'),mx=mapC.getContext('2d'),ov=$('ov'),ctxRow=$('ctx');
 const TAU=Math.PI*2,rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -2242,7 +2242,7 @@ const SENDS={goblins:{icon:'👺',name:'6 goblins',type:'slime',n:6,cost:50,w:1}
   trolls:{icon:'🧌',name:'2 troll',type:'brute',n:2,cost:110,w:3},bats:{icon:'🦇',name:'4 fladdermöss',type:'bat',n:4,cost:90,w:4},
   orcs:{icon:'🛡️',name:'3 orcher',type:'shield',n:3,cost:150,w:7},boss:{icon:'👑',name:'Miniboss',type:'boss',n:1,cost:420,w:5}};
 const sendCost=k=>Math.round(SENDS[k].cost*(1+Math.max(0,wave-1)*.08));
-function mpSend(o){if(mpConn&&mpConn.readyState===1)mpConn.send(JSON.stringify(o));}
+function mpSend(o){if(MP&&MP.bot)return botRecv(o);if(mpConn&&mpConn.readyState===1)mpConn.send(JSON.stringify(o));}
 function mpConnect(then){
   if(mpConn&&mpConn.readyState===1)return then();
   mpLobby('<div class="sub">Ansluter till spelservern…</div>');
@@ -2270,12 +2270,13 @@ function mpReconnect(){ // take the same seat again once the page is visible
   mpLobby('<div class="sub">Återansluter…</div>','mpleave');
   if(document.hidden)document.addEventListener('visibilitychange',function f(){if(!document.hidden){document.removeEventListener('visibilitychange',f);go();}});
   else setTimeout(go,MP.retry?1500:200);}
-function mpLobby(inner,back='mpback'){showOv(`<div class="mplobby" style="display:flex;flex-direction:column;align-items:center;width:100%">${hdr('Utmana en vän',back)}${inner}</div>`,true);}
+function mpLobby(inner,back='mpback',title='Utmana en vän'){showOv(`<div class="mplobby" style="display:flex;flex-direction:column;align-items:center;width:100%">${hdr(title,back)}${inner}</div>`,true);}
 function mpError(msg){mpMenu(msg);}
 function mpMenu(err){
   state='menu';
   mpLobby(`  <div class="sub">Du spelar som <b style="color:#ffd166">${esc(myName())}</b></div>${rejoinBtn()?'<div style="margin-top:14px">'+rejoinBtn()+'</div>':''}
-  <button class="play" data-a="mpcreate" style="margin-top:14px">Skapa spel</button>
+  <button class="play" data-a="mpquick" style="margin-top:14px">${IC('swords')} Snabbspel online</button>
+  <button class="ghost" data-a="mpcreate" style="margin-top:10px">Skapa spel med en vän</button>
   <div class="sub" style="margin:18px 0 4px">Har du fått en kod?</div>
   <div class="mprow"><input class="mpin code" id="mpcode" maxlength="4" placeholder="KOD" autocomplete="off"><button class="play" data-a="mpjoin">Gå med</button></div>
   <div class="mperr">${err?esc(err):''}</div>`);
@@ -2297,6 +2298,9 @@ function mpClick(a,b){
   if(a==='mpmenu')return mpMenu();
   if(a==='mprejoin'){const o=openRoom();if(!o)return mpMenu();const S=seatsGet();if(S[o.code])delete S[o.code].left;seatsPut(S);MP={code:o.code,token:o.token,msgs:[],unread:0};mpConnect(()=>mpSend({t:'rejoin',code:o.code,token:o.token}));return;}
   if(a==='mpback'){mpLeave();return showOv(MENU());}
+  if(a==='mpquick'){mpReadName();mpLeave();quickT0=Date.now();mpConnect(()=>mpSend({t:'quick',name:myName()}));return;}
+  if(a==='mpqcancel'){quickStop();mpLeave();return mpMenu();}
+  if(a==='mpbot'){quickStop();mpLeave();return botStart();}
   if(a==='mpcreate'){const n=mpReadName();if(!n)return;mpConnect(()=>mpSend({t:'create',name:n}));return;}
   if(a==='mpjoin'){const n=mpReadName();if(!n)return;const c=($('mpcode').value||'').toUpperCase().trim();if(c.length!==4){ov.querySelector('.mperr').textContent='Koden har fyra tecken';return;}
     mpConnect(()=>mpSend({t:'join',name:n,code:c,token:seatToken(c)}));return;}
@@ -2310,6 +2314,29 @@ function mpClick(a,b){
   if(a==='mpagain'){if(!MP||!mpConn)return mpMenu();MP.playing=false;return MP.host?mpHostScreen():mpGuestScreen();}
   if(a==='mphome'){mpLeave();return showOv(MENU());}
 }
+/* ---------- quick match: the server pairs two searching players; after 60 s you may play a bot instead ---------- */
+let quickT0=0,quickTimer=null;
+const quickMap=()=>pick(MAPS.filter(m=>!m.maze)).id;
+function quickStop(){clearInterval(quickTimer);quickTimer=null;}
+function quickScreen(){quickStop();
+  const draw=()=>{const s=Math.floor((Date.now()-quickT0)/1000),el=ov.querySelector('.qsec');if(!el)return quickStop();
+    el.textContent=s+' s';const b=ov.querySelector('[data-a=mpbot]');if(b&&s>=60)b.style.display='';};
+  mpLobby(`<div class="sub" style="margin-top:24px;font-size:18px;font-weight:800">Söker motståndare…</div><div class="qsec sub" style="font-size:26px;font-weight:900;color:#ffd166;margin:8px 0 18px">0 s</div>
+    <button class="play" data-a="mpbot" style="display:none">${IC('swords')} Spela mot en bot</button><button class="ghost" data-a="mpqcancel" style="margin-top:10px">Avbryt</button>`,'mpqcancel','Snabbspel');
+  draw();quickTimer=setInterval(draw,1000);}
+// the bot has no board of its own: its castle loses lives as the waves grow, it sends enemies with its income
+function botStart(){const name=knightName();
+  MP={bot:true,host:true,other:name,code:'BOT',msgs:[],unread:0,botL:20,botG:0,botP:0,botSkill:.8+Math.random()*.4,botW:0};
+  mpBegin(quickMap(),'easy',1+Math.floor(Math.random()*2e9));toast(`⚔️ Du mot ${esc(name)} (bot)`);}
+function botRecv(o){if(!MP||!MP.playing)return;if(o.t==='send'&&SENDS[o.k])MP.botP+=SENDS[o.k].cost;} // our sent enemies hurt the bot
+function botUpdate(){const w=wave;
+  if(w>MP.botW&&gtime-MP.waveAt>10){MP.botW=w; // the bot finishes each wave 10 s after it started
+    const exp=Math.max(0,(w-6)*.35/MP.botSkill)+MP.botP/150;MP.botP=0;
+    const leak=Math.floor(exp)+(Math.random()<exp%1?1:0);MP.botL=Math.max(0,MP.botL-leak);
+    MP.botG+=30+w*5;const can=Object.keys(SENDS).filter(k=>w>=SENDS[k].w&&sendCost(k)<=MP.botG);
+    if(can.length&&Math.random()<.6){const k=pick(can);MP.botG-=sendCost(k);setTimeout(()=>{if(MP&&MP.bot&&MP.playing)mpMsg({t:'send',k,w,from:MP.other});},1500+Math.random()*4000);}
+    if(MP.botL<=0){mpMsg({t:'dead',w});return;}}
+  MP.opp={l:MP.botL,w:MP.botW,wa:w>MP.botW,inc:0,e:[]};}
 const JOIN_BASE='https://erikbastrup.github.io/borgen-td/?join=';
 async function mpShare(){if(!MP)return;const url=JOIN_BASE+MP.code,text='⚔️ Spela Borgen TD med mig!';
   const note=t=>{const e=$('mpshared');if(e){e.style.color='#9be08a';e.textContent=t;}};
@@ -2322,9 +2349,12 @@ function mpLeave(){try{sessionStorage.removeItem(LOBBY_KEY);}catch(e){}
 function mpMsg(m){
   const keep=MP&&MP.code===m.code?MP.msgs:[]; // a rejoin keeps the chat
   if(m.code!=null)m.code=String(m.code).replace(/[^A-Z0-9]/gi,'').slice(0,6);
-  if(m.t==='room'){MP={code:m.code,host:true,other:MP&&MP.code===m.code?MP.other:null,msgs:keep,unread:0,token:m.token};lobbySave();mpHostScreen();}
-  else if(m.t==='guest'){if(!MP)return;const again=MP.other===m.name;MP.other=m.name;if(!again){mpChatAdd('','🤝 '+m.name+' anslöt');sfx('build');}if(!MP.playing)mpHostScreen();}
-  else if(m.t==='joined'){MP={code:m.code,host:false,other:m.other,msgs:keep,unread:0,token:m.token};lobbySave();mpGuestScreen();}
+  if(m.t==='searching'){quickScreen();return;}
+  if(m.t==='room'){MP={code:m.code,host:true,other:MP&&MP.code===m.code?MP.other:null,msgs:keep,unread:0,token:m.token,quick:!!m.quick};lobbySave();if(MP.quick)mpLobby('<div class="sub" style="margin-top:30px">Motståndare hittad!</div>','mpleave');else mpHostScreen();}
+  else if(m.t==='guest'){if(!MP)return;const again=MP.other===m.name;MP.other=m.name;if(!again){mpChatAdd('','🤝 '+m.name+' anslöt');sfx('build');}
+    if(MP.quick&&MP.host&&!MP.playing){quickStop();const mp=quickMap(),seed=1+Math.floor(Math.random()*2e9);mpSend({t:'start',map:mp,diff:'easy',seed});mpBegin(mp,'easy',seed);return;} // quick match: start right away
+    if(!MP.playing)mpHostScreen();}
+  else if(m.t==='joined'){MP={code:m.code,host:false,other:m.other,msgs:keep,unread:0,token:m.token,quick:!!m.quick};lobbySave();if(MP.quick){quickStop();mpLobby(`<div class="sub" style="margin-top:30px">Du möter ${esc(m.other)}!</div>`,'mpleave');}else mpGuestScreen();}
   else if(m.t==='error'){MP=null;lobbySave();mpMenu(m.msg);}
   else if(m.t==='left'){if(!MP)return;const o=MP.other;MP.other=null;
     if(MP.playing&&state==='play')mpEnd(true,o+' lämnade spelet');else if(MP.host)mpHostScreen();else{mpLeave();mpMenu(o+' lämnade spelet');}}
@@ -2352,6 +2382,7 @@ function mpStartWave(n){ // both players get the same waves at the same time; a 
   float(COLS/2,ROWS/2,'Våg '+wave+(label?' – '+label:''),bossInfo?bossInfo.c2:'#ffffff',bossInfo?.62:.75,2);sfx(bossInfo?'boss':'wave');
 }
 function mpUpdate(dt){
+  if(MP.bot)botUpdate();
   if(MP.host){
     if(nextIn===null){const o=MP.opp,oppClear=!o||(!o.wa&&o.w>=wave),meClear=!waveActive&&!spawnQ.length;
       if(wave>0&&((meClear&&oppClear)||gtime-MP.waveAt>45)){nextIn=WAVE_GAP;mpSend({t:'next',in:nextIn});}}
@@ -2368,13 +2399,13 @@ function mpEnd(won,why){
   sfx(won?'win':'over');vib(won?[60,40,120]:[100,60,200]);mpHide();
   setTimeout(()=>showOv(`<div class="ribbon ${won?'':'lose'}">${won?'SEGER!':won===false?'FÖRLUST':'AVBRUTET'}</div><div class="sub" style="margin:6px 0 8px;color:#f3e3bf;opacity:1;font-weight:700">${esc(why)}</div>
     <div class="statbox"><div>Våg <b>${wave}</b></div><div>Liv <b>${lives}</b></div><div>Fiender <b>${kills}</b></div><div>Kronor <b>+${cr} ${IC('crown')}</b></div></div>
-    ${MP&&MP.other&&mpConn?'<button class="play" data-a="mpagain">Spela igen</button>':''}<button class="ghost" data-a="mphome">Huvudmeny</button>`),700);
+    ${MP&&MP.bot?'<button class="play" data-a="mpbot">Spela igen</button>':MP&&MP.other&&mpConn&&!MP.quick?'<button class="play" data-a="mpagain">Spela igen</button>':MP&&MP.quick?'<button class="play" data-a="mpquick">Nytt snabbspel</button>':''}<button class="ghost" data-a="mphome">Huvudmeny</button>`),700);
   if(MP&&MP.keepDiff)DIFF=MP.keepDiff;
 }
 function toast(h,ms=3500){const t=$('toast');t.innerHTML=h;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms);}
 // opponent mini map
 const oppc=$('oppc'),octx=oppc.getContext('2d');let oppBig=false;
-function mpShow(){$('chat').style.display='';mpLayout();} // no mini board of the opponent: it covered our own board; name and lives sit in the wave line
+function mpShow(){$('chat').style.display=MP&&MP.bot?'none':'';mpLayout();} // no mini board of the opponent: it covered our own board; name and lives sit in the wave line
 function mpHide(){$('opp').style.display='none';$('chat').style.display='none';$('sendp').style.display='none';$('chatp').style.display='none';}
 function mpLayout(){const w=Math.round(oppBig?COLS*cell*.62:Math.max(64,cell*2.3)),h=Math.round(w*ROWS/COLS);
   const o=$('opp');o.style.left=(ox+COLS*cell-w-4)+'px';o.style.top=(oy+4)+'px';oppc.width=w*dpr;oppc.height=h*dpr;oppc.style.width=w+'px';oppc.style.height=h+'px';}
