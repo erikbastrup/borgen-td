@@ -324,7 +324,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const VER='2026-12-19.8'; // set by .git/hooks/pre-commit: date.number of the day's commit
+const VER='2026-12-19.9'; // set by .git/hooks/pre-commit: date.number of the day's commit
 const verLine=()=>`<div class="ver">Version ${VER}</div>`;
 const cv=$('c'),mapC=document.createElement('canvas'),mx=mapC.getContext('2d'),ov=$('ov'),ctxRow=$('ctx');
 const TAU=Math.PI*2,rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -1190,17 +1190,8 @@ function burst(x,y,color,n,spd){
 }
 function float(x,y,str,color,size,dur=1){floats.push({x,y,str,color,size,t:0,dur});}
 const vib=p=>{if(demo)return;try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
-// ---- audio: synth with plucked strings (Karplus-Strong), bells, horns, drums and reverb ----
-let AX=null;const KSB={};
-function ksBuf(f,bright=.5){ // a plucked string, rendered once per pitch and reused
-  const key=Math.round(f*10)+'|'+bright;if(KSB[key])return KSB[key];
-  const sr=ac.sampleRate,n=Math.floor(sr*1.8),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0),N=Math.max(2,Math.round(sr/f-.5)),ring=new Float32Array(N);
-  let lp=0,mean=0;for(let i=0;i<N;i++){lp+=(Math.random()*2-1-lp)*bright;ring[i]=lp;mean+=lp;}mean/=N;
-  let pk=1e-6;for(let i=0;i<N;i++){ring[i]-=mean;pk=Math.max(pk,Math.abs(ring[i]));}for(let i=0;i<N;i++)ring[i]/=pk;
-  const dec=f>500?.998:.9985;let p=0;for(let i=0;i<n;i++){const a=ring[p],q=p+1<N?p+1:0;ring[p]=(a+ring[q])*.5*dec;d[i]=a;p=q;}
-  return KSB[key]=b;}
-function ksPlay(dest,t,f,v,d=1.4,bright=.5){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=ksBuf(f,bright);
-  g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g);g.connect(dest);s.start(t);s.stop(t+d+.05);return g;}
+// ---- audio: synth with filtered noise, wooden mallets, bells, horns, drums and reverb ----
+let AX=null;
 function initAudio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(ac.destination);
   const master=ac.createGain();master.gain.value=.3;/* overall ceiling: 100 % on the sliders is still fairly soft */master.connect(comp);
@@ -1229,8 +1220,8 @@ function sfx(n){
   const tone=(f,d,type,v,f2,delay=0,a=.008,lp=0,send=.5)=>{const t=T0+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;
     o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);env(g,t,a,d,v);
     let n=o;if(lp){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=lp;o.connect(fl);n=fl;}n.connect(g);out(g,1,send);o.start(t);o.stop(t+a+d+.05);};
-  // plucked string (harp, bowstring)
-  const pluck=(f,v,delay=0,d=.8,bright=.55,send=.6)=>{const g=ac.createGain();out(g,1,send);ksPlay(g,T0+delay,f,v,d,bright);};
+  // wooden mallet (marimba): soft sine with a short bright knock on top
+  const mallet=(f,v,delay=0,d=.7)=>{tone(f,d,'sine',v,0,delay,.003,0,.6);tone(f*4,.06,'sine',v*.35,0,delay,.001,0,.2);};
   // bell: FM with an inharmonic modulator
   const bell=(f,v,delay=0,d=1.1)=>{const t=T0+delay,c=ac.createOscillator(),m=ac.createOscillator(),mg=ac.createGain(),g=ac.createGain();
     c.frequency.value=f;m.frequency.value=f*3.5;mg.gain.setValueAtTime(f*1.6,t);mg.gain.exponentialRampToValueAtTime(f*.04,t+d*.6);
@@ -1246,23 +1237,23 @@ function sfx(n){
   const drum=(f,v,delay=0,d=.35)=>{tone(f,d,'sine',v,f*.45,delay,.002,0,.5);noise(.08,'lowpass',1800,300,1,v*.5,delay,.002,.3);};
   const r=vary(.12);
   const S={
-    bow:()=>{pluck(150*r,.07,0,.16,.8,.15);noise(.1,'bandpass',1900*r,700,1.2,.035,.01,.01,.15);},
-    ballista:()=>{pluck(92*r,.12,0,.3,.7,.2);noise(.16,'bandpass',1200,400,1.2,.06,0,.004,.2);tone(70,.12,'sine',.1,45,0,.002,0,.1);},
+    bow:()=>{noise(.09,'bandpass',3200*r,900,1.4,.05,0,.012,.12);},
+    ballista:()=>{noise(.05,'bandpass',420*r,0,5,.18,0,.002,.15);noise(.16,'bandpass',1800,500,1.2,.05,.02,.01,.2);tone(80,.12,'sine',.1,45,0,.002,0,.1);},
     shot:()=>{tone(110*r,.22,'sine',.22,42,0,.002,0,.3);noise(.14,'lowpass',1100,180,.7,.11,0,.002,.35);},
     boom:()=>{noise(.55,'lowpass',1200*r,120,.8,.2,0,.003,.6);tone(75*r,.45,'sine',.24,30,0,.003,0,.4);},
     zap:()=>{for(let i=0;i<3;i++)noise(.025,'bandpass',2800+Math.random()*2500,0,2,.06,i*.022,.001,.25);tone(1300*r,.12,'sine',.025,350,0,.002,0,.3);},
     kill:()=>{tone(620*r,.07,'triangle',.05,280,0,.002,0,.15);noise(.03,'bandpass',1500*r,0,1.5,.04,0,.001,.1);},
-    build:()=>{noise(.05,'bandpass',520*r,400,4,.25,0,.002,.2);noise(.05,'bandpass',390*r,300,4,.2,.08,.002,.2);pluck(392,.12,.13,.7);pluck(587,.08,.2,.7);},
-    up:()=>[523,659,784].forEach((f,i)=>{bell(f,.06,i*.07,.8);pluck(f,.09,i*.07,.8,.5);}),
+    build:()=>{noise(.05,'bandpass',520*r,400,4,.25,0,.002,.2);noise(.05,'bandpass',390*r,300,4,.2,.08,.002,.2);mallet(392,.06,.13);mallet(587,.045,.2);},
+    up:()=>[523,659,784].forEach((f,i)=>{bell(f,.05,i*.07,.8);mallet(f,.05,i*.07);}),
     sell:()=>{bell(1568,.05,0,.5);bell(2093,.04,.06,.5);noise(.15,'highpass',6000,8000,1,.025,0,.002,.2);},
     coin:()=>{bell(1760*r,.035,0,.35);bell(2349*r,.025,.05,.35);},
     leak:()=>{drum(70,.35);tone(196,.5,'triangle',.06,180,.02,.01,900);noise(.3,'lowpass',600,150,1,.12,0,.003,.4);},
     wave:()=>{drum(65,.25);horn(146.8,.45,.08,.02);horn(220,.8,.08,.42);},
     boss:()=>{drum(55,.4);drum(55,.35,.35);horn(98,.6,.1,.1);horn(103.8,1.2,.1,.7,92.5);},
-    clear:()=>[392,494,587,784,988].forEach((f,i)=>pluck(f,.13,i*.08,1.2,.5)),
+    clear:()=>[392,494,587,784,988].forEach((f,i)=>mallet(f,.06,i*.08,.9)),
     freeze:()=>{[1568,1976,2349,3136].forEach((f,i)=>bell(f,.03,i*.05,.9));noise(.6,'highpass',4000,9000,.7,.035,0,.05,.6);},
     meteor:()=>{noise(1.2,'lowpass',2500,80,.7,.28,0,.01,.8);tone(70,1,'sine',.25,25,0,.005,0,.5);drum(45,.3,.05,.6);},
-    win:()=>{horn(196,.5,.07);horn(261.6,.5,.07,.35);horn(329.6,.5,.07,.7);horn(392,1.4,.08,1.05);[784,988,1175,1568].forEach((f,i)=>{bell(f,.035,1.05+i*.08,1.4);pluck(f/2,.1,1.05+i*.08,1.5);});},
+    win:()=>{horn(196,.5,.07);horn(261.6,.5,.07,.35);horn(329.6,.5,.07,.7);horn(392,1.4,.08,1.05);[784,988,1175,1568].forEach((f,i)=>{bell(f,.035,1.05+i*.08,1.4);mallet(f/2,.05,1.05+i*.08,1.2);});},
     over:()=>{drum(50,.4);horn(146.8,.7,.08,.15,138.6);horn(110,1.5,.08,.85,98);drum(45,.35,1.6,.8);},
     nope:()=>{noise(.05,'bandpass',260,200,4,.18,0,.002,.1);tone(110,.08,'triangle',.05,90,0,.002,0,0);},
   };
