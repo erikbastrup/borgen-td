@@ -324,7 +324,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const VER='2026-12-19.3'; // set by .git/hooks/pre-commit: date.number of the day's commit
+const VER='2026-12-19.4'; // set by .git/hooks/pre-commit: date.number of the day's commit
 const verLine=()=>`<div class="ver">Version ${VER}</div>`;
 const cv=$('c'),mapC=document.createElement('canvas'),mx=mapC.getContext('2d'),ov=$('ov'),ctxRow=$('ctx');
 const TAU=Math.PI*2,rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -1268,8 +1268,8 @@ function sfx(n){
   S[n]&&S[n]();
 }
 
-// ---- background music in D minor: harp, pad and a new flute tune every round; drums and bass join during waves, war drums for bosses ----
-const MUS={step:0,next:0,timer:null,bpm:86,n:0,prog:null,mel:null,mode:'calm'};
+// ---- background music in D minor, kept calm: a slow soft pad, a few bell notes and a quiet flute tune; soft drums and bass during waves ----
+const MUS={step:0,next:0,timer:null,bpm:72,n:0,prog:null,mel:null,mode:'calm'};
 const PROGS=[
   [[50,'m'],[48,'M'],[53,'M'],[48,'M'],[50,'m'],[48,'M'],[45,'m'],[50,'m']], // Dm C F C Dm C Am Dm
   [[53,'M'],[48,'M'],[50,'m'],[45,'m'],[46,'M'],[53,'M'],[43,'m'],[45,'M']], // F C Dm Am Bb F Gm A
@@ -1297,13 +1297,16 @@ function mFlute(t,m,d,v){const f=mf(m),o=ac.createOscillator(),o2=ac.createOscil
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.07);g.gain.setValueAtTime(v*.85,t+Math.max(.08,d-.08));g.gain.exponentialRampToValueAtTime(.0001,t+d+.18);
   fl.connect(g);g.connect(AX.mus);
   const br=ac.createBufferSource(),bf=ac.createBiquadFilter(),bg=ac.createGain();br.buffer=AX.nb;bf.type='bandpass';bf.frequency.value=f*2;bf.Q.value=3; // breath
-  bg.gain.setValueAtTime(.0001,t);bg.gain.exponentialRampToValueAtTime(v*.5,t+.03);bg.gain.exponentialRampToValueAtTime(v*.08,t+.15);bg.gain.exponentialRampToValueAtTime(.0001,t+d+.1);
+  bg.gain.setValueAtTime(.0001,t);bg.gain.exponentialRampToValueAtTime(v*.05,t+.03);bg.gain.exponentialRampToValueAtTime(v*.01,t+.15);bg.gain.exponentialRampToValueAtTime(.0001,t+d+.1);
   br.connect(bf);bf.connect(bg);bg.connect(AX.mus);
   for(const x of[o,o2,vib])x.start(t),x.stop(t+d+.25);br.start(t,Math.random()*.5);br.stop(t+d+.2);}
-function mPad(t,[root,q],d,v,dark){const fl=ac.createBiquadFilter(),g=ac.createGain();fl.type='lowpass';fl.frequency.value=dark?420:650;fl.Q.value=.7;
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(.9,d*.4));g.gain.setValueAtTime(v,t+d-.3);g.gain.exponentialRampToValueAtTime(.0001,t+d+.5);
-  const th=root+(q==='m'?3:4);for(const m of[root,th+12,root+19])for(const dt of[-9,9]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=dt;o.connect(fl);o.start(t);o.stop(t+d+.6);}
+function mPad(t,[root,q],d,v,dark){const fl=ac.createBiquadFilter(),g=ac.createGain();fl.type='lowpass';fl.frequency.value=dark?380:520;fl.Q.value=.5;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+1.4);g.gain.setValueAtTime(v,t+d-.2);g.gain.exponentialRampToValueAtTime(.0001,t+d+1.4);
+  const th=root+(q==='m'?3:4);for(const m of[root,th+12,root+19])for(const dt of[-5,5]){const o=ac.createOscillator();o.type='triangle';o.frequency.value=mf(m);o.detune.value=dt;o.connect(fl);o.start(t);o.stop(t+d+1.5);}
   fl.connect(g);g.connect(AX.mus);}
+function mSoft(t,f,v,d,bass){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain();o.type='sine';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*(bass?2:3);g2.gain.value=bass?.25:.12;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(bass?.08:.025));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);o2.connect(g2);g2.connect(g);g.connect(AX.mus);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05);}
 function mHit(t,kind,v){ // frame drum, rim tap, shaker and the big war drum
   const env=(g,a,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);};
   const nz=(type,f,q,a,d,k=1)=>{const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=AX.nb;fl.type=type;fl.frequency.value=f;fl.Q.value=q;
@@ -1321,12 +1324,12 @@ function musicTick(){
       MUS.mode=boss?'boss':fight?'fight':'calm';MUS.prog=boss?BOSSP:PROGS[MUS.n++%PROGS.length];MUS.mel=makeMelody(MUS.prog);MUS.arp=Math.random()<.5;}
     const ch=MUS.prog[bar],[root,q]=ch,third=root+(q==='m'?3:4),mode=MUS.mode==='boss'?'boss':fight?'fight':'calm';
     const pat=MUS.arp?[root,root+7,root+12,third+12,root+19,third+12,root+12,root+7]:[root,root+12,root+7,third+12,root+12,root+19,third+12,root+7];
-    if(mode!=='boss'||i%2===0)ksPlay(AX.mus,t,mf(pat[i]+12),i===0?.11:.075,1.5,.45);
-    if(i===0)mPad(t,ch,e*8,mode==='calm'?.022:.018,mode==='boss');
-    if(mode!=='calm'&&(i===0||i===3||i===6))ksPlay(AX.mus,t,mf(root-12),.16,i===6?.5:.9,.35);
-    if(mode==='calm'?MUS.n%2===0:true)for(const[b,s,m,l]of MUS.mel)if(b===bar&&s===i)mFlute(t,m,l*e*.95,mode==='calm'?.035:.03);
-    if(mode==='fight'){if(i===0||i===4)mHit(t,'frame',.13);if(i===7&&bar%2===1)mHit(t,'frame',.07);if(i===2||i===6)mHit(t,'rim',.05);mHit(t,'shaker',i%2?.03:.018);}
-    if(mode==='boss'){if(i===0||i===3||i===4)mHit(t,'taiko',.22);if(bar%2===1&&i>=6)mHit(t,'taiko',.13);if(i%2===1)mHit(t,'rim',.045);}
+    if(i===0||i===5||(i===3&&Math.random()<.4))mSoft(t,mf(pat[(i*3+bar)%8]+12),i===0?.05:.032,2.4); // a few soft bell notes, no strings
+    if(i===0)mPad(t,ch,e*8,mode==='calm'?.03:.026,mode==='boss');
+    if(mode!=='calm'&&i===0)mSoft(t,mf(root-12),.09,e*7,true);
+    if(MUS.n%2===0)for(const[b,s,m,l]of MUS.mel)if(b===bar&&s===i)mFlute(t,m,l*e*.95,.022);
+    if(mode==='fight'){if(i===0||i===4)mHit(t,'frame',.07);}
+    if(mode==='boss'){if(i===0||i===4)mHit(t,'taiko',.13);if(i===6&&bar%2===1)mHit(t,'taiko',.07);}
     MUS.step++;MUS.next+=e;}
 }
 function startMusic(){if(!MUS.timer){MUS.next=ac.currentTime+.2;MUS.timer=setInterval(musicTick,90);}}
