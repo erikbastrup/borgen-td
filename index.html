@@ -324,7 +324,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const VER='2026-12-18.5'; // set by .git/hooks/pre-commit: date.number of the day's commit
+const VER='2026-12-19.1'; // set by .git/hooks/pre-commit: date.number of the day's commit
 const verLine=()=>`<div class="ver">Version ${VER}</div>`;
 const cv=$('c'),mapC=document.createElement('canvas'),mx=mapC.getContext('2d'),ov=$('ov'),ctxRow=$('ctx');
 const TAU=Math.PI*2,rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -1065,6 +1065,8 @@ function kill(e){
 }
 function inRange(t,e,r){const dx=e.pos.x-(t.x+.5),dy=e.pos.y-(t.y+.5);return dx*dx+dy*dy<=r*r;}
 function pickTarget(t,L,d){
+  const f=t.focus; // a target chosen with right-click (computer): shot first as long as it is in range
+  if(f){if(f.dead||!enemies.includes(f))t.focus=null;else if(!(f.under>gtime)&&(d.air||!f.fly)&&inRange(t,f,L.range))return f;}
   let best=null,bv=0;
   for(const e of enemies){
     if(e.dead||e.under>gtime||(!d.air&&e.fly)||!inRange(t,e,L.range))continue;
@@ -1402,6 +1404,10 @@ function draw(){
     ctx.fillText('👑 '+B.name,COLS*cell/2,y+cell*.22);}
   ctx.restore();
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  { // the monster the selected tower is told to shoot: red sight
+    const ft=(selTower?[selTower]:multi).map(t=>t.focus).filter(f=>f&&!f.dead&&enemies.includes(f));
+    for(const f of new Set(ft)){const x=f.pos.x*cell,y=f.pos.y*cell,r=cell*.42;ctx.save();ctx.strokeStyle='rgba(255,80,80,.95)';ctx.lineWidth=Math.max(1.5,cell*.05);
+      ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();for(const a of [0,1,2,3]){const c=Math.cos(a*Math.PI/2),s=Math.sin(a*Math.PI/2);ctx.beginPath();ctx.moveTo(x+c*r*.6,y+s*r*.6);ctx.lineTo(x+c*r*1.3,y+s*r*1.3);ctx.stroke();}ctx.restore();}}
   for(const f of floats){const s=f.size*cell*(f.t<.12?.6+f.t/.12*.4:1);ctx.globalAlpha=Math.max(0,Math.min(1,(f.dur-f.t)/.35));
     ctx.font=`900 ${s}px system-ui,-apple-system,sans-serif`;ctx.lineWidth=s*.22;ctx.strokeStyle='rgba(0,20,5,.75)';
     ctx.strokeText(f.str,f.x*cell,f.y*cell);ctx.fillStyle=f.color;ctx.fillText(f.str,f.x*cell,f.y*cell);}
@@ -1839,6 +1845,13 @@ cv.addEventListener('pointerleave',()=>{hover=null;});
 function cancelSel(){const had=selTile||selTower||selCastle||meteorMode||pending||heroSel||multi.length;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroSel=false;heroTele=false;heroAim=null;updUI();return had;}
 cv.addEventListener('contextmenu',e=>{e.preventDefault();if(state!=='play')return;if(heroAim||heroTele){heroAim=null;heroTele=false;updUI();return;}
   if(heroSel&&hero&&!hero.dead){const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS){hero.lock=null;hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});return;}}
+  // a tower (or several) is selected: right-click on a monster makes them shoot it while it is in range
+  const sel=selTower?[selTower]:multi.filter(t=>towers.includes(t));
+  if(sel.length){const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;let en=null,bd=.5;
+    for(const o of enemies){if(o.dead||o.under>gtime)continue;const d=(o.pos.x-bx)**2+(o.pos.y-by)**2;if(d<bd){bd=d;en=o;}}
+    if(en){let n=0;for(const t of sel){const d=T[t.type];if(DECO(t.type)||t.type==='mine'||(!d.air&&en.fly)||!inRange(t,en,LV(t).range))continue;t.focus=en;n++;}
+      if(n){fx.push({k:'ring',x:en.pos.x,y:en.pos.y,r:.55,t:0,dur:.45,c:'255,90,90'});sfx('build');}else float(en.pos.x,en.pos.y-.5,'Utom räckhåll','#ff9a9a',.38,1);
+      return;}}
   cancelSel();});
 document.addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('input,textarea'))return;
