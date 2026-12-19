@@ -324,7 +324,7 @@ body.demo #top,body.demo #panel,body.demo #pop{visibility:hidden}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const VER='2026-12-19.1'; // set by .git/hooks/pre-commit: date.number of the day's commit
+const VER='2026-12-19.2'; // set by .git/hooks/pre-commit: date.number of the day's commit
 const verLine=()=>`<div class="ver">Version ${VER}</div>`;
 const cv=$('c'),mapC=document.createElement('canvas'),mx=mapC.getContext('2d'),ov=$('ov'),ctxRow=$('ctx');
 const TAU=Math.PI*2,rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -1404,6 +1404,14 @@ function draw(){
     ctx.fillText('👑 '+B.name,COLS*cell/2,y+cell*.22);}
   ctx.restore();
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  if(selEnemy&&(selEnemy.dead||!enemies.includes(selEnemy)))selEnemy=null;
+  if(selEnemy){const e=selEnemy,x=e.pos.x*cell,y=e.pos.y*cell,R=ED[e.type].r||.3; // the tapped monster: name and health above it
+    const nm=(e.elite?'Elit ':'')+(e.boss?BOSS[e.boss.kind].name:EN[e.type][0].replace(/^./,c=>c.toUpperCase()));
+    const txt=`${nm}  ❤️ ${Math.ceil(e.hp)}/${Math.ceil(e.max)}`+(e.shield>0?`  🛡️ ${Math.ceil(e.shield)}`:'');
+    ctx.save();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=Math.max(1.5,cell*.04);ctx.beginPath();ctx.arc(x,y,R*cell*1.35,0,TAU);ctx.stroke();
+    ctx.font=`800 ${Math.round(cell*.3)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    const w=ctx.measureText(txt).width+cell*.3,h=cell*.46,bx=Math.max(w/2+2,Math.min(COLS*cell-w/2-2,x)),by=Math.max(h/2+2,y-R*cell-cell*.75);
+    ctx.fillStyle='rgba(28,20,12,.88)';rr(ctx,bx-w/2,by-h/2,w,h,h/2);ctx.fill();ctx.fillStyle='#f3e3bf';ctx.fillText(txt,bx,by+1);ctx.restore();}
   { // the monster the selected tower is told to shoot: red sight
     const ft=(selTower?[selTower]:multi).map(t=>t.focus).filter(f=>f&&!f.dead&&enemies.includes(f));
     for(const f of new Set(ft)){const x=f.pos.x*cell,y=f.pos.y*cell,r=cell*.42;ctx.save();ctx.strokeStyle='rgba(255,80,80,.95)';ctx.lineWidth=Math.max(1.5,cell*.05);
@@ -1836,13 +1844,13 @@ function renderPop(){
   placePop(t.x,t.y);
 }
 
-let hover=null,lastBuilt=null,showStats=localStorage.getItem('borgenStats')==='1'; // tower numbers are hidden behind the i button
+let selEnemy=null,hover=null,lastBuilt=null,showStats=localStorage.getItem('borgenStats')==='1'; // tower numbers are hidden behind the i button
 const isCastleTile=(x,y)=>y===ROWS-1&&x>=3&&x<=5;
 cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const x=Math.floor((e.clientX-ox)/cell),y=Math.floor((e.clientY-oy)/cell);
   hover=state==='play'&&x>=0&&y>=0&&x<COLS&&y<ROWS?{x,y,fx:(e.clientX-ox)/cell,fy:(e.clientY-oy)/cell}:null;
   cv.style.cursor=hover&&(meteorMode||!NOBUILD.has(x+','+y)||towers.some(o=>o.x===x&&o.y===y)||isCastleTile(x,y))?'pointer':'';});
 cv.addEventListener('pointerleave',()=>{hover=null;});
-function cancelSel(){const had=selTile||selTower||selCastle||meteorMode||pending||heroSel||multi.length;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroSel=false;heroTele=false;heroAim=null;updUI();return had;}
+function cancelSel(){const had=selTile||selTower||selCastle||meteorMode||pending||heroSel||multi.length||selEnemy;selEnemy=null;multi=[];selTile=selTower=pending=null;selCastle=false;meteorMode=false;heroSel=false;heroTele=false;heroAim=null;updUI();return had;}
 cv.addEventListener('contextmenu',e=>{e.preventDefault();if(state!=='play')return;if(heroAim||heroTele){heroAim=null;heroTele=false;updUI();return;}
   if(heroSel&&hero&&!hero.dead){const bx=(e.clientX-ox)/cell,by=(e.clientY-oy)/cell;if(bx>=0&&by>=0&&bx<=COLS&&by<=ROWS){hero.lock=null;hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});return;}}
   // a tower (or several) is selected: right-click on a monster makes them shoot it while it is in range
@@ -1905,6 +1913,10 @@ function tapAt(e){
     hero.lock=null;hero.px=Math.max(.35,Math.min(COLS-.35,bx));hero.py=Math.max(.35,Math.min(ROWS-.5,by));
     fx.push({k:'ring',x:hero.px,y:hero.py,r:.45,t:0,dur:.4,c:'255,209,102'});vib(8);updUI();return;}
   heroSel=false;
+  if(!towers.some(o=>o.x===Math.floor(bx)&&o.y===Math.floor(by))){ // a tap on a monster shows its health above it
+    let en=null,bd=.22;for(const o of enemies){if(o.dead||o.under>gtime)continue;const d=(o.pos.x-bx)**2+(o.pos.y-by)**2;if(d<bd){bd=d;en=o;}}
+    if(en){selEnemy=selEnemy===en?null:en;selTile=selTower=pending=null;selCastle=false;vib(5);updUI();return;}}
+  selEnemy=null;
   const x=Math.floor(bx),y=Math.floor(by),wasCastle=selCastle;selCastle=false;
   if(y===ROWS-1&&x>=3&&x<=5&&!towers.some(o=>o.x===x&&o.y===y)){selTile=null;selTower=null;pending=null;selCastle=!wasCastle;heroPick=heroFromBadge=false;vib(5);updUI();return;}
   if(x<0||y<0||x>=COLS||y>=ROWS){selTile=null;selTower=null;pending=null;updUI();return;}
